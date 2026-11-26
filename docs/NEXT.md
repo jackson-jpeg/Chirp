@@ -126,7 +126,7 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
   - [x] Fold the screen-local color tokens (`ChatStyle`, `CoverTokens`, Welcome's sky, raw navy) into `Theme.swift` (one `Theme.well` for all seven palettes), and share the wire scene's drawing: `SceneDrawing` (sky, glow, clouds, wire, chirp arcs) is used by `WireScene`, `TalkScene` and `WelcomeScene` (branch `v2/theme-tidy`)
   - [x] The chosen chirp moved from `@AppStorage` into `Flock.you`, and your bird (name, colors, chirp) is saved and restored by `Flock`
 - [ ] chirpchirps.com release-day switch (Duet site review fix 8, `docs/site-review-duet.md`): `deploy.sh --released` swaps the `store:soon` notify blocks for `store:live` App Store buttons (id 6761436901), adds the `apple-itunes-app` meta to public pages, adds `offers` to the home JSON-LD, and flips the App Store refusal into a requirement. Without the flag nothing changes. Do before 2.0's release date is set
-- [ ] chirpchirps.com privacy page: drop the whisper wording (Duet fix 5, privacy half) once Jackson okays the wording (unpossible-studio's Inbox item on the Duet legal texts). Fixes 1 to 4, 6, 7 and 9 to 11 are live (2026-11-26)
+- [x] DONE 2026-11-26 (Jackson approved, Inbox 93bb1c80; dated November 26). chirpchirps.com privacy page: drop the whisper wording (Duet fix 5, privacy half) once Jackson okays the wording (unpossible-studio's Inbox item on the Duet legal texts). Fixes 1 to 4, 6, 7 and 9 to 11 are live (2026-11-26)
 
 ## Scope addition (the lead, relayed through Jackson's Sessions page, 2026-11-17; word for word)
 
