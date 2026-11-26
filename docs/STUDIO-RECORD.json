@@ -28,7 +28,7 @@
     "version": "2.0.0",
     "state": "1.0 rejected 2026-09-29 (Guideline 2.5.4); 2.0 not yet uploaded",
     "testflightGroups": null,
-    "ascKeyPath": null
+    "ascKeyPath": "Mac: ~/.sanger-build/AuthKey_PJ8D2LN86F.p8 (ids in ~/.sanger-build/secrets.env; client scripts/asc/asc-api.rb)"
   },
   "money": {
     "stripe": null,
