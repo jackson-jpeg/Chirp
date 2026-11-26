@@ -36,6 +36,17 @@ for page in $(grep -rl '<footer class="foot">' --include=*.html "$site"); do
     grep -q '<small>&copy; 2026 Unpossible Studio LLC</small>' "$page" ||
         { echo "REFUSED: $page footer lacks '(c) 2026 Unpossible Studio LLC'" >&2; exit 1; }
 done
+# Links go straight to the page folder (no 301 per click), and every sitemap page names
+# its canonical URL (Duet's site review, 2026-11-26).
+if grep -rlnE 'href="/(privacy|support|terms|credits)"' --include=*.html "$site"; then
+    echo "REFUSED: link without the trailing slash in the pages above (use /privacy/ etc.)" >&2; exit 1
+fi
+for page in "$site"/index.html "$site"/*/index.html; do
+    name="$(basename "$(dirname "$page")")"; [[ "$page" == "$site/index.html" ]] && name=""
+    [[ "$name" == join ]] && continue
+    grep -qF "<link rel=\"canonical\" href=\"https://chirpchirps.com/${name:+$name/}\">" "$page" ||
+        { echo "REFUSED: $page has no canonical link" >&2; exit 1; }
+done
 grep -q '^Sitemap: https://chirpchirps.com/sitemap.xml$' "$site/robots.txt" ||
     { echo "REFUSED: site/robots.txt does not name the sitemap" >&2; exit 1; }
 python3 -I -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' "$site/sitemap.xml"

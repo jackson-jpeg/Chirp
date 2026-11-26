@@ -109,8 +109,8 @@ NAV = """<nav class="nav">
         <a href="/" class="nav-brand"><span class="pip" aria-hidden="true"></span>ChirpChirps</a>
         <div class="nav-links">
             <a href="/#how">How it works</a>
-            <a href="/support">Support</a>
-            <a href="/privacy">Privacy</a>
+            <a href="/support/">Support</a>
+            <a href="/privacy/">Privacy</a>
         </div>
     </div>
 </nav>"""
@@ -119,10 +119,10 @@ FOOT = """<footer class="foot">
     <div class="foot-in">
         <div class="foot-links">
 {links}
-            <a href="/privacy">Privacy</a>
-            <a href="/support">Support</a>
-            <a href="/terms">Terms</a>
-            <a href="/credits">Credits</a>
+            <a href="/privacy/">Privacy</a>
+            <a href="/support/">Support</a>
+            <a href="/terms/">Terms</a>
+            <a href="/credits/">Credits</a>
         </div>
         <small>&copy; 2026 Unpossible Studio LLC</small>
     </div>
@@ -133,11 +133,23 @@ SIGNUP = """    <div class="notify" id="notify">
         <form class="signup" method="post" action="/api/signup">
             <label class="sr" for="email">Your email address</label>
             <input id="email" name="email" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com">
-            <div class="trap" aria-hidden="true"><label for="company">Company</label><input id="company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
+            <div class="trap" aria-hidden="true"><label for="hp_bird">Leave this empty</label><input id="hp_bird" name="hp_bird" type="text" tabindex="-1" autocomplete="new-password" value=""></div>
             <button class="btn btn-primary" type="submit">Tell me when it is out</button>
         </form>
-        <p class="signup-note" role="status">One email on release day. Then we delete the list, your address with it.</p>
+        <p class="signup-note" id="signup-note" role="status">One email on release day. Then we delete the list, your address with it.</p>
     </div>"""
+
+
+# Shows the signup server's ?signup=invalid|busy answer under the form (same as the home page).
+SIGNUP_SCRIPT = """<script>
+(function () {
+  var s = new URLSearchParams(location.search).get('signup');
+  var msg = { invalid: 'That does not look like an email address. Please try again.',
+              busy: 'We are a little busy. Please try again in an hour.' }[s];
+  var note = document.getElementById('signup-note');
+  if (msg && note) { note.textContent = msg; note.classList.add('warn'); }
+})();
+</script>"""
 
 
 def foot_links() -> str:
@@ -178,8 +190,9 @@ def page(p: dict) -> str:
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#EAF6FC" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0D182B" media="(prefers-color-scheme: dark)">
-    <link rel="stylesheet" href="/fonts/fonts.css?v=6">
-    <link rel="stylesheet" href="/brand.css?v=7">
+    <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/fonts/fonts.css?v=7">
+    <link rel="stylesheet" href="/brand.css?v=8">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
@@ -240,13 +253,15 @@ def page(p: dict) -> str:
 <section class="close">
     <div class="wrap">
         <h2>Bring your birdhouse.</h2>
-        <p class="lede">No account, no servers, nothing collected. Your voice goes from phone to phone.</p>
+        <p class="lede">No account, no servers. The app collects nothing: your voice goes from phone to phone.</p>
         <a class="btn btn-sun" href="#notify">Tell me when it is out</a>
     </div>
 </section>
 </main>
 
 {FOOT.format(links=foot_links())}
+
+{SIGNUP_SCRIPT}
 
 </body>
 </html>

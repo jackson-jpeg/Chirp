@@ -225,7 +225,7 @@ p { margin: 0; }
 .prose { max-width: 720px; margin: 0 auto; padding: 28px 20px 0; color: var(--ink-body); font-weight: 600; }
 .prose h1 { font-size: clamp(32px, 5vw, 44px); color: var(--ink); margin-bottom: 8px; }
 .prose h2 { font-size: 24px; color: var(--ink); margin: 34px 0 8px; }
-.prose h3 { font-size: 20px; color: var(--ink); margin: 0 0 6px; }
+.prose h3, .prose .card-title { font-size: 20px; color: var(--ink); margin: 0 0 6px; }
 .prose p, .prose ul, .prose ol { margin: 0 0 12px; }
 .prose li { margin-bottom: 6px; }
 .prose strong { color: var(--ink); font-weight: 900; }

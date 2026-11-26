@@ -13,7 +13,7 @@ GET  /api/health   {"ok": true, "signups": N}
 
 nginx sits in front (rate limit per address, 4 KB body limit). The server also
 caps itself at HOURLY_CAP new rows an hour, so a flood cannot fill the disk.
-The hidden "company" field is a bot trap: a filled one is answered as a success
+The hidden "hp_bird" field is a bot trap (a name no autofill recognises): a filled one is answered as a success
 and stored nowhere.
 
 Copied from creasecracker.com's (/root/crease-cracker/site/deploy/signup/), which is modelled on borrowedcarts.com's.
@@ -31,7 +31,7 @@ import sys
 import threading
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 DB = os.environ.get("SIGNUP_DB", "/var/lib/chirpchirps/signups.db")
 PORT = int(os.environ.get("PORT", "3330"))
@@ -40,6 +40,7 @@ MAX_BODY = 4096
 EMAIL = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
                    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$")
 LOCK = threading.Lock()
+BACK = {"/", "/ski-trips/", "/festivals/", "/cruises/", "/camping/"}
 
 
 def db() -> sqlite3.Connection:
@@ -86,6 +87,12 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _back(self) -> str:
+        """The page the form was on, from a fixed list, so an error shows beside it."""
+        ref = urlsplit(self.headers.get("Referer") or "")
+        path = ref.path if ref.netloc in ("chirpchirps.com", "") else "/"
+        return path if path in BACK else "/"
+
     def do_GET(self):
         if self.path == "/api/health":
             with db() as con:
@@ -111,13 +118,13 @@ class Handler(BaseHTTPRequestHandler):
                 f = {}
         else:
             f = {k: v[0] for k, v in parse_qs(raw, keep_blank_values=True).items()}
-        if (f.get("company") or "").strip():                  # the bot trap
+        if (f.get("hp_bird") or "").strip():                  # the bot trap
             return self._send(200, {"ok": True}, redirect="/thanks.html")
         email = (f.get("email") or "").strip().lower()
         if not valid(email):
-            return self._send(400, {"ok": False, "error": "That does not look like an email address."}, redirect="/?signup=invalid#notify")
+            return self._send(400, {"ok": False, "error": "That does not look like an email address."}, redirect=f"{self._back()}?signup=invalid#notify")
         if store(email) == "busy":
-            return self._send(503, {"ok": False, "error": "We are a little busy. Please try again in an hour."}, redirect="/?signup=busy#notify")
+            return self._send(503, {"ok": False, "error": "We are a little busy. Please try again in an hour."}, redirect=f"{self._back()}?signup=busy#notify")
         self._send(200, {"ok": True}, redirect="/thanks.html")
 
 

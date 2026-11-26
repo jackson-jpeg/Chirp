@@ -14,7 +14,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 SKIP = {"privacy", "terms", "credits", "join"}
-EXTRA = {r"\bwhispers?\b": "Whisper is in ChirpCore only (Find uses it); nobody can whisper in 2.0"}
+EXTRA = {r"\bwhispers?\b": "Whisper is in ChirpCore only (Find uses it); nobody can whisper in 2.0",
+         r"nothing collected": "the site collects an email (the form) and counts visits; say the app collects nothing"}
 
 
 class Text(HTMLParser):
