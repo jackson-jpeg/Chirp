@@ -6,7 +6,7 @@
 # 2. The release list signup (site-deploy/signup/): server, units, nginx rate limit zone.
 # 3. nginx: site-deploy/nginx.conf replaces /etc/nginx/sites-available/chirpchirps; nginx -t,
 #    and the old file goes back if the test fails. Reloaded under hub-lock prod-restart.
-# 4. site/ to /root/chirpchirps-site (rsync --delete; a tarball of the old tree is kept in
+# 4. site/ to /root/chirpchirps-site (staged first for the mailing-address flag; rsync --delete; a tarball of the old tree is kept in
 #    /root/chirpchirps-site-backups/, newest 5).
 # 5. Live checks: the page, the signup answering, no App Store link served, and the
 #    universal-links association file served as JSON naming the app.
@@ -33,7 +33,7 @@ done
 # Every page with the shared footer names the company that owns the site (Unpossible
 # Studio LLC, live since 2026-11-18; Jackson, Inbox 2026-11-19).
 for page in $(grep -rl '<footer class="foot">' --include=*.html "$site"); do
-    grep -q '<small>&copy; 2026 Unpossible Studio LLC</small>' "$page" ||
+    grep -q '<small>&copy; 2026 Unpossible Studio LLC' "$page" ||
         { echo "REFUSED: $page footer lacks '(c) 2026 Unpossible Studio LLC'" >&2; exit 1; }
 done
 # Links go straight to the page folder (no 301 per click), and every sitemap page names
@@ -99,7 +99,15 @@ echo "▸ site"
 install -d -m 700 /root/chirpchirps-site-backups
 tar -czf "/root/chirpchirps-site-backups/site-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" -C /root chirpchirps-site
 ls -1t /root/chirpchirps-site-backups/site-*.tar.gz | tail -n +6 | while read -r f; do rm -f -- "$f"; done
-rsync -a --delete "$site/" "$live/"
+# The business mailing address (flag: site-deploy/mailing.json "live"). Staged first: the pages'
+# placeholders are stripped (off) or filled (on) in a temp copy, and that copy is what goes live.
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+chmod --reference="$site" "$stage"
+rsync -a "$site/" "$stage/"
+python3 -I "$here/mailing.py" "$stage"
+python3 -I "$here/check_mailing.py"
+rsync -a --delete "$stage/" "$live/"
 
 echo "▸ live checks"
 page=$(curl -fsS https://chirpchirps.com/)
