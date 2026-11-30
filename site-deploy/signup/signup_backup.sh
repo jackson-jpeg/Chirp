@@ -2,14 +2,14 @@
 # Nightly backup of chirpchirps.com's signup list (run by chirpchirps-backup.timer).
 # A consistent SQLite copy into /var/backups/chirpchirps (newest 14 kept, mode 600),
 # verified by opening it and comparing the row count, then a copy to the Mac's
-# ~/Downloads/chirpchirps-signup-backups (newest 3) when the Mac is reachable.
+# ~/Studio/Backups/chirpchirps-signup-backups (~/Downloads until 2026-11-30) (newest 3) when the Mac is reachable.
 # The Mac being asleep is normal: the next night tries again. A failed local
 # backup pages once (tag chirpchirps-backup).
 set -euo pipefail
 DB=${SIGNUP_DB:-/var/lib/private/chirpchirps/signups.db}
 OUT=${BACKUP_DIR:-/var/backups/chirpchirps}
 MAC=${BACKUP_MAC-macbook}
-MACDIR=Downloads/chirpchirps-signup-backups
+MACDIR=Studio/Backups/chirpchirps-signup-backups
 PAGE=${BACKUP_PAGE:-ops-page}
 stamp=$(date -u +%Y-%m-%dT%H%MZ)
 dst="$OUT/signups-$stamp.db"
