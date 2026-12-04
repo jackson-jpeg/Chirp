@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
 # Deploy chirpchirps.com from this repo (run on the VPS, as root): bash site-deploy/deploy.sh
 #
-# 1. Copy checks on site/: no em dash in any page, no App Store link (nothing is on sale
-#    until 2.0 ships; put the link back in the same change that ships it).
+#   deploy.sh                      before release (today): the release-list forms, no App Store link
+#   deploy.sh --released           release day, after Jackson releases 2.0: site-deploy/release.py
+#                                  swaps every <!-- store:soon --> block for its <!-- store:live -->
+#                                  App Store button (id 6761436901), adds the Smart App Banner
+#                                  (apple-itunes-app) to every page and "offers" to the home JSON-LD,
+#                                  and the App Store refusal becomes a requirement. Refuses until
+#                                  the store page answers 200. Sending the one release email and
+#                                  deleting the list stay separate (Jackson's yes).
+#   deploy.sh [--released] --dry   rehearsal: builds and checks the staged site, shows how it differs
+#                                  from what is live, and deploys nothing (no store page check).
+#
+# 1. Copy checks on site/: no em dash in any page, no App Store link outside a store:live
+#    comment (nothing is on sale until 2.0 ships).
 # 2. The release list signup (site-deploy/signup/): server, units, nginx rate limit zone.
 # 3. nginx: site-deploy/nginx.conf replaces /etc/nginx/sites-available/chirpchirps; nginx -t,
 #    and the old file goes back if the test fails. Reloaded under hub-lock prod-restart.
@@ -11,6 +22,16 @@
 # 5. Live checks: the page, the signup answering, no App Store link served, and the
 #    universal-links association file served as JSON naming the app.
 set -euo pipefail
+released=0; dry=0
+for arg in "$@"; do
+    case "$arg" in
+        --released) released=1 ;;
+        --dry) dry=1 ;;
+        *) echo "usage: deploy.sh [--released] [--dry]" >&2; exit 2 ;;
+    esac
+done
+mode=soon; [[ $released == 1 ]] && mode=released
+store=https://apps.apple.com/app/id6761436901
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(dirname "$here")"
 site="$repo/site"
@@ -19,8 +40,13 @@ conf=/etc/nginx/sites-available/chirpchirps
 
 echo "▸ copy checks"
 if grep -rln $'—' --include=*.html "$site"; then echo "REFUSED: em dash in the pages above" >&2; exit 1; fi
-if grep -rlnE 'apps\.apple\.com|itunes\.apple\.com' --include=*.html "$site"; then
-    echo "REFUSED: App Store link in the pages above (nothing is on sale yet)" >&2; exit 1
+python3 -I "$here/release.py" --lint "$site" ||
+    { echo "REFUSED: App Store links or store markers (above); links live only in <!-- store:live --> comments" >&2; exit 1; }
+python3 -I "$here/release.py" --self-test ||
+    { echo "REFUSED: the release switch's self-test failed (above)" >&2; exit 1; }
+if [[ $released == 1 && $dry == 0 ]]; then
+    code=$(curl -s -o /dev/null -w '%{http_code}' "$store")
+    [ "$code" = 200 ] || { echo "REFUSED --released: $store answers $code, not 200 (not on the store yet, or Apple is slow; retry in a few minutes)" >&2; exit 1; }
 fi
 # Every page folder (<name>/index.html) is in the sitemap, and robots.txt points at it.
 # join/ is the exception: where invite links land, noindex, never in the sitemap.
@@ -69,6 +95,24 @@ ok = any(sys.argv[2] in x.get("appIDs", []) and any(c.get("/") == "/join/" for c
 sys.exit(0 if ok else f"no detail with appID {sys.argv[2]} and component /join/")
 PY
 
+echo "▸ stage ($mode)"
+# The staged copy is what goes live: the release switch (site-deploy/release.py, soon or
+# released) and the business mailing address (flag: site-deploy/mailing.json "live"), whose
+# placeholders are stripped (off) or filled (on). site/ itself is never rewritten.
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+chmod --reference="$site" "$stage"
+rsync -a "$site/" "$stage/"
+python3 -I "$here/release.py" "$stage" "$mode" ||
+    { echo "REFUSED: the $mode stage is wrong (above)" >&2; exit 1; }
+python3 -I "$here/mailing.py" "$stage"
+python3 -I "$here/check_mailing.py"
+if [[ $dry == 1 ]]; then
+    echo "dry run ($mode): the staged site built and passed its checks; nothing deployed. Changed against live:"
+    diff -rq "$live" "$stage" | sed 's/^/   /' || true
+    exit 0
+fi
+
 echo "▸ signup service"
 s="$here/signup"
 python3 -I -m py_compile "$s/signup_server.py"
@@ -99,21 +143,19 @@ echo "▸ site"
 install -d -m 700 /root/chirpchirps-site-backups
 tar -czf "/root/chirpchirps-site-backups/site-$(date -u +%Y%m%dT%H%M%SZ).tar.gz" -C /root chirpchirps-site
 ls -1t /root/chirpchirps-site-backups/site-*.tar.gz | tail -n +6 | while read -r f; do rm -f -- "$f"; done
-# The business mailing address (flag: site-deploy/mailing.json "live"). Staged first: the pages'
-# placeholders are stripped (off) or filled (on) in a temp copy, and that copy is what goes live.
-stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
-chmod --reference="$site" "$stage"
-rsync -a "$site/" "$stage/"
-python3 -I "$here/mailing.py" "$stage"
-python3 -I "$here/check_mailing.py"
 rsync -a --delete "$stage/" "$live/"
 
 echo "▸ live checks"
 page=$(curl -fsS https://chirpchirps.com/)
-grep -q 'Coming to iPhone' <<<"$page" || { echo "FAIL: live page lacks the new CTA" >&2; exit 1; }
+if [[ $released == 1 ]]; then
+    grep -qF "$store" <<<"$page" || { echo "FAIL: live page lacks the App Store button" >&2; exit 1; }
+    grep -q 'name="apple-itunes-app"' <<<"$page" || { echo "FAIL: live page lacks the Smart App Banner" >&2; exit 1; }
+    if grep -q 'Coming to iPhone' <<<"$page"; then echo "FAIL: live page still says Coming to iPhone" >&2; exit 1; fi
+else
+    grep -q 'Coming to iPhone' <<<"$page" || { echo "FAIL: live page lacks the new CTA" >&2; exit 1; }
+    if grep -qE 'apps\.apple\.com' <<<"$page"; then echo "FAIL: live page still links the App Store" >&2; exit 1; fi
+fi
 grep -q 'Unpossible Studio LLC' <<<"$page" || { echo "FAIL: live page footer lacks Unpossible Studio LLC" >&2; exit 1; }
-if grep -qE 'apps\.apple\.com' <<<"$page"; then echo "FAIL: live page still links the App Store" >&2; exit 1; fi
 # A reload swaps nginx's workers in the background: give it a few seconds.
 for _ in 1 2 3 4 5 6 7 8 9 10; do
     code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Accept: application/json' --data 'email=not-an-address' https://chirpchirps.com/api/signup)
@@ -129,4 +171,4 @@ ctype=$(curl -fsS -o /dev/null -w '%{http_code} %{content_type}' https://chirpch
 [ "$ctype" = "200 application/json" ] || { echo "FAIL: association file answered '$ctype' (want 200 application/json)" >&2; exit 1; }
 curl -fsS https://chirpchirps.com/.well-known/apple-app-site-association | grep -qF "\"$app_id\"" ||
     { echo "FAIL: live association file lacks $app_id" >&2; exit 1; }
-echo "deployed"
+echo "deployed ($mode)"
