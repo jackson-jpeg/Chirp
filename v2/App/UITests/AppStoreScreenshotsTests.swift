@@ -76,7 +76,7 @@ final class AppStoreScreenshotsTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Chat has no message field")
         field.tap()
         field.typeText("On my way up. Save me a seat by the fire!")
-        app.buttons["Send"].tap()
+        app.buttons["chat.send"].tap()
         XCTAssertTrue(any(containing: "Heard by").waitForExistence(timeout: 10), "My text got no ticks")
         // Put the keyboard away so the conversation fills the shot.
         app.swipeDown()

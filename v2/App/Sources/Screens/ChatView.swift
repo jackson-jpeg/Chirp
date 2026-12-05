@@ -159,6 +159,8 @@ struct ChatView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Send")
+                // The keyboard's return key is also "Send" (.submitLabel): tests tap this one.
+                .accessibilityIdentifier("chat.send")
             }
         }
         .padding(.vertical, 10)
