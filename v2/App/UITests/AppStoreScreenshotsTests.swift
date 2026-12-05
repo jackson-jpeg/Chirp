@@ -64,7 +64,9 @@ final class AppStoreScreenshotsTests: XCTestCase {
         XCTAssertTrue(any(containing: "Maya").waitForExistence(timeout: 10))
         let mayaTalking = app.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS 'Maya is talking' OR label BEGINSWITH 'Live caption. Maya'")).firstMatch
-        XCTAssertTrue(mayaTalking.waitForExistence(timeout: 10), "Maya never started talking")
+        // A slow simulator can miss the 4 s to 8 s window; the demo loops every
+        // minute, so wait for the next round rather than fail.
+        XCTAssertTrue(mayaTalking.waitForExistence(timeout: 65), "Maya never started talking")
         try shot("02-Talk-Maya-talking")
 
         // 03: Chat once Jon and Priya have written (16 s, 28 s), with my own
