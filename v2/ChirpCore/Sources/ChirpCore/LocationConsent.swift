@@ -7,9 +7,12 @@ import Foundation
 // check-in is one tap, one consent, 15 minutes, held in memory only, never
 // resumed. Rewritten as one reducer so "nothing leaves without a fresh yes" is
 // a property of a single function with a test per arm. iOS authorization is an
-// input, not something this asks for: the app's own consent sheet comes first,
-// and the system prompt follows only after a yes on it, on a tap (5.1.1(iv):
-// no prompt before the user acts).
+// input, not something this asks for. Every check-in starts with a tap on
+// Share. The first time (iOS has not asked yet) that tap goes straight to the
+// iOS prompt, which is that check-in's consent: no custom message with a
+// "Not now" stands in front of a system prompt (5.1.1(iv)). Once location is
+// allowed, the app's own question comes every time instead (5.1.2(i)), with
+// no system prompt after it.
 
 public enum OSLocationAuthorization: Sendable, Equatable {
     case notDetermined, denied, granted
@@ -18,9 +21,9 @@ public enum OSLocationAuthorization: Sendable, Equatable {
 public enum CheckInState: Equatable, Sendable {
     /// Not sharing. Where every launch starts.
     case off
-    /// The user tapped Check In; our consent sheet is showing.
+    /// The user tapped Share with location already allowed; our question is showing.
     case askingConsent
-    /// The user said yes on our sheet; waiting for the iOS prompt's answer.
+    /// The user tapped Share before iOS had asked; waiting for the iOS prompt's answer.
     case awaitingSystemPermission
     /// Sharing until `until`.
     case sharing(until: Date)
@@ -53,9 +56,13 @@ public enum CheckIn {
     public static func reduce(_ state: CheckInState, _ event: CheckInEvent) -> (CheckInState, [CheckInEffect]) {
         switch (state, event) {
         case (.off, .tappedCheckIn(let auth)):
-            // The consent sheet shows every time, whatever was answered before.
-            if auth == .denied { return (.off, [.explainDenied]) }
-            return (.askingConsent, [.showConsentSheet])
+            switch auth {
+            case .denied: return (.off, [.explainDenied])
+            // The iOS prompt is this check-in's question; its answer starts or ends it.
+            case .notDetermined: return (.awaitingSystemPermission, [.requestSystemPermission])
+            // Allowed before: our own question, every time.
+            case .granted: return (.askingConsent, [.showConsentSheet])
+            }
 
         case (.askingConsent, .consentAnswered(let yes, let auth, let at)):
             guard yes else { return (.off, []) }

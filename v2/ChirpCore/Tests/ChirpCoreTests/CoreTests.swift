@@ -119,13 +119,16 @@ import Testing
         #expect(s == .off && fx.isEmpty)
     }
 
-    @Test func theSystemPromptComesOnlyAfterOurConsentYes() {
+    /// 5.1.1(iv): no custom message in front of the iOS prompt. The first Share
+    /// goes straight to it, and its answer is that check-in's consent.
+    @Test func theFirstShareGoesStraightToTheSystemPrompt() {
         var (s, fx) = CheckIn.reduce(.off, .tappedCheckIn(authorization: .notDetermined))
-        #expect(!fx.contains(.requestSystemPermission))
-        (s, fx) = CheckIn.reduce(s, .consentAnswered(yes: true, authorization: .notDetermined, at: t0))
         #expect(s == .awaitingSystemPermission && fx == [.requestSystemPermission])
+        #expect(!fx.contains(.showConsentSheet))
         (s, fx) = CheckIn.reduce(s, .systemPermissionAnswered(granted: false, at: t0))
-        #expect(s == .off)
+        #expect(s == .off && fx.isEmpty)
+        (s, fx) = CheckIn.reduce(.awaitingSystemPermission, .systemPermissionAnswered(granted: true, at: t0))
+        #expect(s == .sharing(until: at(900)) && fx == [.startLocationUpdates])
         let denied = CheckIn.reduce(.off, .tappedCheckIn(authorization: .denied))
         #expect(denied.0 == .off && denied.1 == [.explainDenied])
     }

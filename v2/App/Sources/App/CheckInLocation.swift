@@ -8,8 +8,9 @@ import SwiftUI
 /// Review 5.1.1(iv) and 5.1.2(i)), the app's side of ChirpCore's `CheckIn`
 /// reducer.
 ///
-/// - Nothing happens until the user taps Share on Nearby. Our own sheet comes
-///   first, every time; the iOS prompt follows only a yes on it.
+/// - Nothing happens until the user taps Share on Nearby. The first time, that
+///   tap goes straight to the iOS prompt (no custom message in front of it,
+///   5.1.1(iv)); once location is allowed, our own question comes every time.
 /// - When In Use only. No background location, no "Always".
 /// - A check-in lasts `CheckIn.duration` (15 minutes), and ends on Stop, on
 ///   leaving the app, or when location access is turned off. It never restarts
@@ -33,6 +34,9 @@ final class CheckInLocation: NSObject {
     @ObservationIgnored var send: @MainActor (Double, Double, Double, CheckInState) -> Void = { _, _, _, _ in }
     /// "Forget where I was", to the birdhouse.
     @ObservationIgnored var sendStopped: @MainActor () -> Void = {}
+    /// A check-in is starting: the radio has to be on to carry it. Set by
+    /// `ChirpApp` to the transport. Called only after a yes (ours or iOS's).
+    @ObservationIgnored var willShare: @MainActor () -> Void = {}
 
     @ObservationIgnored private var manager: CLLocationManager?
     @ObservationIgnored private var ticker: Task<Void, Never>?
@@ -56,7 +60,7 @@ final class CheckInLocation: NSObject {
     /// Share on Nearby.
     func tapShare() { handle(.tappedCheckIn(authorization: authorization)) }
 
-    /// Our sheet's answer.
+    /// Our question's answer (location already allowed).
     func answer(yes: Bool) { handle(.consentAnswered(yes: yes, authorization: authorization, at: .now)) }
 
     /// Stop on Nearby.
@@ -94,6 +98,7 @@ final class CheckInLocation: NSObject {
         case .requestSystemPermission:
             locationManager().requestWhenInUseAuthorization()
         case .startLocationUpdates:
+            willShare()
             let m = locationManager()
             m.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
             m.distanceFilter = 10

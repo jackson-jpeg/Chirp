@@ -9,7 +9,6 @@ struct NearbyView: View {
     @Environment(Birdhouse.self) private var birdhouse
     @Environment(Router.self) private var router
     @Environment(Mesh.self) private var mesh
-    @Environment(Transport.self) private var transport
     @Environment(CheckInLocation.self) private var checkIn
     @State private var chosen: NearbyEntry?
     @State private var toBlock: NearbyEntry?
@@ -198,8 +197,9 @@ struct NearbyView: View {
 
     // MARK: Share and Ping
 
-    /// Check-in: off until you tap Share, our own question every time, then
-    /// iOS's (the first time only), 15 minutes, then off by itself.
+    /// Check-in: off until you tap Share. The first time, iOS asks (its answer
+    /// is the consent); after that, our own question every time. 15 minutes,
+    /// then off by itself.
     private var shareCard: some View {
         @Bindable var checkIn = checkIn
         return TimelineView(.periodic(from: .now, by: 15)) { context in
@@ -217,11 +217,7 @@ struct NearbyView: View {
             }
         }
         .alert("Share where you are with \(birdhouse.displayName)?", isPresented: $checkIn.askingConsent) {
-            Button("Share for 15 minutes") {
-                // The radio carries it; this tap is the one that needs other phones.
-                transport.start()
-                checkIn.answer(yes: true)
-            }
+            Button("Share for 15 minutes") { checkIn.answer(yes: true) }
             Button("Not now", role: .cancel) { checkIn.answer(yes: false) }
         } message: {
             Text("Only the birds in your birdhouse see it. It stops after 15 minutes, when you tap Stop, or when you leave the app. You're asked every time.")

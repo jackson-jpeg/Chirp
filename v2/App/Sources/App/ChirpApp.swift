@@ -81,6 +81,7 @@ struct ChirpApp: App {
                         mesh.sendCheckIn(latitude: lat, longitude: lon, accuracy: accuracy, state: state)
                     }
                     checkIn.sendStopped = { [mesh] in mesh.sendCheckInStopped() }
+                    checkIn.willShare = { [transport] in transport.start() }
                     // Demo Mode by launch argument (UI tests). People and App Review
                     // come in by Welcome's "Try it with pretend friends".
                     if ProcessInfo.processInfo.arguments.contains("-demo") { router.enterDemo(mesh, birdhouse: birdhouse) }

@@ -1,12 +1,10 @@
 import XCTest
 
 /// Check-in's consent (App Review 5.1.1(iv) and 5.1.2(i); site/privacy
-/// "Location sharing"): nothing is asked until Share is tapped, our own
-/// question comes first and can be declined, and it is asked again every
-/// time. Outside a locked birdhouse there is nobody to share with.
-///
-/// The iOS location prompt itself is not driven here: it follows a yes on our
-/// question, which this test never gives.
+/// "Location sharing"): nothing is asked until Share is tapped. The first
+/// Share goes straight to the iOS prompt (no custom message in front of it);
+/// once location is allowed, our own question comes every time and can be
+/// declined. Outside a locked birdhouse there is nobody to share with.
 final class CheckInTests: XCTestCase {
     private static let emDash = "\u{2014}"
 
@@ -28,6 +26,26 @@ final class CheckInTests: XCTestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 10), "Nearby has no Share button")
         XCTAssertTrue(element(app, containing: "Off · asks every time").exists)
 
+        // A fresh install: the first Share brings up iOS's prompt and nothing of
+        // ours. Allowing it starts the check-in; Stop ends it.
+        share.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 5) {
+            XCTAssertFalse(app.alerts.firstMatch.exists, "a custom message stood in front of the iOS prompt")
+            allow.tap()
+            let stop = app.buttons["Stop"]
+            XCTAssertTrue(stop.waitForExistence(timeout: 5), "allowing location did not start the check-in")
+            stop.tap()
+        } else {
+            // Location was allowed by an earlier run on this simulator: our question shows.
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(alert.waitForExistence(timeout: 5), "Share asked nothing")
+            alert.buttons["Not now"].tap()
+        }
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+
+        // Allowed: our own question every time, declinable, and no iOS prompt after it.
         for _ in 0..<2 {
             share.tap()
             let alert = app.alerts.firstMatch
