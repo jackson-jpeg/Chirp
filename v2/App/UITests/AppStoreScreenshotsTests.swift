@@ -91,12 +91,27 @@ final class AppStoreScreenshotsTests: XCTestCase {
         XCTAssertTrue(block.waitForExistence(timeout: 5), "No Block on Maya")
         XCTAssertTrue(app.buttons["Find Maya"].exists)
         try shot("04-Nearby-Find-and-Block")
-        app.buttons["Cancel"].tap()
+        // iOS 27 shows this menu with no Cancel button: it closes on a tap outside.
+        let cancel = app.buttons["Cancel"]
+        if cancel.exists { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
+        XCTAssertTrue(block.waitForNonExistence(timeout: 5), "Maya's menu did not close")
 
-        // 05: The check-in question, asked every time (nothing is shared here).
+        // 05: The check-in question, asked every time once location is allowed.
+        // On a fresh install the first Share is iOS's own prompt (no message of
+        // ours in front of it, 5.1.1(iv)): allow it, stop that check-in, then
+        // Share again for our question. Demo Mode sends nothing to any phone.
         let share = app.buttons["Share"]
         XCTAssertTrue(share.waitForExistence(timeout: 5))
         share.tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 5) {
+            allow.tap()
+            let stop = app.buttons["Stop"]
+            XCTAssertTrue(stop.waitForExistence(timeout: 5), "allowing location did not start the check-in")
+            stop.tap()
+            XCTAssertTrue(share.waitForExistence(timeout: 5))
+            share.tap()
+        }
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "Share did not ask first")
         for text in alert.staticTexts.allElementsBoundByIndex.map(\.label) {
