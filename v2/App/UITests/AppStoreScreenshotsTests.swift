@@ -34,9 +34,9 @@ final class AppStoreScreenshotsTests: XCTestCase {
     }
 
     @MainActor
-    private func shot(_ name: String) throws {
+    private func shot(_ name: String, settle: TimeInterval = 1.5) throws {
         // Let transitions and the scene's first-frame animations settle.
-        Thread.sleep(forTimeInterval: 1.5)
+        Thread.sleep(forTimeInterval: settle)
         let image = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: image)
         attachment.name = name
@@ -64,10 +64,18 @@ final class AppStoreScreenshotsTests: XCTestCase {
         XCTAssertTrue(any(containing: "Maya").waitForExistence(timeout: 10))
         let mayaTalking = app.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS 'Maya is talking' OR label BEGINSWITH 'Live caption. Maya'")).firstMatch
-        // A slow simulator can miss the 4 s to 8 s window; the demo loops every
-        // minute, so wait for the next round rather than fail.
-        XCTAssertTrue(mayaTalking.waitForExistence(timeout: 65), "Maya never started talking")
-        try shot("02-Talk-Maya-talking")
+        // Her line lasts only 4 s, so shoot the moment it shows (a 1.5 s settle
+        // once landed after she stopped: "Quiet"), then make sure she was still
+        // talking. A slow simulator can miss the window; the demo loops every
+        // minute, so try the next round rather than keep a quiet shot.
+        var caught = false
+        for _ in 0..<3 where !caught {
+            XCTAssertTrue(mayaTalking.waitForExistence(timeout: 65), "Maya never started talking")
+            try shot("02-Talk-Maya-talking", settle: 0.3)
+            caught = mayaTalking.exists
+            if !caught { XCTAssertTrue(mayaTalking.waitForNonExistence(timeout: 10)) }
+        }
+        XCTAssertTrue(caught, "Maya had stopped talking in every 02 shot")
 
         // 03: Chat once Jon and Priya have written (16 s, 28 s), with my own
         // text heard by the pretend birdhouse (real acks through the receive path).
@@ -80,8 +88,15 @@ final class AppStoreScreenshotsTests: XCTestCase {
         field.typeText("On my way up. Save me a seat by the fire!")
         app.buttons["chat.send"].tap()
         XCTAssertTrue(any(containing: "Heard by").waitForExistence(timeout: 10), "My text got no ticks")
-        // Put the keyboard away so the conversation fills the shot.
-        app.swipeDown()
+        // Put the keyboard away so the conversation fills the shot. Chat uses
+        // .scrollDismissesKeyboard(.interactively): the drag must be on the
+        // conversation itself and carry on down into the keyboard (a swipe on
+        // the window, or a quick swipe on the list, left it up).
+        let list = app.scrollViews.firstMatch
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "The keyboard stayed up")
+        XCTAssertTrue(any(containing: "Heard by").isHittable, "My ticks are off screen")
         try shot("03-Chat-heard-by")
 
         // 04: Nearby, a person's Find and Block.
@@ -123,7 +138,8 @@ final class AppStoreScreenshotsTests: XCTestCase {
         alert.buttons["Not now"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
 
-        // 06: Roll call, asked by me and answered by Maya and Jon.
+        // 06: Roll call. By now Jon has asked (the demo script, 50 s); the primary
+        // button answers it, and Maya answers too.
         app.buttons["Talk"].tap()
         app.buttons["talk.birdhouseMenu"].tap()
         let entry = app.buttons["Roll call: everyone OK?"]
