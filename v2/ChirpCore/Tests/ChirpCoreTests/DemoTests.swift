@@ -69,11 +69,24 @@ private final class DemoRun {
                           "Lift 4 in 10?", "Grabbing the boards first, 15 min"])
     }
 
-    @Test func itLoops() {
+    @Test func laterLoopsReplayOnlyMayaTalking() {
         let run = DemoRun()
-        run.play(to: Int(DemoBirdhouse.cycle * 2) - 1)
-        let texts = run.events.filter { if case .text = $0 { return true }; return false }.count
-        #expect(texts == 6)
+        run.play(to: Int(DemoBirdhouse.cycle * 3) - 1)
+        var talks = 0, releases = 0, texts = 0, meetups = 0, rollCalls = 0
+        for e in run.events {
+            switch e {
+            case .floor(.request, _): talks += 1
+            case .floor(.release, _): releases += 1
+            case .text: texts += 1
+            case .meetup: meetups += 1
+            case .rollCall: rollCalls += 1
+            default: break
+            }
+        }
+        // Three loops: Maya talks in each, but Chat gets the script's texts,
+        // meet-up and roll call once (no duplicates for a reviewer who stays).
+        #expect(talks == 3 && releases == 3)
+        #expect(texts == 3 && meetups == 1 && rollCalls == 2)
     }
 
     @Test func myTextIsHeardByAllThree() {

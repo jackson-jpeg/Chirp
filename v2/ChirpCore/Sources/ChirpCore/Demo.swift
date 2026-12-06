@@ -18,7 +18,9 @@ public struct DemoBirdhouse: Sendable {
     /// Find work in the demo), with a fixed key that is no secret.
     public static let channel = Channel(id: SendGate.demoChannel(1), name: "Ski trip", seed: Data(repeating: 0x5A, count: Channel.seedLength))
 
-    /// One loop of the script, then it starts again.
+    /// One loop of the script. Later loops replay only Maya talking (the floor,
+    /// no new text), so a reviewer who stays sees the line come alive again
+    /// without Chat filling with the same messages and a roll call every minute.
     public static let cycle: TimeInterval = 60
     public static let presenceInterval: TimeInterval = 3
 
@@ -26,11 +28,13 @@ public struct DemoBirdhouse: Sendable {
         let at: TimeInterval
         let who: Int
         let what: What
+        var isTalk: Bool { if case .talk = what { return true }; return false }
     }
     enum What: Sendable {
         /// Holds the floor for `seconds`, then lets go and the words arrive as a text.
         case talk(seconds: TimeInterval, words: String)
-        case release(words: String)
+        /// `words` is nil on later loops: the floor is let go, nothing is written.
+        case release(words: String?)
         case text(String)
         case meetup(place: String, inMinutes: Double)
         case rollCall
@@ -90,10 +94,11 @@ public struct DemoBirdhouse: Sendable {
         var loop = max(0, floor(from / Self.cycle))
         while loop * Self.cycle <= to {
             for line in script {
+                if loop > 0, !line.isTalk { continue }   // later loops: Maya talking only
                 let t = loop * Self.cycle + line.at
                 if t > from && t <= to { steps.append((t, line)) }
                 if case .talk(let secs, let words) = line.what, t + secs > from, t + secs <= to {
-                    steps.append((t + secs, Line(at: line.at + secs, who: line.who, what: .release(words: words))))
+                    steps.append((t + secs, Line(at: line.at + secs, who: line.who, what: .release(words: loop == 0 ? words : nil))))
                 }
             }
             loop += 1
@@ -111,7 +116,7 @@ public struct DemoBirdhouse: Sendable {
             out.append(try? d.floor(.request(sender: d.me, name: d.name, claimedAt: now), on: ch, now: now))
         case .release(let words):
             out.append(try? d.floor(.release(sender: d.me), on: ch, now: now))
-            out.append(try? d.text(words, on: ch, now: now))
+            if let words { out.append(try? d.text(words, on: ch, now: now)) }
         case .text(let words):
             out.append(try? d.text(words, on: ch, now: now))
         case .meetup(let place, let minutes):
