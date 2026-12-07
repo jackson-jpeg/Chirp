@@ -79,7 +79,18 @@ targets:
       # Those profiles have no Associated Domains, so Release uses an entitlements
       # file without it until the App ID gains the capability and match renews the
       # profile (docs/NEXT.md, universal links). Debug keeps applinks.
+      # Debug on a device (`ios test --device`, `ios install`): the API dev cert in
+      # the sanger-ci keychain and the match Development profiles, as 1.0 and
+      # LeftSaid do. Automatic picked Jackson's login-keychain cert, which can't
+      # sign from ssh (errSecInternalComponent, 2026-12-07). The match Development
+      # profile has no Associated Domains either, so a device Debug build goes
+      # without universal links; the simulator keeps them.
       configs:
+        Debug:
+          CODE_SIGN_STYLE: Manual
+          "CODE_SIGN_IDENTITY[sdk=iphoneos*]": 'Apple Development: Created via API (PJ8D2LN86F)'
+          "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": match Development com.jacksonmsanger.chirpchirp
+          "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": App/Chirp-Release.entitlements
         Release:
           CODE_SIGN_STYLE: Manual
           "CODE_SIGN_IDENTITY[sdk=iphoneos*]": Apple Distribution
@@ -145,6 +156,10 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         SKIP_INSTALL: true
       configs:
+        Debug:
+          CODE_SIGN_STYLE: Manual
+          "CODE_SIGN_IDENTITY[sdk=iphoneos*]": 'Apple Development: Created via API (PJ8D2LN86F)'
+          "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": match Development com.jacksonmsanger.chirpchirp.live-activity
         Release:
           CODE_SIGN_STYLE: Manual
           "CODE_SIGN_IDENTITY[sdk=iphoneos*]": Apple Distribution
@@ -175,6 +190,10 @@ targets:
         GENERATE_INFOPLIST_FILE: true
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Chirp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Chirp
         BUNDLE_LOADER: $(TEST_HOST)
+        # Built with every device test run; signs with the API dev cert (no profile
+        # needed for a bundle inside the app), as LeftSaid's test bundles do.
+        CODE_SIGN_STYLE: Manual
+        "CODE_SIGN_IDENTITY[sdk=iphoneos*]": 'Apple Development: Created via API (PJ8D2LN86F)'
   # Build-vs-design screenshots (App/UITests/BuildVsDesignTests.swift), run
   # through `ios test chirp --only ChirpUITests --env SCREENSHOT_DIR=...`.
   ChirpUITests:
@@ -189,3 +208,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jacksonmsanger.chirpchirp.uitests
         GENERATE_INFOPLIST_FILE: true
         TEST_TARGET_NAME: Chirp
+        # On a device the runner app (…uitests.xctrunner) signs like the app's
+        # Debug build: API dev cert, match Development profile.
+        CODE_SIGN_STYLE: Manual
+        "CODE_SIGN_IDENTITY[sdk=iphoneos*]": 'Apple Development: Created via API (PJ8D2LN86F)'
+        "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": match Development com.jacksonmsanger.chirpchirp.uitests.xctrunner
