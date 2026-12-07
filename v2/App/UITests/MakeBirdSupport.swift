@@ -16,8 +16,25 @@ extension XCUIApplication {
         XCTAssertTrue(field.waitForExistence(timeout: 5), "No name field on Make your bird", file: file, line: line)
         let value = field.value as? String ?? ""
         if value.isEmpty || value == field.placeholderValue {
+            type(name, into: field, file: file, line: line)
+        }
+    }
+
+    /// Taps a field and types into it once it has the keyboard, then checks the
+    /// text landed. On Xcode Cloud's slower simulator, typing straight after the
+    /// tap went nowhere: the invite field was still empty when Join was tapped
+    /// (run 7, BirdhouseJoinTests). One retry, then a plain failure.
+    @MainActor
+    func type(_ text: String, into field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        for attempt in 1...2 {
             field.tap()
-            field.typeText(name)
+            _ = keyboards.firstMatch.waitForExistence(timeout: 5)
+            field.typeText(text)
+            let value = field.value as? String ?? ""
+            if value.contains(text.suffix(8)) { return }
+            if attempt == 2 {
+                XCTFail("Typing into the field did not land (it holds \"\(value)\")", file: file, line: line)
+            }
         }
     }
 }

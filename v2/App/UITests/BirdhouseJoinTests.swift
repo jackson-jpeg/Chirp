@@ -30,8 +30,7 @@ final class BirdhouseJoinTests: XCTestCase {
 
         let name = app.textFields["birdhouse.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5), "No Name your birdhouse screen")
-        name.tap()
-        name.typeText("Camp")
+        app.type("Camp", into: name)
         app.buttons["birdhouse.next"].tap()
 
         XCTAssertTrue(label(containing: "Starting Camp", in: app).waitForExistence(timeout: 5), "Make your bird does not name the new birdhouse")
@@ -53,8 +52,7 @@ final class BirdhouseJoinTests: XCTestCase {
 
         let field = app.textFields["birdhouse.invite"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "No Join a birdhouse screen")
-        field.tap()
-        field.typeText("Join my birdhouse: https://chirpchirps.com/join/#k=\(Self.code)&n=Lodge")
+        app.type("Join my birdhouse: https://chirpchirps.com/join/#k=\(Self.code)&n=Lodge", into: field)
         app.buttons["birdhouse.join"].tap()
 
         XCTAssertTrue(label(containing: "Joining Lodge", in: app).waitForExistence(timeout: 5), "The invite did not open Make your bird")
@@ -67,8 +65,7 @@ final class BirdhouseJoinTests: XCTestCase {
         app.buttons["welcome.join"].tap()
         let field = app.textFields["birdhouse.invite"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText("hello")
+        app.type("hello", into: field)
         let join = app.buttons["birdhouse.join"]
         expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: join)
         waitForExpectations(timeout: 5)
