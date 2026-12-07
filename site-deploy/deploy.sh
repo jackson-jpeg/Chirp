@@ -117,6 +117,7 @@ echo "▸ signup service"
 s="$here/signup"
 python3 -I -m py_compile "$s/signup_server.py"
 install -d /srv/chirpchirps
+install -d -m 755 /srv/chirpchirps/review   # App Review videos (scripts/review_video.sh), served at /review/
 install -m 644 "$s/signup_server.py" /srv/chirpchirps/signup_server.py
 install -m 755 "$s/signup_backup.sh" /srv/chirpchirps/signup_backup.sh
 install -m 644 "$s/chirpchirps-signup.service" "$s/chirpchirps-backup.service" "$s/chirpchirps-backup.timer" /etc/systemd/system/
