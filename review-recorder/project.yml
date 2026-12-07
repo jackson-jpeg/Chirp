@@ -1,0 +1,48 @@
+# The App Review screen recording, driven from the Mac on Jackson's plugged-in iPhone.
+# Not the app: a tiny host app and a UI test that drives the INSTALLED ChirpChirps
+# (com.jacksonmsanger.chirpchirp, from TestFlight) by bundle id. Ported from Crease
+# Cracker's review-recorder/ (2026-12-07). Deployment iOS 26.0, as the app's.
+# Run everything with scripts/review_video.sh (VPS), never by hand.
+name: ReviewRecorder
+options:
+  bundleIdPrefix: com.jacksonmsanger.chirpchirp
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    DEVELOPMENT_TEAM: 2MU4PC84GZ
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+targets:
+  RecorderHost:
+    type: application
+    platform: iOS
+    sources:
+      - path: Host
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jacksonmsanger.chirpchirp.reviewrecorder
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Review Recorder
+  ReviewFlowUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: RecorderHost
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jacksonmsanger.chirpchirp.reviewrecorder.uitests
+        TEST_TARGET_NAME: RecorderHost
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  ReviewRecorder:
+    build:
+      targets:
+        RecorderHost: all
+        ReviewFlowUITests: [test]
+    test:
+      targets:
+        - ReviewFlowUITests
