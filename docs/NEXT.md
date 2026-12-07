@@ -52,6 +52,7 @@ Missing any one: do not submit; file it with needs-you and move on. The foreman 
 
 ## Queue
 
+- [ ] Big Birdhouse in all 175 territories (+ new ones) and 2.0.0 copyright '2026 Unpossible Studio LLC': Jackson APPROVED (Inbox 90ace811, 2026-12-07). The ASC MCP is read-only; waits on lead 77359bc9 (enable writes, or a repo script on asc-api.rb). Then write both, read back (IAP state should leave MISSING_METADATA)
 - [x] 5.1.1(iv) check-in: the first Share goes straight to iOS's location prompt, no message of ours in front of it; once allowed, our question every time (5.1.2(i)). `993892e`, review notes updated. PROVEN 2026-12-05: build clean, ChirpCore 221/221, CheckInTests 2/2 on Shared iPhone Pro Max A. Revert if Jackson wants the old flow
 
 **Status 2026-12-04:** the 2026-11-18 shutdown below is over (the foreman runs Chirp again); kept for the record. **SHUT DOWN until 2026-11-19 afternoon UTC (Jackson's order via the lead, 2026-11-18 07:20 UTC):** tonight only Sim Sunday, Screen Receipts, SoGoJet, Teach Braille and sang3r use the Mac, CPU and memory. Every open Queue item here needs the Mac (`ios test`/`ios ship`) or the lead's Xcode Cloud clicks, so none runs until the lead says Chirp may run again. Resume with the handoff's twenty-third-session section (run 16 first).
