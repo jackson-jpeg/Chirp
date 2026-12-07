@@ -29,6 +29,15 @@ Ported from LeftSaid's setup (`/root/LeftSaid/docs/rebuild/xcode-cloud.md`).
     lists the ones it does.
   - It refuses any write to a submission endpoint.
 
+## Status (2026-12-07)
+
+- The lead answered Inbox a0fd64b1 (00:33 UTC, Jackson's Inbox delegated): run `setup`, free
+  hours only, no paid plan, no GitHub Actions. Product `10ef9f43` belongs to app 6761436901.
+- `setup` ran: "Tests" `7d354be8` and "TestFlight" `b26d4cba` made, manual start on `master`
+  only; Xcode's "Default" (started on every push) disabled. Read back: every enabled workflow
+  starts by hand only. Master pushed after that (no build starts on a push).
+- First run: Tests run 5 (`f41cb250`), started 00:41 UTC, 0.42 of 25 h used before it.
+
 ## Status (2026-11-17)
 
 - `status` ran: **no Xcode Cloud product for ChirpChirps** (app 6761436901). 2.54 of 25 hours
