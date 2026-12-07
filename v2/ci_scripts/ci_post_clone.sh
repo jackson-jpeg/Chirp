@@ -13,4 +13,11 @@ unzip -q "$tmp/xcodegen.zip" -d "$tmp"
 XG="$tmp/xcodegen/bin/xcodegen"
 "$XG" --version
 "$XG" generate --quiet
+# Xcode Cloud does not resolve packages for a generated project by itself: it
+# wants Package.resolved in the workspace (run 5 failed without it). The copy in
+# ci_scripts/ is the Mac's, pinned like project.yml (swift-opus exactly 0.0.2);
+# refresh it whenever a package changes.
+spm=ChirpChirps.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+mkdir -p "$spm"
+cp ci_scripts/Package.resolved "$spm/Package.resolved"
 ls ChirpChirps.xcodeproj/xcshareddata/xcschemes

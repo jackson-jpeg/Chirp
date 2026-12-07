@@ -1,0 +1,15 @@
+{
+  "originHash" : "ea6de19eea3116cfea4d9fe052df3497a351a0f2e2cf80e5ebeb516bc2d3d3ec",
+  "pins" : [
+    {
+      "identity" : "swift-opus",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/alta/swift-opus",
+      "state" : {
+        "revision" : "5f0164b8915fb9001265c54413aa0f0efbd3df06",
+        "version" : "0.0.2"
+      }
+    }
+  ],
+  "version" : 3
+}

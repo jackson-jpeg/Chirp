@@ -6,6 +6,8 @@ build/
 .build/
 .DS_Store
 Package.resolved
+# Xcode Cloud needs this one (ci_post_clone.sh copies it into the generated project)
+!v2/ci_scripts/Package.resolved
 *.ipa
 *.dSYM.zip
 *.dSYM
