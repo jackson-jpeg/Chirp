@@ -108,9 +108,18 @@ final class ReviewRecordingTests: XCTestCase {
         XCTAssertTrue(app.buttons["Find Maya"].exists, "No Find on Maya: \(screen(app))")
         mark("find-and-block")
         pause(4)
-        // iOS 27 shows this menu with no Cancel button: it closes on a tap outside.
+        // iOS 27 shows this menu with no Cancel button: it closes on a tap outside, on its
+        // "dismiss popup" region. On the iPhone a tap at 6% from the top landed in the status
+        // bar and closed nothing (2026-12-07 take), so tap the region itself, by the title.
         let cancel = app.buttons["Cancel"]
-        if cancel.exists { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
+        let outside = app.otherElements["PopoverDismissRegion"]
+        if cancel.exists {
+            cancel.tap()
+        } else if outside.exists {
+            outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        }
         XCTAssertTrue(block.waitForNonExistence(timeout: 5), "Maya's menu did not close: \(screen(app))")
         pause(2)
 
