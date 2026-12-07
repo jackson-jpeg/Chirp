@@ -24,7 +24,7 @@ Ported from LeftSaid's setup (`/root/LeftSaid/docs/rebuild/xcode-cloud.md`).
   - `start testflight|tests [--branch master]`: prints the hours used and left first, and
     refuses at 20 h counted across Chirp's, LeftSaid's, Sim Sunday's and Crease Cracker's logs.
   - `hours`: logs each finished run to `docs/xcode-cloud-hours.tsv`.
-  - The Xcode version is `Xcode 27.1` by default, to match the Mac after its update. Use
+  - The Xcode version is `Xcode 27.2` by default, the Mac's (27B52; 27.1's simulator was refused on 2026-12-07, run 6). Use
     `XCODE_CLOUD_XCODE="Xcode …"` for another; a name Xcode Cloud doesn't offer fails and
     lists the ones it does.
   - It refuses any write to a submission endpoint.
@@ -37,6 +37,8 @@ Ported from LeftSaid's setup (`/root/LeftSaid/docs/rebuild/xcode-cloud.md`).
   only; Xcode's "Default" (started on every push) disabled. Read back: every enabled workflow
   starts by hand only. Master pushed after that (no build starts on a push).
 - First run: Tests run 5 (`f41cb250`), started 00:41 UTC, 0.42 of 25 h used before it.
+  It failed in 1 min: no `Package.resolved` (fixed `e3bbef8`). Run 6 failed: "iPhone 17 Pro Max is
+  incompatible with iOS 27.1"; default moved to Xcode 27.2 (the Mac's), `setup` rerun. Run 7 `6fda8164`.
 
 ## Status (2026-11-17)
 

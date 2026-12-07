@@ -38,7 +38,7 @@ import time
 APP_ID = '6761436901'
 # The Mac moves to Xcode 27 (2026-11-17); match it. Override with XCODE_CLOUD_XCODE; a name
 # Xcode Cloud does not offer fails and lists the ones it does.
-XCODE_NAME = os.environ.get('XCODE_CLOUD_XCODE', 'Xcode 27.1')
+XCODE_NAME = os.environ.get('XCODE_CLOUD_XCODE', 'Xcode 27.2')
 SIM_DEVICE = 'iPhone 17 Pro Max'
 CONTAINER = 'v2/ChirpChirps.xcodeproj'   # from the repo root
 SCHEME = 'Chirp'
