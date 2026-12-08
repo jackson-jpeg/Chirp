@@ -9,14 +9,12 @@ TALK
 
 TEXT
 • Texts to everyone in your birdhouse, with ticks when they arrive.
-• With your phone locked, texts from your birdhouse still come in over Bluetooth and show as notifications.
 
 FIND YOUR FRIENDS
 • Nearby shows who can hear you right now.
-• Find shows how far away a friend is, and which way to walk on iPhones that support it.
+• Find tells you when a friend is in range, and Ping makes their phone chirp so you can find each other.
 • Share where you are with everyone in your birdhouse for 15 minutes. It is off until you ask, and it asks every time.
 • Roll call asks everyone in your birdhouse if they are OK, and anyone can say "I need help".
-• Ping a friend and their phone chirps, so you can find each other in a crowd.
 
 PRIVATE BY DESIGN
 • No account, no phone number, no servers. Nothing you say goes to the internet.
@@ -29,5 +27,5 @@ BIG BIRDHOUSE
 
 GOOD TO KNOW
 • Everyone needs ChirpChirps on their own iPhone, close by. Range depends on walls, crowds and terrain.
-• Talking works with the app open. With the phone locked, texts and alerts still arrive, and the Lock Screen card opens the app so you can reply.
+• Talking and texts work with the app open.
 • ChirpChirps is not a replacement for emergency services.
