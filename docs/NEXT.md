@@ -56,6 +56,7 @@ Missing any one: do not submit; file it with needs-you and move on. The foreman 
 - [x] Big Birdhouse in all 175 territories + new ones, 2.0.0 copyright '2026 Unpossible Studio LLC' (Jackson 90ace811; the lead relayed his yes to the repo script, 17:42 UTC). DONE 2026-12-07 with scripts/asc/set-iap-availability-copyright.rb; read back: 175 territories, new ones on, IAP READY_TO_SUBMIT, copyright set. Attach the IAP to 2.0.0 at submission
 - [x] Upload the 7 App Store screenshots to 2.0.0's 6.9" set: done 2026-12-08 with `scripts/asc/upload-screenshots.rb` (Jackson: 465ab195 the shots, b482c68e the upload, 766a1ee5 replacing the six 1.0 shots). Read back 7 COMPLETE 1320x2868 in order; VPS and Mac copies deleted; part 3 MET
 - [ ] Part 5 store copy on hardware: check three lines on two iPhones (locked-phone texts over Bluetooth, Find's direction on UWB iPhones, one talker at a time); take out any line that fails. Needs Jackson's two-iPhone sitting (asked in the lead's year-end reply); then mark part 5 MET
+  Filed 2026-12-08 as a 15-minute two-iPhone sitting (needs-you, lane jackson): talker / locked / find, each OK or FAIL. Under Needs Jackson below. Any FAIL: take that line out of fastlane/metadata/en-US/description.txt (lines 6, 12 and 32, 16), run `python3 scripts/check_store_copy.py`, then mark part 5 MET
 - [ ] Part 1: check every review-notes line against build 202612071800 (the Big Birdhouse paragraph is in, 2026-12-08); mark MET once 5 is settled
 - [ ] Part 4: attach Big Birdhouse (6836146019) to 2.0.0 at submission time (needs Jackson's submit go)
 - [x] Remove the 1.0 screenshots still on 2.0.0's 6.5" iPhone set (6) and iPad set (6): Jackson 0b3299bb; 12 DELETEs (204), read back 0 and 0, 6.9" still 7
@@ -142,6 +143,11 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 - [x] chirpchirps.com release-day switch (Duet site review fix 8, `docs/site-review-duet.md`): `deploy.sh --released` swaps the `store:soon` notify blocks for `store:live` App Store buttons (id 6761436901), adds the `apple-itunes-app` meta to public pages, adds `offers` to the home JSON-LD, and flips the App Store refusal into a requirement. Without the flag nothing changes. Do before 2.0's release date is set
   DONE 2026-12-04 (not deployed: without the flag the staged site is byte-identical to live, `deploy.sh --dry` shows no file changed). Pages mark `<!-- store:soon -->` blocks (home and 4 use-case forms and closing buttons, join's No app yet card, support's subtitle) with `<!-- store:live -->` siblings; `site-deploy/release.py` (soon/released, `--lint`, `--self-test`, run by every deploy) does the swap, the Smart App Banner on every page, `offers` in the home JSON-LD and "On the App Store." in the meta descriptions, and requires all of it. `deploy.sh --released` refuses until apps.apple.com/app/id6761436901 answers 200 (404 today); `--released --dry` rehearses it with nothing deployed. privacy/ keeps its Release list section (the list exists until Jackson's release email and delete)
 - [x] DONE 2026-11-26 (Jackson approved, Inbox 93bb1c80; dated November 26). chirpchirps.com privacy page: drop the whisper wording (Duet fix 5, privacy half) once Jackson okays the wording (unpossible-studio's Inbox item on the Duet legal texts). Fixes 1 to 4, 6, 7 and 9 to 11 are live (2026-11-26)
+
+## Needs Jackson
+
+- Two-iPhone check of the three store-copy lines (part 5), Inbox 2026-12-08
+- The submit go for 2.0.0 once parts 1, 4 and 5 are MET (never submitted by a session)
 
 ## Scope addition (the lead, relayed through Jackson's Sessions page, 2026-11-17; word for word)
 
