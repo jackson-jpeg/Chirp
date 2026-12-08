@@ -55,8 +55,6 @@ Missing any one: do not submit; file it with needs-you and move on. The foreman 
 - [x] App Review video (part 2) MET 2026-12-07: recorded on Jackson's iPhone, trimmed, Jackson approved (1060eb88), live at chirpchirps.com/review/ (link in 2.0.0.md parts 1 and 2)
 - [x] Big Birdhouse in all 175 territories + new ones, 2.0.0 copyright '2026 Unpossible Studio LLC' (Jackson 90ace811; the lead relayed his yes to the repo script, 17:42 UTC). DONE 2026-12-07 with scripts/asc/set-iap-availability-copyright.rb; read back: 175 territories, new ones on, IAP READY_TO_SUBMIT, copyright set. Attach the IAP to 2.0.0 at submission
 - [x] Upload the 7 App Store screenshots to 2.0.0's 6.9" set: done 2026-12-08 with `scripts/asc/upload-screenshots.rb` (Jackson: 465ab195 the shots, b482c68e the upload, 766a1ee5 replacing the six 1.0 shots). Read back 7 COMPLETE 1320x2868 in order; VPS and Mac copies deleted; part 3 MET
-- [ ] (Waits on Jackson) Part 5 store copy on hardware: check three lines on two iPhones (locked-phone texts over Bluetooth, Find's direction on UWB iPhones, one talker at a time); take out any line that fails. Needs Jackson's two-iPhone sitting (asked in the lead's year-end reply); then mark part 5 MET
-  BLOCKED (2026-12-08 00:20 UTC): only Jackson can unblock it, with two iPhones in hand. Tried: the simulator has no Bluetooth, locked-phone delivery or UWB; the Mac has one iPhone plugged in, and a session cannot hold a second phone. Filed 2026-12-08 as a 15-minute two-iPhone sitting (needs-you, lane jackson): talker / locked / find, each OK or FAIL. Under Needs Jackson below. Any FAIL: take that line out of fastlane/metadata/en-US/description.txt (lines 6, 12 and 32, 16), run `python3 scripts/check_store_copy.py`, then mark part 5 MET
 - [ ] (Waits on part 5) Part 1: check every review-notes line against build 202612071800 (the Big Birdhouse paragraph is in, 2026-12-08); mark MET once 5 is settled
 - [ ] (Waits on Jackson's submit go) Part 4: attach Big Birdhouse (6836146019) to 2.0.0 at submission time (needs Jackson's submit go)
 - [x] Remove the 1.0 screenshots still on 2.0.0's 6.5" iPhone set (6) and iPad set (6): Jackson 0b3299bb; 12 DELETEs (204), read back 0 and 0, 6.9" still 7
@@ -146,7 +144,8 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 
 ## Needs Jackson
 
-- Two-iPhone check of the three store-copy lines (part 5), Inbox 2026-12-08
+- [ ] (Waits on Jackson) Part 5 store copy on hardware: check three lines on two iPhones (locked-phone texts over Bluetooth, Find's direction on UWB iPhones, one talker at a time); take out any line that fails. Needs Jackson's two-iPhone sitting (asked in the lead's year-end reply); then mark part 5 MET
+  BLOCKED (2026-12-08 00:20 UTC): only Jackson can unblock it, with two iPhones in hand. Tried: the simulator has no Bluetooth, locked-phone delivery or UWB; the Mac has one iPhone plugged in, and a session cannot hold a second phone. Filed 2026-12-08 as a 15-minute two-iPhone sitting (needs-you, lane jackson): talker / locked / find, each OK or FAIL. Under Needs Jackson below. Any FAIL: take that line out of fastlane/metadata/en-US/description.txt (lines 6, 12 and 32, 16), run `python3 scripts/check_store_copy.py`, then mark part 5 MET
 - The submit go for 2.0.0 once parts 1, 4 and 5 are MET (never submitted by a session)
 
 ## Scope addition (the lead, relayed through Jackson's Sessions page, 2026-11-17; word for word)
