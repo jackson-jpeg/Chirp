@@ -55,6 +55,9 @@ Missing any one: do not submit; file it with needs-you and move on. The foreman 
 - [x] App Review video (part 2) MET 2026-12-07: recorded on Jackson's iPhone, trimmed, Jackson approved (1060eb88), live at chirpchirps.com/review/ (link in 2.0.0.md parts 1 and 2)
 - [x] Big Birdhouse in all 175 territories + new ones, 2.0.0 copyright '2026 Unpossible Studio LLC' (Jackson 90ace811; the lead relayed his yes to the repo script, 17:42 UTC). DONE 2026-12-07 with scripts/asc/set-iap-availability-copyright.rb; read back: 175 territories, new ones on, IAP READY_TO_SUBMIT, copyright set. Attach the IAP to 2.0.0 at submission
 - [x] Upload the 7 App Store screenshots to 2.0.0's 6.9" set: done 2026-12-08 with `scripts/asc/upload-screenshots.rb` (Jackson: 465ab195 the shots, b482c68e the upload, 766a1ee5 replacing the six 1.0 shots). Read back 7 COMPLETE 1320x2868 in order; VPS and Mac copies deleted; part 3 MET
+- [ ] Part 5 store copy on hardware: check three lines on two iPhones (locked-phone texts over Bluetooth, Find's direction on UWB iPhones, one talker at a time); take out any line that fails. Needs Jackson's two-iPhone sitting (asked in the lead's year-end reply); then mark part 5 MET
+- [ ] Part 1: check every review-notes line against build 202612071800 and add the Big Birdhouse reviewer paragraph from part 4; mark MET once 5 is settled
+- [ ] Part 4: attach Big Birdhouse (6836146019) to 2.0.0 at submission time (needs Jackson's submit go)
 - [x] Remove the 1.0 screenshots still on 2.0.0's 6.5" iPhone set (6) and iPad set (6): Jackson 0b3299bb; 12 DELETEs (204), read back 0 and 0, 6.9" still 7
 - [x] 5.1.1(iv) check-in: the first Share goes straight to iOS's location prompt, no message of ours in front of it; once allowed, our question every time (5.1.2(i)). `993892e`, review notes updated. PROVEN 2026-12-05: build clean, ChirpCore 221/221, CheckInTests 2/2 on Shared iPhone Pro Max A. Revert if Jackson wants the old flow
 
