@@ -143,12 +143,10 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 
 ## Needs Jackson
 
-- [ ] (Waits on Jackson) Part 5 store copy on hardware: check three lines on two iPhones (locked-phone texts over Bluetooth, Find's direction on UWB iPhones, one talker at a time); take out any line that fails. Needs Jackson's two-iPhone sitting (asked in the lead's year-end reply); then mark part 5 MET
-  BLOCKED (2026-12-08 00:20 UTC): only Jackson can unblock it, with two iPhones in hand. Tried: the simulator has no Bluetooth, locked-phone delivery or UWB; the Mac has one iPhone plugged in, and a session cannot hold a second phone. Filed 2026-12-08 as a 15-minute two-iPhone sitting (needs-you, lane jackson): talker / locked / find, each OK or FAIL. Under Needs Jackson below. Any FAIL: take that line out of fastlane/metadata/en-US/description.txt (lines 6, 12 and 32, 16), run `python3 scripts/check_store_copy.py`, then mark part 5 MET
-- [ ] (Waits on part 5) Part 1b: mark part 1 MET once 1a is done and part 5 is settled (a store-copy line that fails on hardware may need the same line cut from the notes)
-  BLOCKED (2026-12-08 00:40 UTC): nothing left to do on the notes (1a done); it waits only on Jackson's two-iPhone answer (part 5, already in his Inbox, no second item filed). On his answer: cut any failed claim from the notes too, then mark part 1 MET
-- [ ] (Waits on Jackson's submit go) Part 4: attach Big Birdhouse (6836146019) to 2.0.0 at submission time (needs Jackson's submit go)
-- The submit go for 2.0.0 once parts 1, 4 and 5 are MET (never submitted by a session)
+- [x] Part 5 store copy MET 2026-12-08: the locked-phone Bluetooth line and Find's distance/direction cut (one iPhone can't prove them; the lead's yes); "One person talks at a time" kept on the 14 FloorTests (the lead); Jackson saw every line before/after: "ok chirp copy" (10:22 pm ET)
+- [x] Part 1 review notes MET 2026-12-08 (1a code check, Background reworded with the copy)
+- [ ] (Waits on Jackson's Approve) Part 4: attach Big Birdhouse (6836146019) to 2.0.0 in App Store Connect, no submit. Filed as its own Approve because the Inbox refuses a submit item until all five parts are MET. On his yes: attach, read back, mark part 4 MET
+- [ ] (Waits on part 4) File the submit go for 2.0.0: upload the edited store copy, then submit (never by a session without his Approve). Also waits on the Inbox's --version fix (the lead)
 
 ## Scope addition (the lead, relayed through Jackson's Sessions page, 2026-11-17; word for word)
 
