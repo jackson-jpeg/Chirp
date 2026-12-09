@@ -146,8 +146,9 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 - [x] Part 5 store copy MET 2026-12-08: the locked-phone Bluetooth line and Find's distance/direction cut (one iPhone can't prove them; the lead's yes); "One person talks at a time" kept on the 14 FloorTests (the lead); Jackson saw every line before/after: "ok chirp copy" (10:22 pm ET)
 - [x] Part 1 review notes MET 2026-12-08 (1a code check, Background reworded with the copy)
 - [x] Build 202612071800 attached to 2.0.0 (Jackson e59b5dfb, 2026-12-09, attach-build.rb; read back: holds 202612071800, version now PREPARE_FOR_SUBMISSION)
-- [ ] (Waits on sanger-fix's add-item exception, after 19:00 UTC, then Jackson's tap) Part 4: file "ChirpChirps: add Big Birdhouse to the 2.0.0 submission in App Store Connect? (no submit)"; on his tap run `scripts/asc/add-iap-to-submission.rb --apply` (adds IAP version 4c68a35e to submission d958fab8), read back, mark part 4 MET. Then file the copy item and on his tap run `scripts/asc/upload-store-copy.rb --apply`
-- [ ] (Waits on part 4) File the submit go for 2.0.0: upload the edited store copy, then submit (never by a session without his Approve). Also waits on the Inbox's --version fix (the lead)
+- [x] Part 4 MET (2026-12-09): China mainland off the app's availability, 2.0.0 added to draft 6e20c166 beside Big Birdhouse, unsubmitted (Jackson b18e8f1e, `scripts/asc/drop-china-add-version.rb`). `add-iap-to-submission.rb` is obsolete (d958fab8 cancelled)
+- [ ] File "ChirpChirps: upload the 2.0 store copy to 2.0.0 in App Store Connect? (no submit)" (--lane jackson --version 2.0.0); on his tap `scripts/asc/upload-store-copy.rb --apply`, read back
+- [ ] (Waits on the store copy upload) File the submit go for 2.0.0: "ChirpChirps 2.0.0: send it to App Review?" (draft 6e20c166). Never submitted by a session without his own Approve
 
 ## Scope addition (the lead, relayed through Jackson's Sessions page, 2026-11-17; word for word)
 
