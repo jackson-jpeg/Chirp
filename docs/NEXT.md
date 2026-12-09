@@ -145,7 +145,8 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 
 - [x] Part 5 store copy MET 2026-12-08: the locked-phone Bluetooth line and Find's distance/direction cut (one iPhone can't prove them; the lead's yes); "One person talks at a time" kept on the 14 FloorTests (the lead); Jackson saw every line before/after: "ok chirp copy" (10:22 pm ET)
 - [x] Part 1 review notes MET 2026-12-08 (1a code check, Background reworded with the copy)
-- [ ] (Waits on Jackson's Approve) Part 4: attach Big Birdhouse (6836146019) to 2.0.0 in App Store Connect, no submit. Filed as its own Approve because the Inbox refuses a submit item until all five parts are MET. On his yes: attach, read back, mark part 4 MET
+- [x] Build 202612071800 attached to 2.0.0 (Jackson e59b5dfb, 2026-12-09, attach-build.rb; read back: holds 202612071800, version now PREPARE_FOR_SUBMISSION)
+- [ ] (Waits on the lead's click on the site; Jackson approved 6f89d014) Part 4: attach Big Birdhouse (6836146019) to 2.0.0 in App Store Connect, no submit. Filed as its own Approve because the Inbox refuses a submit item until all five parts are MET. On his yes: attach, read back, mark part 4 MET
 - [ ] (Waits on part 4) File the submit go for 2.0.0: upload the edited store copy, then submit (never by a session without his Approve). Also waits on the Inbox's --version fix (the lead)
 
 ## Scope addition (the lead, relayed through Jackson's Sessions page, 2026-11-17; word for word)
