@@ -41,7 +41,8 @@ import Testing
 
     @Test func aPersonReportHasNoMessageLine() throws {
         let r = AbuseReport(name: "Mallory", peer: "abc", reason: .spam, at: t0)
-        let body = try #require(URLComponents(url: try #require(r.mailURL), resolvingAgainstBaseURL: false)?
+        let url = try #require(r.mailURL)
+        let body = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?
             .queryItems?.first { $0.name == "body" }?.value)
         #expect(!body.contains("Their message"))
     }
