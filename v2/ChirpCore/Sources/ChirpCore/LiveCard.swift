@@ -95,3 +95,36 @@ public struct LiveCardPacer: Sendable {
         return true
     }
 }
+
+extension LiveCard {
+    /// The channel an event that can reach the card happened on, so the card
+    /// follows its own birdhouse only: a stranger's text on Nearby never lands
+    /// on the Lock Screen under the birdhouse's name.
+    public static func channel(of event: Dispatch.Event) -> ChannelID? {
+        switch event {
+        case .floor(_, let channel): return channel
+        case .text(let t): return ChannelID(t.channel)
+        case .help(_, _, let channel): return channel
+        default: return nil
+        }
+    }
+}
+
+/// Whether the Lock Screen card should be up, and for which birdhouse
+/// (App Review 2.1, widgets; the 2.0.0 Live Activity fixes, 2026-12-10).
+///
+/// - In Demo Mode the card follows the demo birdhouse, so a reviewer with one
+///   phone sees it (the demo never turns the radio on).
+/// - Otherwise only for a birdhouse you are in, and only while the radio is on
+///   (the first tap that needs other phones; never at launch).
+/// - Nearby alone has no card: it is strangers, not your birdhouse.
+public enum LiveCardPlan: Equatable, Sendable {
+    case none
+    case show(birdhouse: ChannelID, name: String)
+
+    public static func plan(demo: Channel?, birdhouse: Channel?, radioOn: Bool) -> LiveCardPlan {
+        if let demo { return .show(birdhouse: demo.id, name: demo.name) }
+        guard radioOn, let birdhouse, !birdhouse.id.isNearby else { return .none }
+        return .show(birdhouse: birdhouse.id, name: birdhouse.name)
+    }
+}

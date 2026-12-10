@@ -324,6 +324,8 @@ struct RootView: View {
     @Environment(Router.self) private var router
     @Environment(Mesh.self) private var mesh
     @Environment(Birdhouse.self) private var birdhouse
+    /// The Terms, agreed once before the first birdhouse (Guideline 1.2).
+    @State private var termsAgreed = Terms.accepted
 
     var body: some View {
         @Bindable var router = router
@@ -333,7 +335,14 @@ struct RootView: View {
                 case .welcome: WelcomeView()
                 case .nameBirdhouse: NameBirdhouseView { router.onboardingStep = .welcome }
                 case .joinBirdhouse: JoinBirdhouseView { router.onboardingStep = .welcome }
-                case .makeBird: MakeBirdView()
+                case .makeBird:
+                    MakeBirdView()
+                        .fullScreenCover(isPresented: Binding(
+                            get: { !termsAgreed && !router.screenshotRun }, set: { _ in }
+                        )) {
+                            TermsView(onAgree: { termsAgreed = true },
+                                      onBack: { router.onboardingStep = .welcome })
+                        }
                 }
             } else {
                 MainTabs()

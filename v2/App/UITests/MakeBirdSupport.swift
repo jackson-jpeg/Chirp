@@ -12,12 +12,21 @@ extension XCUIApplication {
     /// "You"), and typing would only append.
     @MainActor
     func nameBirdIfEmpty(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        agreeToTermsIfAsked()
         let field = makeBirdName
         XCTAssertTrue(field.waitForExistence(timeout: 5), "No name field on Make your bird", file: file, line: line)
         let value = field.value as? String ?? ""
         if value.isEmpty || value == field.placeholderValue {
             type(name, into: field, file: file, line: line)
         }
+    }
+
+    /// The Terms come up once, over Make your bird, before the first
+    /// birdhouse (Guideline 1.2). A simulator that agreed before skips it.
+    @MainActor
+    func agreeToTermsIfAsked() {
+        let agree = buttons["terms.agree"]
+        if agree.waitForExistence(timeout: 2) { agree.tap() }
     }
 
     /// Taps a field and types into it once it has the keyboard, then checks the

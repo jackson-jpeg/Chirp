@@ -240,6 +240,19 @@ struct ChatView: View {
 struct ChatIncomingRow: View {
     var message: ChatMessage
     var person: Person
+    @Environment(Birdhouse.self) private var birdhouse
+    /// A message the on-device screen flagged, shown anyway (Guideline 1.2).
+    @State private var revealed = false
+    @State private var reporting: ReportTarget?
+
+    /// Their words, for the report and the screen.
+    private var words: String? {
+        switch message.kind {
+        case .text(let t): t
+        case .voice(_, let caption, _, _): caption
+        }
+    }
+    private var hidden: Bool { !revealed && (words.map(TextScreen.isObjectionable) ?? false) }
 
     private static let bubble = UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 6,
                                                        bottomTrailingRadius: 20, topTrailingRadius: 20,
@@ -248,12 +261,44 @@ struct ChatIncomingRow: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 10) {
             ChatWellAvatar(palette: person.palette, size: 36, origin: CGPoint(x: 15, y: 22), scale: 0.12)
-            content
+            Group {
+                if hidden { hiddenContent } else { content }
+            }
                 .background(Theme.card, in: Self.bubble)
+                .contentShape(.contextMenuPreview, Self.bubble)
+                .contextMenu {
+                    Button("Report \(person.name)", systemImage: "flag", role: .destructive) {
+                        reporting = ReportTarget(person: person, message: words)
+                    }
+                    Button("Block \(person.name)", systemImage: "hand.raised", role: .destructive) {
+                        withAnimation(.easeOut(duration: 0.25)) { birdhouse.block(person.id) }
+                    }
+                }
+                .accessibilityAction(named: "Report \(person.name)") {
+                    reporting = ReportTarget(person: person, message: words)
+                }
                 // max-width 270 plus 14 + 14 padding, as the file's content-box does.
                 .frame(maxWidth: 298, alignment: .leading)
             Spacer(minLength: 0)
         }
+        .reportFlow($reporting, birdhouse: birdhouse)
+    }
+
+    /// Flagged words stay behind a tap; nothing is deleted.
+    private var hiddenContent: some View {
+        Button { revealed = true } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                Text("Hidden message. Tap to show.")
+                    .font(.nunito(16, .bold, relativeTo: .body))
+                    .italic()
+                    .foregroundStyle(Theme.inkSecondary)
+            }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("This message may be offensive. Double tap to show it.")
     }
 
     @ViewBuilder

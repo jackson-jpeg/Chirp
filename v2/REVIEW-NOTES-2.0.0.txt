@@ -1,0 +1,26 @@
+ChirpChirps is push-to-talk and text for friends near each other with no cell signal (ski trips, festivals, boats). Phones connect directly over peer-to-peer Wi-Fi and Bluetooth. No accounts, no sign-in, no servers, no analytics; the app makes no internet connections.
+
+REVIEW WITH ONE DEVICE: DEMO MODE
+On the first screen (Welcome), under "Start a birdhouse" and "Join a birdhouse", tap "Try it with pretend friends". Talk opens in a demo birdhouse ("Ski trip") with three pretend friends (Maya, Jon, Priya) who talk and text on a 60-second script. The radio is sandboxed: nothing leaves the device. A banner reads "Demo birdhouse. Nothing leaves this phone."; "Leave demo" returns to Welcome. Talk, Chat, Nearby, roll call ("Roll call: everyone OK?" from the birdhouse name) and "I need help" all work in the demo.
+
+WIDGETS AND LIVE ACTIVITY
+The app has no Home Screen or Lock Screen widgets. Its one widget extension ("ChirpLive") provides only a Live Activity: a Lock Screen card and Dynamic Island showing the birdhouse, how many are on the line, and who talked last. To see it on iPhone: enter Demo Mode as above, then lock the device (or go to the Home Screen on an iPhone with Dynamic Island). It also appears in a real birdhouse once the app has connected to nearby phones, and ends when you leave the birdhouse. Its Talk button only opens the app. The app is iPhone-only; Live Activities do not appear on iPad. Settings > ChirpChirps > Live Activities turns it off.
+
+USER SAFETY (1.2, 5.1.2(i))
+Before the first birdhouse, the app shows the Terms (https://chirpchirps.com/terms: zero tolerance for objectionable content or abusive users) and requires "I agree".
+Block and Report: on Nearby, tap any person (or press and hold) for Find, Block and Report. In Chat, press and hold anyone's message for Report and Block. Report asks for a reason, blocks the person, and opens a prefilled email to support@unpossible.studio with their key and the message; we act within 24 hours. A blocked person's packets are dropped on arrival and never relayed.
+Filtering: incoming text and captions are screened on device; flagged messages show as "Hidden message. Tap to show."
+
+STARTING AND JOINING (TWO DEVICES)
+"Start a birdhouse", name it, make a bird, agree to the Terms. Tap the birdhouse name on Talk > Invite friends to share a link (https://chirpchirps.com/join/#...; the key is in the part after #, never sent to a server). On the second iPhone open the link, or paste it in "Join a birdhouse". Hold the big button to talk.
+
+PERMISSIONS (5.1.1)
+Nothing is asked at launch. Microphone, Local Network, Bluetooth and Notifications are asked on the first tap that needs other phones; Speech Recognition on the first tap of captions (on-device only). Location is only for a check-in, While Using: Nearby > "Share where you are". The first tap shows the iOS prompt directly; later taps ask "Share where you are with <birdhouse>?" each time. A check-in lasts 15 minutes and goes only to your locked birdhouse. Declining costs nothing.
+
+BACKGROUND
+Voice runs only while the app is open (no audio background mode). bluetooth-central and bluetooth-peripheral let texts, roll calls and help reach a locked phone over Bluetooth LE.
+
+IN-APP PURCHASE
+Big Birdhouse (non-consumable): birdhouses you start grow past 4 birds, three more bird colors, one more chirp, kept birdhouses. To see it: Start a birdhouse, then on Make your bird tap a color with a lock (Teal, Lilac or Orange). Restore purchase is in the same sheet. Everything else is free.
+
+Screen recording: https://chirpchirps.com/review/chirpchirps-2.0.0-review-28512a7399ea2030.mp4

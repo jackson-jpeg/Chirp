@@ -194,6 +194,7 @@ final class ReviewRecordingTests: XCTestCase {
         pause(1.5)
         app.buttons["birdhouse.next"].tap()
         let teal = app.buttons["Teal, comes with Big Birdhouse"]
+        app.agreeToTermsIfAsked()
         XCTAssertTrue(teal.waitForExistence(timeout: 10), "Make your bird has no locked Teal: \(screen(app))")
         mark("make-bird")
         pause(3)

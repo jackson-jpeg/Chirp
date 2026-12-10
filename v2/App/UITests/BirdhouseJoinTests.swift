@@ -33,6 +33,7 @@ final class BirdhouseJoinTests: XCTestCase {
         app.type("Camp", into: name)
         app.buttons["birdhouse.next"].tap()
 
+        app.agreeToTermsIfAsked()
         XCTAssertTrue(label(containing: "Starting Camp", in: app).waitForExistence(timeout: 5), "Make your bird does not name the new birdhouse")
         app.nameBirdIfEmpty("Sam")
         app.buttons["Hop on the line"].tap()
@@ -55,6 +56,7 @@ final class BirdhouseJoinTests: XCTestCase {
         app.type("Join my birdhouse: https://chirpchirps.com/join/#k=\(Self.code)&n=Lodge", into: field)
         app.buttons["birdhouse.join"].tap()
 
+        app.agreeToTermsIfAsked()
         XCTAssertTrue(label(containing: "Joining Lodge", in: app).waitForExistence(timeout: 5), "The invite did not open Make your bird")
         app.terminate()
     }

@@ -112,6 +112,7 @@ final class Mesh {
     private func applyBirdhouse(from old: SavedBirdhouses) {
         if let was = old.current, was.id != saved.current?.id { dispatch.leave(was.id) }
         if let now = saved.current, now.id != old.current?.id { dispatch.join(now) }
+        syncLiveCard()
         guard let birdhouseStore else { return }
         birdhouseStore.save(saved.current)
         birdhouseStore.saveOthers(saved.others)
@@ -341,10 +342,16 @@ final class Mesh {
         }
         if !checkIns.entries.isEmpty { checkIns.expire(now: .now) }
         rollCalls.expire(now: .now)
-        // Started here, so only while the app is open and the radio is on.
-        if let birdhouse {
-            liveCard.start(birdhouse: birdhouse.birdhouseName, onLine: dispatch.roster.visible(excluding: dispatch.blocked).count)
-        }
+        // Checked here, so it starts only while the app is open and the radio is on.
+        syncLiveCard()
+    }
+
+    /// The Lock Screen card follows your birdhouse (or the demo's): up, down,
+    /// or onto the new one after a switch (ChirpCore `LiveCardPlan`).
+    private func syncLiveCard() {
+        let plan = LiveCardPlan.plan(demo: inDemo ? DemoBirdhouse.channel : nil,
+                                     birdhouse: birdhouseChannel, radioOn: transport.running)
+        liveCard.follow(plan, onLine: dispatch.roster.visible(excluding: dispatch.blocked).count)
     }
 
     // MARK: Demo Mode (App Review 2.1(a))
@@ -379,6 +386,7 @@ final class Mesh {
         inDemo = false
         dispatch.leave(DemoBirdhouse.channel.id)
         transport.sandboxed = false
+        syncLiveCard()
     }
 
     private func demoBeat() {
@@ -388,6 +396,7 @@ final class Mesh {
         // They learn my keys from my presence, as a real phone would.
         if let mine = try? dispatch.presence(now: now) { _ = d.receive(mine, now: now) }
         demo = d
+        syncLiveCard()
         for p in packets { receive(p, from: p.origin) }
     }
 

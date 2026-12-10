@@ -70,3 +70,39 @@ private final class Pacer {
         #expect(pacer.shouldPush(e, now: at(11 + LiveCardPacer.interval)))
     }
 }
+
+@Suite struct LiveCardPlanTests {
+    private let ski = Channel(id: .random(), name: "Ski trip", seed: Data(repeating: 1, count: Channel.seedLength))
+    private let camp = Channel(id: .random(), name: "Camp", seed: Data(repeating: 2, count: Channel.seedLength))
+
+    @Test func noBirdhouseOrNoRadioMeansNoCard() {
+        #expect(LiveCardPlan.plan(demo: nil, birdhouse: nil, radioOn: true) == .none)
+        #expect(LiveCardPlan.plan(demo: nil, birdhouse: ski, radioOn: false) == .none)
+        #expect(LiveCardPlan.plan(demo: nil, birdhouse: .nearby, radioOn: true) == .none)
+    }
+
+    @Test func aBirdhouseWithTheRadioOnShowsItsName() {
+        #expect(LiveCardPlan.plan(demo: nil, birdhouse: ski, radioOn: true) == .show(birdhouse: ski.id, name: "Ski trip"))
+    }
+
+    @Test func switchingBirdhousesChangesWhatTheCardFollows() {
+        let a = LiveCardPlan.plan(demo: nil, birdhouse: ski, radioOn: true)
+        let b = LiveCardPlan.plan(demo: nil, birdhouse: camp, radioOn: true)
+        #expect(a != b)
+    }
+
+    @Test func demoModeShowsTheCardWithoutTheRadio() {
+        #expect(LiveCardPlan.plan(demo: DemoBirdhouse.channel, birdhouse: ski, radioOn: false)
+                == .show(birdhouse: DemoBirdhouse.channel.id, name: DemoBirdhouse.channel.name))
+    }
+
+    @Test func eventsCarryTheirChannel() {
+        let maya = newIdentity().peerID
+        let t = StoredText(id: UUID(), channel: ski.id.uuid, sender: maya.hex, senderName: "Maya", sentAt: t0,
+                           text: "hi", outgoing: false, deliveredTo: [])
+        #expect(LiveCard.channel(of: .text(t)) == ski.id)
+        #expect(LiveCard.channel(of: .floor(.release(sender: maya), channel: .nearby)) == .nearby)
+        #expect(LiveCard.channel(of: .help(HelpCall(at: t0, note: ""), from: maya, channel: camp.id)) == camp.id)
+        #expect(LiveCard.channel(of: .ping(from: maya)) == nil)
+    }
+}

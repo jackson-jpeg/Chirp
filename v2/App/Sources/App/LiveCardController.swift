@@ -4,14 +4,18 @@ import Foundation
 
 /// Starts, updates and ends the Lock Screen and Dynamic Island card.
 ///
-/// - Started only while the app is in use: from the Mesh heartbeat, which
-///   runs only in the foreground with the radio on (the first tap that needs
-///   other phones), never at launch.
+/// - What it shows follows ChirpCore's `LiveCardPlan`: your birdhouse while
+///   the radio is on, or the demo birdhouse in Demo Mode; nothing for Nearby
+///   alone. `follow` is called on each heartbeat and whenever the birdhouse
+///   changes, so leaving ends the card and switching starts a fresh one with
+///   the new name (until 2026-12-10 it never ended and kept the old name).
 /// - Updated from Dispatch events through ChirpCore's `LiveCard` (who talked
-///   last, their words) and spaced by `LiveCardPacer`; a refused push is
-///   retried once the interval has passed, with whatever is newest then.
+///   last, their words), only for the birdhouse it follows, and spaced by
+///   `LiveCardPacer`; a refused push is retried once the interval has passed.
 /// - Goes stale after `staleAfter` without news, so an old card greys out
 ///   instead of claiming someone is talking.
+/// - A card left over from a previous run (the app was closed from the app
+///   switcher) is ended at launch.
 @MainActor
 final class LiveCardController {
     static let staleAfter: TimeInterval = 15 * 60
@@ -21,11 +25,36 @@ final class LiveCardController {
     private var pacer = LiveCardPacer()
     private var retry: Task<Void, Never>?
 
+    /// The birdhouse the card is following.
+    private(set) var following: ChannelID?
+
     var isRunning: Bool { activity != nil }
 
-    /// Idempotent: a second call while a card is up only refreshes the count.
-    func start(birdhouse: String, onLine: Int) {
-        if activity != nil { setOnLine(onLine); return }
+    init() {
+        // Nothing of this run owns these: end them.
+        for leftover in Activity<ChirpActivity>.activities {
+            let h = Handle(activity: leftover)
+            Task.detached { await h.activity.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+
+    /// Puts the card in step with `plan`: up, down, or onto another birdhouse.
+    func follow(_ plan: LiveCardPlan, onLine: Int) {
+        switch plan {
+        case .none:
+            end()
+        case .show(let id, let name):
+            if following == id, activity != nil {
+                setOnLine(onLine)
+                return
+            }
+            end()
+            start(birdhouse: name, onLine: onLine)
+            if activity != nil { following = id }
+        }
+    }
+
+    private func start(birdhouse: String, onLine: Int) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let first = LiveCard(birdhouse: birdhouse, onLine: onLine)
         do {
@@ -46,6 +75,7 @@ final class LiveCardController {
     }
 
     func apply(_ event: Dispatch.Event, person: (PeerID) -> (name: String, palette: UInt8)?) {
+        guard let following, LiveCard.channel(of: event) == following else { return }
         guard let c = card, let next = c.applying(event, person: person) else { return }
         card = next
         push()
@@ -54,9 +84,11 @@ final class LiveCardController {
     func end() {
         retry?.cancel()
         retry = nil
+        following = nil
         guard let a = activity else { return }
         activity = nil
         card = nil
+        pacer = LiveCardPacer()
         let h = Handle(activity: a)
         Task.detached { await h.activity.end(nil, dismissalPolicy: .immediate) }
     }

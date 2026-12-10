@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Nearby, built to `v2/design/Nearby.dc.html`: who can hear you and how your
 /// voice gets to them, then sharing where you are and Ping.
-/// Tap a person for Find and Block (App Review 5.1.2(i)); long press works too.
+/// Tap a person for Find, Block and Report (App Review 5.1.2(i), 1.2); long press works too.
 struct NearbyView: View {
     @Environment(Birdhouse.self) private var birdhouse
     @Environment(Router.self) private var router
@@ -12,6 +12,7 @@ struct NearbyView: View {
     @Environment(CheckInLocation.self) private var checkIn
     @State private var chosen: NearbyEntry?
     @State private var toBlock: NearbyEntry?
+    @State private var toReport: ReportTarget?
     @State private var noBirdhouse = false
     @State private var askPing = false
     @State private var pinged: Person?
@@ -61,8 +62,10 @@ struct NearbyView: View {
         ), titleVisibility: .hidden, presenting: chosen) { e in
             Button("Find \(e.person.name)") { router.find(e.person) }
             Button("Block \(e.person.name)", role: .destructive) { toBlock = e }
+            Button("Report \(e.person.name)", role: .destructive) { toReport = ReportTarget(person: e.person) }
             Button("Cancel", role: .cancel) {}
         }
+        .reportFlow($toReport, birdhouse: birdhouse)
         .alert("Block \(toBlock?.person.name ?? "")?", isPresented: Binding(
             get: { toBlock != nil }, set: { if !$0 { toBlock = nil } }
         ), presenting: toBlock) { e in
@@ -180,14 +183,16 @@ struct NearbyView: View {
         .contextMenu {
             Button("Find \(e.person.name)", systemImage: "location.circle") { router.find(e.person) }
             Button("Block \(e.person.name)", systemImage: "hand.raised", role: .destructive) { toBlock = e }
+            Button("Report \(e.person.name)", systemImage: "flag", role: .destructive) { toReport = ReportTarget(person: e.person) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(e.accessibilitySummary)
-        .accessibilityHint("Shows Find and Block")
+        .accessibilityHint("Shows Find, Block and Report")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { chosen = e }
         .accessibilityAction(named: "Find \(e.person.name)") { router.find(e.person) }
         .accessibilityAction(named: "Block \(e.person.name)") { toBlock = e }
+        .accessibilityAction(named: "Report \(e.person.name)") { toReport = ReportTarget(person: e.person) }
     }
 
     private func block(_ e: NearbyEntry) {
