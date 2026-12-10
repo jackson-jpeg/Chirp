@@ -13,6 +13,8 @@
 # RUN ON THE MAC (asc-api.rb needs the .p8 in ~/.sanger-build):
 #   ruby scripts/asc/upload-store-copy.rb           # dry run: shows what changes
 #   ruby scripts/asc/upload-store-copy.rb --apply
+#   --no-whats-new  leaves What's New out: Apple refuses it on an app's first release
+#                   (409 "Attribute 'whatsNew' cannot be edited at this time"; Jackson 3d2032ec)
 require 'json'; require 'open3'
 
 APP_ID  = '6761436901'
@@ -44,6 +46,7 @@ want_version = {
   'promotionalText' => file('promotional_text'), 'whatsNew' => file('release_notes'),
   'marketingUrl' => file('marketing_url'), 'supportUrl' => file('support_url')
 }
+want_version.delete('whatsNew') if ARGV.include?('--no-whats-new')
 want_info = { 'name' => file('name'), 'subtitle' => file('subtitle'), 'privacyPolicyUrl' => file('privacy_url') }
 
 code, vs = api('GET', "/v1/apps/#{APP_ID}/appStoreVersions?filter%5BversionString%5D=#{VERSION}")

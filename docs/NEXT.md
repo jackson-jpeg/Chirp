@@ -147,7 +147,7 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 - [x] Part 1 review notes MET 2026-12-08 (1a code check, Background reworded with the copy)
 - [x] Build 202612071800 attached to 2.0.0 (Jackson e59b5dfb, 2026-12-09, attach-build.rb; read back: holds 202612071800, version now PREPARE_FOR_SUBMISSION)
 - [x] Part 4 MET (2026-12-09): China mainland off the app's availability, 2.0.0 added to draft 6e20c166 beside Big Birdhouse, unsubmitted (Jackson b18e8f1e, `scripts/asc/drop-china-add-version.rb`). `add-iap-to-submission.rb` is obsolete (d958fab8 cancelled)
-- [ ] File "ChirpChirps: upload the 2.0 store copy to 2.0.0 in App Store Connect? (no submit)" (--lane jackson --version 2.0.0); on his tap `scripts/asc/upload-store-copy.rb --apply`, read back
+- [x] 2.0 store copy on the listing (2026-12-10, Jackson 3d2032ec): description, keywords, promo text, subtitle, read back. What's New left out: Apple allows none on a never-released app (`upload-store-copy.rb --no-whats-new`)
 - [ ] (Waits on the store copy upload) File the submit go for 2.0.0: "ChirpChirps 2.0.0: send it to App Review?" (draft 6e20c166). Never submitted by a session without his own Approve
 
 ## Scope addition (the lead, relayed through Jackson's Sessions page, 2026-11-17; word for word)
