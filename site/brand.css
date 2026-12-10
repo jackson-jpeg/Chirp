@@ -156,6 +156,11 @@ p { margin: 0; }
 .btn-primary:hover { filter: brightness(1.12); }
 .btn-ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn-sun { background: var(--sun); color: #14233F; box-shadow: 0 4px 0 var(--sun-deep); }
+/* Apple's official badge, unaltered (toolbox.marketingtools.apple.com): black in light mode,
+   white in dark; 52px tall like .btn, above Apple's 40px minimum. */
+.store-badge { display: inline-block; line-height: 0; }
+.store-badge img { display: block; height: 52px; width: auto; }
+.close .store-badge { margin-top: 22px; }
 
 /* ── Sections ────────────────────────────────────── */
 .section { padding: 72px 0 0; }
