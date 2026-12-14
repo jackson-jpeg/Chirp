@@ -13,14 +13,35 @@ import XCTest
 /// Maya talks, the Home Screen for 5 s (the Live Activity), Chat (a text, "Heard by"), Nearby
 /// (Maya's Find, Block and Report), Share (the check-in: iOS's location prompt first on a
 /// fresh install, allowed, Stop, Share again for our question, "Not now"), Roll call, "Leave
-/// demo" back to Welcome, then "Start a birdhouse", the Terms (agreed), Make your bird, a locked color, the Big
-/// Birdhouse sheet (price and Restore purchase), "Not now". Nothing is bought: Big Birdhouse has
-/// no country availability yet. Selectors are AppStoreScreenshotsTests'. Pauses are for a person
-/// watching; every step prints "MARK <name> <unix time>" to trim the video by.
+/// demo" back to Welcome, then "Start a birdhouse", the Terms (agreed), Make your bird, a locked
+/// color, the Big Birdhouse sheet (price and Restore purchase), "Not now". Nothing is bought.
+///
+/// Built to pass in one take (2026-12-14, after four takes on the iPhone):
+/// - Every tap waits for its element to exist and be hittable (`ready`). The only fixed waits
+///   are `hold`s: time on screen for the person watching, after the element is confirmed.
+/// - Every failure attaches a screenshot and the screen's tree (`record(_:)`).
+/// - What can pop up, and how each is met:
+///   - iOS's location prompt (first Share on a fresh install): answered explicitly, on camera.
+///   - iOS's notification, Local Network and Bluetooth prompts (the first Send starts the
+///     radio) and Speech Recognition (Maya's live caption): the interruption monitor allows
+///     them, and `allowSystemPrompts()` clears any still up at points where no alert of ours
+///     can be showing.
+///   - Our check-in question: waited for in the app only. Take 4 failed while the test was
+///     polling SpringBoard for iOS's prompt: our question was answered "Share for 15 minutes"
+///     by something other than the test. So SpringBoard is never queried while our question
+///     can be up.
+///   - Maya's Find / Block / Report menu: closed by its dismiss region.
+///   - The Captions notice (speech unavailable): OK.
+///   - The keyboard: typing checks the text landed; Send waits for the composer to stop
+///     moving and checks the field emptied (takes 1 and 2).
+///   - Jon's meet-up (38 s) and roll call (50 s) are banners, never modal: nothing to answer.
+/// Every step prints "MARK <name> <unix time>" to trim the video by.
 @MainActor
 final class ReviewRecordingTests: XCTestCase {
     private let app = XCUIApplication()
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    /// iOS's own permission buttons, in the order to prefer them.
+    private static let allowButtons = ["Allow While Using App", "Allow", "OK", "Continue"]
 
     override func setUpWithError() throws {
         guard ProcessInfo.processInfo.environment["REVIEW_RECORDING"] == "1" else {
@@ -28,6 +49,31 @@ final class ReviewRecordingTests: XCTestCase {
         }
         continueAfterFailure = false
         executionTimeAllowance = 900
+        // System prompts only (SpringBoard's); ours are left to the steps that expect them.
+        addUIInterruptionMonitor(withDescription: "iOS permission prompts") { alert in
+            let title = alert.label
+            if title.hasPrefix("Share where you are") || title == "Captions" { return false }
+            for b in Self.allowButtons where alert.buttons[b].exists {
+                print("interruption: \"\(title)\" answered \(b)")
+                alert.buttons[b].tap()
+                return true
+            }
+            return false
+        }
+    }
+
+    /// A screenshot and the screen's tree with every failure.
+    override func record(_ issue: XCTIssue) {
+        var issue = issue
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Failure screen"
+        shot.lifetime = .keepAlways
+        issue.add(shot)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "Failure screen tree"
+        tree.lifetime = .keepAlways
+        issue.add(tree)
+        super.record(issue)
     }
 
     private var onSimulator: Bool {
@@ -42,7 +88,8 @@ final class ReviewRecordingTests: XCTestCase {
         print("MARK \(name) \(String(format: "%.2f", Date().timeIntervalSince1970))")
     }
 
-    private func pause(_ s: TimeInterval) { Thread.sleep(forTimeInterval: s) }
+    /// Time on screen for the person watching the video (never to wait for the app).
+    private func hold(_ s: TimeInterval) { Thread.sleep(forTimeInterval: s) }
 
     private func screen(_ a: XCUIApplication) -> String { String(a.debugDescription.prefix(4000)) }
 
@@ -50,17 +97,55 @@ final class ReviewRecordingTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// Waits until the element exists and can be tapped; fails with `why` otherwise.
+    @discardableResult
+    private func ready(_ e: XCUIElement, _ why: String, timeout: TimeInterval = 10,
+                       file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let p = NSPredicate(format: "exists == true AND hittable == true")
+        let ok = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: p, object: e)], timeout: timeout) == .completed
+        if !ok { XCTFail("\(why): \(screen(app))", file: file, line: line) }
+        return e
+    }
+
+    private func tap(_ e: XCUIElement, _ why: String, timeout: TimeInterval = 10,
+                     file: StaticString = #filePath, line: UInt = #line) {
+        ready(e, why, timeout: timeout, file: file, line: line).tap()
+    }
+
+    private func gone(_ e: XCUIElement, _ why: String, timeout: TimeInterval = 5,
+                      file: StaticString = #filePath, line: UInt = #line) {
+        if !e.waitForNonExistence(timeout: timeout) { XCTFail("\(why): \(screen(app))", file: file, line: line) }
+    }
+
+    /// Answers any iOS permission prompt still up. Called only where no alert of ours can be up.
+    private func allowSystemPrompts() {
+        for _ in 0..<3 {
+            let alert = springboard.alerts.firstMatch
+            guard alert.exists else { return }
+            guard let b = Self.allowButtons.first(where: { alert.buttons[$0].exists }) else { return }
+            print("system prompt: \"\(alert.label)\" answered \(b)")
+            alert.buttons[b].tap()
+            _ = alert.waitForNonExistence(timeout: 3)
+        }
+    }
+
+    /// Our Captions notice, if speech recognition is unavailable on this phone.
+    private func closeCaptionsNotice() {
+        let notice = app.alerts["Captions"]
+        if notice.exists { notice.buttons["OK"].tap(); _ = notice.waitForNonExistence(timeout: 3) }
+    }
+
     /// Taps Send once the composer has stopped moving, and checks the text left the field.
-    /// On the iPhone take of 2026-12-14 the keyboard went down mid-typing and came back up
-    /// (on master's simulator run of 2026-12-10 the field also lost focus here), and the tap
-    /// landed while the composer slid with it, so nothing was sent. One retry, then a failure.
+    /// On the iPhone takes 1 and 2 (2026-12-14) the keyboard went down mid-typing and came back
+    /// up, and the tap landed while the composer slid with it, so nothing was sent.
     private func sendDraft(_ field: XCUIElement) {
         let send = app.buttons["chat.send"]
         for attempt in 1...2 {
+            ready(send, "No Send button")
             var last = send.frame
             let settle = Date().addingTimeInterval(5)
             repeat {
-                pause(0.3)
+                Thread.sleep(forTimeInterval: 0.3)
                 let now = send.frame
                 if now == last { break }
                 last = now
@@ -81,70 +166,70 @@ final class ReviewRecordingTests: XCTestCase {
         app.launch()
 
         // Welcome
-        let demo = app.buttons["welcome.demo"]
-        XCTAssertTrue(demo.waitForExistence(timeout: 20), "Welcome has no demo link: \(screen(app))")
+        let demo = ready(app.buttons["welcome.demo"], "Welcome has no demo link", timeout: 20)
         mark("welcome")
-        pause(4)
+        hold(4)
         demo.tap()
-        let demoStart = Date()
 
-        // Talk while Maya talks (DemoBirdhouse: her line holds the floor from 4 s to 8 s,
-        // then again every minute).
-        let leave = app.buttons["talk.leaveDemo"]
-        XCTAssertTrue(leave.waitForExistence(timeout: 10), "The demo did not open Talk: \(screen(app))")
+        // Talk while Maya talks (DemoBirdhouse: her line holds the floor from 4 s to 8 s).
+        let leave = ready(app.buttons["talk.leaveDemo"], "The demo did not open Talk")
         mark("talk")
         let mayaTalking = app.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS 'Maya is talking' OR label BEGINSWITH 'Live caption. Maya'")).firstMatch
         XCTAssertTrue(mayaTalking.waitForExistence(timeout: 65), "Maya never started talking: \(screen(app))")
         mark("maya-talking")
-        _ = mayaTalking.waitForNonExistence(timeout: 8)
-        pause(2)
+        _ = mayaTalking.waitForNonExistence(timeout: 10)
+        allowSystemPrompts()      // Speech Recognition, on a fresh install
+        closeCaptionsNotice()
+        hold(2)
 
-        // The Live Activity (App Review's 2.1 question about widgets): to the Home Screen for a
+        // The Live Activity (App Review's 2.1 question about widgets): the Home Screen for a
         // moment, where the demo birdhouse's card shows in the Dynamic Island, then back.
         XCUIDevice.shared.press(.home)
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 5), "The Home Screen did not come up")
         mark("live-activity")
-        pause(5)
+        hold(5)
         app.activate()
-        XCTAssertTrue(leave.waitForExistence(timeout: 10), "Did not come back to Talk: \(screen(app))")
-        pause(1)
+        ready(leave, "Did not come back to Talk")
+        hold(1)
 
-        // Chat once Jon has written (16 s), with my own text heard by the pretend birdhouse.
-        let wait = 18 - Date().timeIntervalSince(demoStart)
-        if wait > 0 { pause(wait) }
-        app.buttons["Chat"].tap()
+        // Chat, once Jon has written (16 s into the demo), with my own text heard by the
+        // pretend birdhouse.
+        tap(app.buttons["Chat"], "No Chat tab")
+        ready(any(containing: "Lift 4 in 10?"), "Jon's text never came", timeout: 30)
         mark("chat")
-        let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Chat has no message field: \(screen(app))")
-        pause(2)
+        let field = ready(app.textFields.firstMatch, "Chat has no message field")
+        hold(2)
         app.type("On my way up. Save me a seat by the fire!", into: field)
-        pause(1)
+        hold(1)
         sendDraft(field)
         XCTAssertTrue(any(containing: "Heard by").waitForExistence(timeout: 10), "My text got no ticks: \(screen(app))")
         mark("heard-by")
-        pause(3)
+        allowSystemPrompts()      // notifications, Local Network, Bluetooth: the first Send starts the radio
+        hold(3)
         // Put the keyboard away (Chat uses .scrollDismissesKeyboard(.interactively): drag the
         // conversation itself down into the keyboard).
-        app.scrollViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
-        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
-        pause(3)
+        if app.keyboards.firstMatch.exists {
+            app.scrollViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+            _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
+        }
+        hold(2)
 
-        // Nearby: a person's Find and Block.
-        app.buttons["Nearby"].tap()
+        // Nearby: a person's Find, Block and Report (Guideline 1.2).
+        tap(app.buttons["Nearby"], "No Nearby tab")
+        let maya = ready(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Maya'")).firstMatch,
+                         "Maya is not on Nearby")
         mark("nearby")
-        let maya = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Maya'")).firstMatch
-        XCTAssertTrue(maya.waitForExistence(timeout: 10), "Maya is not on Nearby: \(screen(app))")
-        pause(3)
+        hold(3)
         maya.tap()
-        let block = app.buttons["Block Maya"]
-        XCTAssertTrue(block.waitForExistence(timeout: 5), "No Block on Maya: \(screen(app))")
+        let block = ready(app.buttons["Block Maya"], "No Block on Maya")
         XCTAssertTrue(app.buttons["Find Maya"].exists, "No Find on Maya: \(screen(app))")
-        mark("find-and-block")
-        pause(4)
-        // iOS 27 shows this menu with no Cancel button: it closes on a tap outside, on its
-        // "dismiss popup" region. On the iPhone a tap at 6% from the top landed in the status
-        // bar and closed nothing (2026-12-07 take), so tap the region itself, by the title.
+        XCTAssertTrue(app.buttons["Report Maya"].exists, "No Report on Maya: \(screen(app))")
+        mark("find-block-report")
+        hold(4)
+        // iOS 27 shows this menu with no Cancel button: it closes on a tap on its dismiss region
+        // (a tap at 6% from the top landed in the status bar on the 2026-12-07 take).
         let cancel = app.buttons["Cancel"]
         let outside = app.otherElements["PopoverDismissRegion"]
         if cancel.exists {
@@ -154,107 +239,101 @@ final class ReviewRecordingTests: XCTestCase {
         } else {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         }
-        XCTAssertTrue(block.waitForNonExistence(timeout: 5), "Maya's menu did not close: \(screen(app))")
-        pause(2)
+        gone(block, "Maya's menu did not close")
+        hold(2)
 
         // Share: the check-in. On a fresh install the first Share is iOS's own location prompt
         // (no message of ours in front of it, 5.1.1(iv)): allow it, stop that check-in, then
-        // Share again for our question. Demo Mode sends nothing to any phone.
+        // Share again for our question. Where location is already allowed (Jackson's iPhone),
+        // the first Share is our question. Our question is waited for in the app only.
         let share = app.buttons["Share"]
-        XCTAssertTrue(share.waitForExistence(timeout: 5), "No Share on Nearby: \(screen(app))")
+        let question = app.alerts.matching(NSPredicate(format: "label BEGINSWITH 'Share where you are'")).firstMatch
+        let stop = app.buttons["Stop"]
+        tap(share, "No Share on Nearby")
         mark("share")
-        share.tap()
-        let allow = springboard.alerts.buttons["Allow While Using App"]
-        if allow.waitForExistence(timeout: 5) {
-            mark("location-prompt")
-            pause(3)
-            allow.tap()
-            let stop = app.buttons["Stop"]
-            XCTAssertTrue(stop.waitForExistence(timeout: 5), "allowing location did not start the check-in: \(screen(app))")
+        if !question.waitForExistence(timeout: 6) {
+            // Not ours, so iOS's location prompt (or the check-in already on, if something
+            // answered it). Our question cannot come up until Share is tapped again.
+            let allow = springboard.alerts.buttons["Allow While Using App"]
+            if allow.exists {
+                mark("location-prompt")
+                hold(3)
+                allow.tap()
+            }
+            ready(stop, "Neither our question nor iOS's location prompt came after Share")
             mark("check-in-on")
-            pause(3)
+            hold(3)
             stop.tap()
-            pause(2)
-            XCTAssertTrue(share.waitForExistence(timeout: 5), "No Share after Stop: \(screen(app))")
-            share.tap()
-        } else {
-            print("check-in: no iOS location prompt (location already allowed on this phone)")
+            tap(share, "No Share after Stop")
+            XCTAssertTrue(question.waitForExistence(timeout: 10),
+                          "Share did not ask (if location was denied: Settings > ChirpChirps > Location > While Using the App): \(screen(app))")
         }
-        let question = app.alerts.firstMatch
-        XCTAssertTrue(question.waitForExistence(timeout: 5),
-                      "Share did not ask (if location was denied before: Settings > ChirpChirps > Location > While Using the App): \(screen(app))")
         mark("check-in-question")
-        pause(4)
-        question.buttons["Not now"].tap()
-        XCTAssertTrue(question.waitForNonExistence(timeout: 5), "The check-in question stayed up: \(screen(app))")
-        pause(2)
+        hold(4)
+        let notNow = question.buttons["Not now"]
+        XCTAssertTrue(notNow.waitForExistence(timeout: 3), "Our question has no Not now: \(screen(app))")
+        notNow.tap()
+        gone(question, "The check-in question stayed up")
+        XCTAssertFalse(stop.exists, "Not now started a check-in: \(screen(app))")
+        hold(2)
 
         // Roll call: Talk > the birdhouse's name > "Roll call: everyone OK?".
-        app.buttons["Talk"].tap()
-        pause(2)
+        tap(app.buttons["Talk"], "No Talk tab")
+        hold(2)
         mark("roll-call")
-        app.buttons["talk.birdhouseMenu"].tap()
-        let entry = app.buttons["Roll call: everyone OK?"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 5), "Talk's birdhouse menu has no roll call: \(screen(app))")
-        pause(2)
+        tap(app.buttons["talk.birdhouseMenu"], "No birdhouse menu on Talk")
+        let entry = ready(app.buttons["Roll call: everyone OK?"], "Talk's birdhouse menu has no roll call")
+        hold(2)
         entry.tap()
-        let ask = app.buttons["rollCall.primary"]
-        XCTAssertTrue(ask.waitForExistence(timeout: 5), "No roll call button: \(screen(app))")
-        pause(2)
+        let ask = ready(app.buttons["rollCall.primary"], "No roll call button")
+        hold(2)
         ask.tap()
         let mayaOK = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'Maya' AND label CONTAINS 'OK'")).firstMatch
         XCTAssertTrue(mayaOK.waitForExistence(timeout: 10), "Maya did not answer the roll call: \(screen(app))")
         mark("roll-call-answered")
-        pause(4)
-        app.buttons["Close roll call"].tap()
-        pause(2)
+        hold(4)
+        tap(app.buttons["Close roll call"], "No Close on roll call")
+        hold(2)
 
         // Leave demo: back to Welcome (came in from Welcome without making a bird).
-        XCTAssertTrue(leave.waitForExistence(timeout: 5), "No Leave demo on Talk: \(screen(app))")
+        tap(leave, "No Leave demo on Talk")
         mark("leave-demo")
-        leave.tap()
-        let start = app.buttons["welcome.start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "Leaving the demo did not go back to Welcome: \(screen(app))")
-        pause(3)
+        let start = ready(app.buttons["welcome.start"], "Leaving the demo did not go back to Welcome")
+        hold(3)
 
-        // Big Birdhouse, the one purchase: Start a birdhouse, Make your bird, a locked color.
+        // Start a birdhouse, the Terms, Make your bird, a locked color: Big Birdhouse.
         mark("start-birdhouse")
         start.tap()
-        let name = app.textFields["birdhouse.name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5), "No birdhouse name field: \(screen(app))")
-        pause(1.5)
+        let name = ready(app.textFields["birdhouse.name"], "No birdhouse name field")
+        hold(1.5)
         app.type("Ski trip", into: name)
-        pause(1.5)
-        app.buttons["birdhouse.next"].tap()
-        let teal = app.buttons["Teal, comes with Big Birdhouse"]
+        hold(1.5)
+        tap(app.buttons["birdhouse.next"], "No Next on Name your birdhouse")
         // The Terms (Guideline 1.2), before the first birdhouse; `-freshTerms` shows them on a
         // phone that agreed long ago, as on a reviewer's fresh install.
-        let agree = app.buttons["terms.agree"]
-        XCTAssertTrue(agree.waitForExistence(timeout: 10), "No Terms before the first birdhouse: \(screen(app))")
+        let agree = ready(app.buttons["terms.agree"], "No Terms before the first birdhouse")
         mark("terms")
-        pause(5)
+        hold(5)
         agree.tap()
-        XCTAssertTrue(teal.waitForExistence(timeout: 10), "Make your bird has no locked Teal: \(screen(app))")
+        let teal = ready(app.buttons["Teal, comes with Big Birdhouse"], "Make your bird has no locked Teal")
         mark("make-bird")
-        pause(3)
+        hold(3)
         teal.tap()
-        let notNow = app.buttons["bigBirdhouse.notNow"]
-        XCTAssertTrue(notNow.waitForExistence(timeout: 10), "No Big Birdhouse sheet: \(screen(app))")
+        let notNowSheet = ready(app.buttons["bigBirdhouse.notNow"], "No Big Birdhouse sheet")
         XCTAssertTrue(app.buttons["bigBirdhouse.restore"].exists, "No Restore purchase on the sheet: \(screen(app))")
         mark("big-birdhouse")
-        // Give the App Store up to 10 s for the price; without country availability it may never come.
+        // Give the App Store up to 10 s for the price.
         let buy = app.buttons["bigBirdhouse.buy"]
-        let priced = { buy.exists && buy.label.contains(" for ") }   // "Get Big Birdhouse for $4.99"
-        let end = Date().addingTimeInterval(onSimulator ? 3 : 10)
-        while Date() < end, !priced() { pause(0.5) }
+        let priced = NSPredicate(format: "exists == true AND label CONTAINS ' for '")   // "Get Big Birdhouse for $4.99"
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: priced, object: buy)], timeout: onSimulator ? 3 : 10)
         print("big-birdhouse: buy button reads \"\(buy.exists ? buy.label : "none")\"")
-        pause(5)
-        notNow.tap()
-        XCTAssertTrue(notNow.waitForNonExistence(timeout: 5), "The Big Birdhouse sheet did not close: \(screen(app))")
-        XCTAssertTrue(teal.waitForExistence(timeout: 5), "Not back on Make your bird: \(screen(app))")
+        hold(5)
+        notNowSheet.tap()
+        gone(notNowSheet, "The Big Birdhouse sheet did not close")
+        ready(teal, "Not back on Make your bird")
         mark("not-now")
-        pause(3)
+        hold(3)
         mark("end")
     }
 }
