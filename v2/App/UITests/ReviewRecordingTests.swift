@@ -49,6 +49,30 @@ final class ReviewRecordingTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// Taps Send once the composer has stopped moving, and checks the text left the field.
+    /// On the iPhone take of 2026-12-14 the keyboard went down mid-typing and came back up
+    /// (on master's simulator run of 2026-12-10 the field also lost focus here), and the tap
+    /// landed while the composer slid with it, so nothing was sent. One retry, then a failure.
+    private func sendDraft(_ field: XCUIElement) {
+        let send = app.buttons["chat.send"]
+        for attempt in 1...2 {
+            var last = send.frame
+            let settle = Date().addingTimeInterval(5)
+            repeat {
+                pause(0.3)
+                let now = send.frame
+                if now == last { break }
+                last = now
+            } while Date() < settle
+            send.tap()
+            let cleared = NSPredicate(format: "NOT (value CONTAINS %@)", "seat by the fire")
+            let wait = XCTNSPredicateExpectation(predicate: cleared, object: field)
+            if XCTWaiter().wait(for: [wait], timeout: 3) == .completed { return }
+            print("chat: Send did not take on attempt \(attempt)")
+        }
+        XCTFail("Send left the text in the field: \(screen(app))")
+    }
+
     func testReviewFlow() throws {
         app.terminate()
         app.launchArguments = ["-onboarded", "NO"]
@@ -85,7 +109,7 @@ final class ReviewRecordingTests: XCTestCase {
         pause(2)
         app.type("On my way up. Save me a seat by the fire!", into: field)
         pause(1)
-        app.buttons["chat.send"].tap()
+        sendDraft(field)
         XCTAssertTrue(any(containing: "Heard by").waitForExistence(timeout: 10), "My text got no ticks: \(screen(app))")
         mark("heard-by")
         pause(3)
