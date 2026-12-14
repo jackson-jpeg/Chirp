@@ -28,13 +28,24 @@ without Jackson's explicit OK.
 before any build arrived; App Store Connect holds a buildUpload record 2.0.0 (202612141731)
 AWAITING_UPLOAD. The lead tells Jackson; leave the record alone.
 
+## Done later 2026-12-14
+
+- Screenshots: all 7 retaken from ea3f6ef on Shared iPhone Pro Max A (AppStoreScreenshotsTests
+  passed after the Maya's-menu fix, 1320x2868), at /root/scratch/chirp/shots/. 04 now shows
+  Find, Block and Report Maya. Not uploaded.
+- Review notes ready to paste: v2/REVIEW-NOTES-2.0.0.txt (a99a5a6), timestamps for the review
+  copy, a [LINK] slot. 3,770 characters with a link (limit 4,000).
+- Review check (app_review_check.py): NOT READY, parts 1-3 not marked MET, as expected until
+  App Store Connect holds the new notes, video link and screenshots.
+- Build of a99a5a6: refused by the Mac disk gate (under the 10 GB floor). ea3f6ef built clean
+  in the screenshot run (0 errors, 0 warnings); a99a5a6 changes only the notes text file.
+
 ## Next (in order)
 
-1. Screenshots: retake with AppStoreScreenshotsTests on Shared iPhone Pro Max A (04, Maya's menu,
-   now has Report); compare all 7 to the 12-08 set; Jackson approves before any upload.
-2. Review notes: v2/REVIEW-NOTES-2.0.0.txt with the new video's timestamps and a link slot
-   (the video goes online only with Jackson's OK).
-3. Build from the branch head (not `ios ship`; ask the lead how) and run the review-gate auditor.
+1. Jackson: approve the review copy video going online, the 7 screenshots, and the upload of
+   both plus the notes (needs-you; the lead is relaying).
+2. After his yes: the store build from the branch head (an archive is `ios ship`, his call),
+   App Store Connect read-back, mark parts 1-3 MET, re-run the check and the auditor.
 
 Local master has two unpushed docs commits (0c13694, 5d2f979: NEXT launch steps); expect a
 NEXT.md conflict when the branch is merged.
