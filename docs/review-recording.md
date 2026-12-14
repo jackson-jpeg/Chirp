@@ -64,3 +64,13 @@ Four takes; stopped after the third failure (the lead's rule). None is the final
 
 Next take, if the lead wants one: wait for our question before looking for iOS's prompt
 (check `app.alerts` first, then SpringBoard), so the two waits no longer overlap.
+
+Take 5 (2026-12-14 18:19 ET) PASSED, 141.9 s, test 90bc4d1 (rewritten for one clean take:
+every tap waits for a hittable element, iOS prompts answered by an interruption monitor or at
+safe points, our check-in question waited for in the app only, Maya's menu closed by checked
+taps; dry-run first on Shared iPhone Pro Max A, passed in 211 s). In the 139 s video: Live
+Activity in the Dynamic Island 21-25 s, Find / Block / Report Maya 56-62 s, the check-in
+question 68-74 s, Terms ("Before you start", I agree) 116-122 s, Big Birdhouse at $4.99
+128-136 s. Before it goes anywhere: cut the first 3 s (Jackson's Mail inbox, with names and a
+verification code) and blur the Home Screen at 20-25 s (his photos), keeping the Dynamic Island.
+Copy on the VPS: /root/scratch/chirp/take5/take.mp4 (not in git).
