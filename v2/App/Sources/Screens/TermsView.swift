@@ -10,10 +10,26 @@ enum Terms {
     private static let legacyKey = "com.chirpchirp.termsAcceptedAt"
 
     static var accepted: Bool {
-        let d = UserDefaults.standard
-        return d.object(forKey: key) != nil || d.object(forKey: legacyKey) != nil
-            || ProcessInfo.processInfo.arguments.contains("-termsAccepted")
+        accepted(defaults: .standard, arguments: ProcessInfo.processInfo.arguments)
     }
+
+    /// `-freshTerms` (debug builds only) shows the Terms as on a fresh install, whatever this
+    /// phone agreed before: the App Review recording plays on Jackson's own iPhone, whose
+    /// ChirpChirps agreed long ago, and his data is never wiped for a take. Compiled out of
+    /// Release: `honorsFreshTerms` is false there (TermsTests).
+    static func accepted(defaults d: UserDefaults, arguments: [String]) -> Bool {
+        #if DEBUG
+        if arguments.contains("-freshTerms") { return false }
+        #endif
+        return d.object(forKey: key) != nil || d.object(forKey: legacyKey) != nil
+            || arguments.contains("-termsAccepted")
+    }
+
+    #if DEBUG
+    static let honorsFreshTerms = true
+    #else
+    static let honorsFreshTerms = false
+    #endif
 
     static func accept() { UserDefaults.standard.set(Date(), forKey: key) }
 }

@@ -8,11 +8,12 @@ import XCTest
 /// Rehearsal: the same line without `--device` (Shared iPhone Pro Max A). Skipped unless
 /// REVIEW_RECORDING=1, so the Xcode Cloud Tests run never plays it.
 ///
-/// The flow: launch on Welcome (`-onboarded NO`, through UserDefaults' argument domain; nothing
-/// else is faked), "Try it with pretend friends", Talk while Maya talks, Chat (a text, "Heard
-/// by"), Nearby (Maya's Find and Block), Share (the check-in: iOS's location prompt first on a
+/// The flow: launch on Welcome (`-onboarded NO`, through UserDefaults' argument domain, and the
+/// debug-only `-freshTerms`; nothing else is faked), "Try it with pretend friends", Talk while
+/// Maya talks, the Home Screen for 5 s (the Live Activity), Chat (a text, "Heard by"), Nearby
+/// (Maya's Find, Block and Report), Share (the check-in: iOS's location prompt first on a
 /// fresh install, allowed, Stop, Share again for our question, "Not now"), Roll call, "Leave
-/// demo" back to Welcome, then "Start a birdhouse", Make your bird, a locked color, the Big
+/// demo" back to Welcome, then "Start a birdhouse", the Terms (agreed), Make your bird, a locked color, the Big
 /// Birdhouse sheet (price and Restore purchase), "Not now". Nothing is bought: Big Birdhouse has
 /// no country availability yet. Selectors are AppStoreScreenshotsTests'. Pauses are for a person
 /// watching; every step prints "MARK <name> <unix time>" to trim the video by.
@@ -75,7 +76,7 @@ final class ReviewRecordingTests: XCTestCase {
 
     func testReviewFlow() throws {
         app.terminate()
-        app.launchArguments = ["-onboarded", "NO"]
+        app.launchArguments = ["-onboarded", "NO", "-freshTerms"]   // Terms as on a fresh install (debug only)
         mark("launch")
         app.launch()
 
@@ -227,7 +228,13 @@ final class ReviewRecordingTests: XCTestCase {
         pause(1.5)
         app.buttons["birdhouse.next"].tap()
         let teal = app.buttons["Teal, comes with Big Birdhouse"]
-        app.agreeToTermsIfAsked()
+        // The Terms (Guideline 1.2), before the first birdhouse; `-freshTerms` shows them on a
+        // phone that agreed long ago, as on a reviewer's fresh install.
+        let agree = app.buttons["terms.agree"]
+        XCTAssertTrue(agree.waitForExistence(timeout: 10), "No Terms before the first birdhouse: \(screen(app))")
+        mark("terms")
+        pause(5)
+        agree.tap()
         XCTAssertTrue(teal.waitForExistence(timeout: 10), "Make your bird has no locked Teal: \(screen(app))")
         mark("make-bird")
         pause(3)
