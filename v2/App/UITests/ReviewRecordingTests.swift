@@ -19,7 +19,7 @@ import XCTest
 /// Built to pass in one take (2026-12-14, after four takes on the iPhone):
 /// - Every tap waits for its element to exist and be hittable (`ready`). The only fixed waits
 ///   are `hold`s: time on screen for the person watching, after the element is confirmed.
-/// - Every failure attaches a screenshot and the screen's tree (`record(_:)`).
+/// - Every failure attaches a screenshot and the screen's tree (XCTest's own, plus `fail`).
 /// - What can pop up, and how each is met:
 ///   - iOS's location prompt (first Share on a fresh install): answered explicitly, on camera.
 ///   - iOS's notification, Local Network and Bluetooth prompts (the first Send starts the
@@ -66,20 +66,14 @@ final class ReviewRecordingTests: XCTestCase {
     }
 
     /// A screenshot and the screen's tree with every failure.
-    /// (XCTest records issues on the main thread, where the test body runs.)
-    override func record(_ issue: XCTIssue) {
-        var issue = issue
-        MainActor.assumeIsolated {
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            shot.name = "Failure screen"
-            shot.lifetime = .keepAlways
-            issue.add(shot)
-            let tree = XCTAttachment(string: app.debugDescription)
-            tree.name = "Failure screen tree"
-            tree.lifetime = .keepAlways
-            issue.add(tree)
-        }
-        super.record(issue)
+    /// Fails with a screenshot attached (XCTest also adds its own UI snapshot and the screen's
+    /// tree to every failure, kept by `ios test`).
+    private func fail(_ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Failure screen"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTFail(message, file: file, line: line)
     }
 
     private var onSimulator: Bool {
@@ -109,7 +103,7 @@ final class ReviewRecordingTests: XCTestCase {
                        file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let p = NSPredicate(format: "exists == true AND hittable == true")
         let ok = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: p, object: e)], timeout: timeout) == .completed
-        if !ok { XCTFail("\(why): \(screen(app))", file: file, line: line) }
+        if !ok { fail("\(why): \(screen(app))", file: file, line: line) }
         return e
     }
 
@@ -120,7 +114,7 @@ final class ReviewRecordingTests: XCTestCase {
 
     private func gone(_ e: XCUIElement, _ why: String, timeout: TimeInterval = 5,
                       file: StaticString = #filePath, line: UInt = #line) {
-        if !e.waitForNonExistence(timeout: timeout) { XCTFail("\(why): \(screen(app))", file: file, line: line) }
+        if !e.waitForNonExistence(timeout: timeout) { fail("\(why): \(screen(app))", file: file, line: line) }
     }
 
     /// Answers any iOS permission prompt still up. Called only where no alert of ours can be up.
@@ -149,7 +143,7 @@ final class ReviewRecordingTests: XCTestCase {
             if item.waitForNonExistence(timeout: 2) { return }
             print("menu: a tap at \(y) did not close it")
         }
-        XCTFail("Maya's menu did not close: \(screen(app))")
+        fail("Maya's menu did not close: \(screen(app))")
     }
 
     /// Our Captions notice, if speech recognition is unavailable on this phone.
@@ -179,7 +173,7 @@ final class ReviewRecordingTests: XCTestCase {
             if XCTWaiter().wait(for: [wait], timeout: 3) == .completed { return }
             print("chat: Send did not take on attempt \(attempt)")
         }
-        XCTFail("Send left the text in the field: \(screen(app))")
+        fail("Send left the text in the field: \(screen(app))")
     }
 
     func testReviewFlow() throws {
