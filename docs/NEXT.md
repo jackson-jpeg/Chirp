@@ -52,6 +52,7 @@ Missing any one: do not submit; file it with needs-you and move on. The foreman 
 
 ## Queue
 
+- [ ] 2.0.0 resubmission (branch fix-2.0.0-review): take 5 passed; review copy at /root/scratch/chirp/take5/take5-review.mp4. Next: retake screenshots, notes with timestamps, build from branch head (never ios ship), auditor. No upload or App Store Connect without Jackson. Handoff: docs/sessions/2026-12-14-review-take.md
 - [x] App Review video (part 2) MET 2026-12-07: recorded on Jackson's iPhone, trimmed, Jackson approved (1060eb88), live at chirpchirps.com/review/ (link in 2.0.0.md parts 1 and 2)
 - [x] Big Birdhouse in all 175 territories + new ones, 2.0.0 copyright '2026 Unpossible Studio LLC' (Jackson 90ace811; the lead relayed his yes to the repo script, 17:42 UTC). DONE 2026-12-07 with scripts/asc/set-iap-availability-copyright.rb; read back: 175 territories, new ones on, IAP READY_TO_SUBMIT, copyright set. Attach the IAP to 2.0.0 at submission
 - [x] Upload the 7 App Store screenshots to 2.0.0's 6.9" set: done 2026-12-08 with `scripts/asc/upload-screenshots.rb` (Jackson: 465ab195 the shots, b482c68e the upload, 766a1ee5 replacing the six 1.0 shots). Read back 7 COMPLETE 1320x2868 in order; VPS and Mac copies deleted; part 3 MET
