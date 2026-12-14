@@ -50,29 +50,35 @@ final class ReviewRecordingTests: XCTestCase {
         continueAfterFailure = false
         executionTimeAllowance = 900
         // System prompts only (SpringBoard's); ours are left to the steps that expect them.
+        // XCTest calls the monitor on the main thread.
         addUIInterruptionMonitor(withDescription: "iOS permission prompts") { alert in
-            let title = alert.label
-            if title.hasPrefix("Share where you are") || title == "Captions" { return false }
-            for b in Self.allowButtons where alert.buttons[b].exists {
-                print("interruption: \"\(title)\" answered \(b)")
-                alert.buttons[b].tap()
-                return true
+            MainActor.assumeIsolated {
+                let title = alert.label
+                if title.hasPrefix("Share where you are") || title == "Captions" { return false }
+                for b in Self.allowButtons where alert.buttons[b].exists {
+                    print("interruption: \"\(title)\" answered \(b)")
+                    alert.buttons[b].tap()
+                    return true
+                }
+                return false
             }
-            return false
         }
     }
 
     /// A screenshot and the screen's tree with every failure.
+    /// (XCTest records issues on the main thread, where the test body runs.)
     override func record(_ issue: XCTIssue) {
         var issue = issue
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "Failure screen"
-        shot.lifetime = .keepAlways
-        issue.add(shot)
-        let tree = XCTAttachment(string: app.debugDescription)
-        tree.name = "Failure screen tree"
-        tree.lifetime = .keepAlways
-        issue.add(tree)
+        MainActor.assumeIsolated {
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "Failure screen"
+            shot.lifetime = .keepAlways
+            issue.add(shot)
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "Failure screen tree"
+            tree.lifetime = .keepAlways
+            issue.add(tree)
+        }
         super.record(issue)
     }
 
@@ -127,6 +133,23 @@ final class ReviewRecordingTests: XCTestCase {
             alert.buttons[b].tap()
             _ = alert.waitForNonExistence(timeout: 3)
         }
+    }
+
+    /// Closes Maya's menu. iOS 27 shows it with no Cancel button: it closes on a tap on its
+    /// dismiss region (a tap at 6% from the top landed in the status bar on the 2026-12-07
+    /// take). On the simulator's dry run (2026-12-14) one tap at 12% did not close it, so up to
+    /// three spots on the region, each checked, all clear of the menu at the bottom.
+    private func closeMenu(_ item: XCUIElement) {
+        let cancel = app.buttons["Cancel"]
+        if cancel.exists { cancel.tap(); gone(item, "Maya's menu did not close on Cancel"); return }
+        for y in [0.12, 0.25, 0.4] {
+            let outside = app.otherElements["PopoverDismissRegion"]
+            let target = outside.exists ? outside : app
+            target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)).tap()
+            if item.waitForNonExistence(timeout: 2) { return }
+            print("menu: a tap at \(y) did not close it")
+        }
+        XCTFail("Maya's menu did not close: \(screen(app))")
     }
 
     /// Our Captions notice, if speech recognition is unavailable on this phone.
@@ -228,18 +251,7 @@ final class ReviewRecordingTests: XCTestCase {
         XCTAssertTrue(app.buttons["Report Maya"].exists, "No Report on Maya: \(screen(app))")
         mark("find-block-report")
         hold(4)
-        // iOS 27 shows this menu with no Cancel button: it closes on a tap on its dismiss region
-        // (a tap at 6% from the top landed in the status bar on the 2026-12-07 take).
-        let cancel = app.buttons["Cancel"]
-        let outside = app.otherElements["PopoverDismissRegion"]
-        if cancel.exists {
-            cancel.tap()
-        } else if outside.exists {
-            outside.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
-        } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
-        }
-        gone(block, "Maya's menu did not close")
+        closeMenu(block)
         hold(2)
 
         // Share: the check-in. On a fresh install the first Share is iOS's own location prompt
