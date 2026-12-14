@@ -40,3 +40,27 @@ chirpchirps.com is served from `/root/chirpchirps-site`, which `site-deploy/depl
 with `rsync --delete`, so videos live beside it in `/srv/chirpchirps/review/`, served by
 `location ^~ /review/` in `site-deploy/nginx.conf` (live from the next `bash site-deploy/deploy.sh`).
 Read the URL back (200, video/mp4) before pasting it into part 1 and part 2.
+
+## The 2026-12-14 takes on Jackson's iPhone (branch fix-2.0.0-review)
+
+Four takes; stopped after the third failure (the lead's rule). None is the final video.
+
+1. and 2. Failed in Chat: the keyboard went down mid-typing and came back up, and the Send
+   tap landed while the composer slid, so nothing was sent (master's simulator run of
+   2026-12-10 lost the field's focus at the same step). AirPods were on the phone. Test fix
+   f18417c: wait for the composer to stop, tap Send, check the field emptied, one retry.
+3. Passed (130.5 s, AirPods away, with the fix). Not usable: no Terms (this phone agreed to the
+   Terms long ago, and an install keeps the app's data) and no Live Activity (the test never
+   left the app). Fixes: a 5 s trip to the Home Screen during the demo (59d8dfc) and the
+   debug-only `-freshTerms` launch flag (fb8a041; TermsTests pass in Debug and in Release,
+   where the flag does nothing).
+4. Failed at Share: our check-in question did appear (66 s in the video), but "Share for 15
+   minutes" was tapped within about 3 s by something other than the test, which was still
+   waiting to find the alert; the check-in went On and the test failed. Likely XCTest's
+   implicit handling of alerts answering it while the test polled SpringBoard for iOS's
+   location prompt (location is already allowed on this phone, so no iOS prompt came). Take 3
+   passed the same step, so it is a race, not the app. The Live Activity step worked (the
+   Dynamic Island showed the demo card) and Nearby showed Find, Block and Report.
+
+Next take, if the lead wants one: wait for our question before looking for iOS's prompt
+(check `app.alerts` first, then SpringBoard), so the two waits no longer overlap.
