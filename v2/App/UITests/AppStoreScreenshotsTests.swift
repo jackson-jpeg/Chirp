@@ -107,10 +107,21 @@ final class AppStoreScreenshotsTests: XCTestCase {
         let block = app.buttons["Block Maya"]
         XCTAssertTrue(block.waitForExistence(timeout: 5), "No Block on Maya")
         XCTAssertTrue(app.buttons["Find Maya"].exists)
+        XCTAssertTrue(app.buttons["Report Maya"].exists, "No Report on Maya")
         try shot("04-Nearby-Find-and-Block")
-        // iOS 27 shows this menu with no Cancel button: it closes on a tap outside.
+        // iOS 27 shows this menu with no Cancel button: it closes on a tap on its dismiss
+        // region. With Report added (2.0.0 review fixes) one tap at 6% left it open on the
+        // simulator (2026-12-14), so up to three spots, each checked (as ReviewRecordingTests).
         let cancel = app.buttons["Cancel"]
-        if cancel.exists { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
+        if cancel.exists {
+            cancel.tap()
+        } else {
+            for y in [0.12, 0.25, 0.4] where block.exists {
+                let outside = app.otherElements["PopoverDismissRegion"]
+                (outside.exists ? outside : app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)).tap()
+                _ = block.waitForNonExistence(timeout: 2)
+            }
+        }
         XCTAssertTrue(block.waitForNonExistence(timeout: 5), "Maya's menu did not close")
 
         // 05: The check-in question, asked every time once location is allowed.
