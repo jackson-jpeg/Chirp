@@ -52,7 +52,6 @@ Missing any one: do not submit; file it with needs-you and move on. The foreman 
 
 ## Queue
 
-- [ ] 2.0.0 resubmission (branch fix-2.0.0-review): take 5 passed; review copy, 7 retaken screenshots and paste-ready notes done (on VPS scratch, nothing uploaded). Waits on Jackson: video online, screenshots, upload, store build. Handoff: docs/sessions/2026-12-14-review-take.md
 - [x] App Review video (part 2) MET 2026-12-07: recorded on Jackson's iPhone, trimmed, Jackson approved (1060eb88), live at chirpchirps.com/review/ (link in 2.0.0.md parts 1 and 2)
 - [x] Big Birdhouse in all 175 territories + new ones, 2.0.0 copyright '2026 Unpossible Studio LLC' (Jackson 90ace811; the lead relayed his yes to the repo script, 17:42 UTC). DONE 2026-12-07 with scripts/asc/set-iap-availability-copyright.rb; read back: 175 territories, new ones on, IAP READY_TO_SUBMIT, copyright set. Attach the IAP to 2.0.0 at submission
 - [x] Upload the 7 App Store screenshots to 2.0.0's 6.9" set: done 2026-12-08 with `scripts/asc/upload-screenshots.rb` (Jackson: 465ab195 the shots, b482c68e the upload, 766a1ee5 replacing the six 1.0 shots). Read back 7 COMPLETE 1320x2868 in order; VPS and Mac copies deleted; part 3 MET
@@ -144,6 +143,7 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 
 ## Needs Jackson
 
+- [ ] 2.0.0 resubmission material: Inbox b7ace5c1 (review video, 7 screenshots, notes upload). On his yes: put the video online, upload screenshots and notes, read back, mark parts 1-3 MET. Then the store build and resubmit, each its own item. Handoff: docs/sessions/2026-12-14-review-take.md
 - [x] Part 5 store copy MET 2026-12-08: the locked-phone Bluetooth line and Find's distance/direction cut (one iPhone can't prove them; the lead's yes); "One person talks at a time" kept on the 14 FloorTests (the lead); Jackson saw every line before/after: "ok chirp copy" (10:22 pm ET)
 - [x] Part 1 review notes MET 2026-12-08 (1a code check, Background reworded with the copy)
 - [x] Build 202612071800 attached to 2.0.0 (Jackson e59b5dfb, 2026-12-09, attach-build.rb; read back: holds 202612071800, version now PREPARE_FOR_SUBMISSION)
