@@ -99,6 +99,15 @@ final class ReviewRecordingTests: XCTestCase {
         _ = mayaTalking.waitForNonExistence(timeout: 8)
         pause(2)
 
+        // The Live Activity (App Review's 2.1 question about widgets): to the Home Screen for a
+        // moment, where the demo birdhouse's card shows in the Dynamic Island, then back.
+        XCUIDevice.shared.press(.home)
+        mark("live-activity")
+        pause(5)
+        app.activate()
+        XCTAssertTrue(leave.waitForExistence(timeout: 10), "Did not come back to Talk: \(screen(app))")
+        pause(1)
+
         // Chat once Jon has written (16 s), with my own text heard by the pretend birdhouse.
         let wait = 18 - Date().timeIntervalSince(demoStart)
         if wait > 0 { pause(wait) }
