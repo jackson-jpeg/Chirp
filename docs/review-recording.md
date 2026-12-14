@@ -23,8 +23,11 @@ minutes.
 
 Rehearsal (Shared iPhone Pro Max A, takes mac-sim):
 
-    IOS_TEST_RESULT_BUNDLE=~/agent-scratch/<session>/rec/review.xcresult \
+    IOS_TEST_RESULT_BUNDLE=/Users/jackson/agent-scratch/<session>/rec/review.xcresult \
       ios test chirp --record-screen --only ChirpUITests/ReviewRecordingTests --env REVIEW_RECORDING=1
+
+(The bundle path is a Mac path written out in full: a `~` there expands on the VPS to /root,
+and the bundle is lost, as on 2026-12-14.)
 
 The take, in the lead's batched plug-in sitting (Jackson's iPhone plugged in and unlocked): the
 same line with `--device`. Then on the Mac, one tool per ssh call:
