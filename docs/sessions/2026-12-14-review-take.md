@@ -49,3 +49,10 @@ AWAITING_UPLOAD. The lead tells Jackson; leave the record alone.
 
 Local master has two unpushed docs commits (0c13694, 5d2f979: NEXT launch steps); expect a
 NEXT.md conflict when the branch is merged.
+
+## 2026-12-15 00:30 UTC (Jackson approved b7ace5c1: "Works")
+
+Video online at chirpchirps.com/review/chirpchirps-2.0.0-review-9495e03c227f0306.mp4 (read
+back, bytes match). Notes (with that link) and the 7 screenshots written to 2.0.0 and read back;
+parts 1-3 MET, app_review_check passes. 2.0.0 still holds the old build 202612071800: the store
+build is Inbox 13f75746, then attach, read back, resubmit item.

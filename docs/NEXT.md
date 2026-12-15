@@ -143,7 +143,8 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 
 ## Needs Jackson
 
-- [ ] 2.0.0 resubmission material: Inbox b7ace5c1 (review video, 7 screenshots, notes upload). On his yes: put the video online, upload screenshots and notes, read back, mark parts 1-3 MET. Then the store build and resubmit, each its own item. Handoff: docs/sessions/2026-12-14-review-take.md
+- [ ] 2.0.0 store build: Inbox 13f75746 (build and upload from fix-2.0.0-review head; `ios ship`, his yes only). Then attach it to 2.0.0, read everything back, and a separate resubmit item
+- [x] 2.0.0 resubmission material (Jackson b7ace5c1, 2026-12-15): video online, notes and 7 screenshots in App Store Connect, read back 00:27 UTC; parts 1-3 MET, check passes all five
 - [x] Part 5 store copy MET 2026-12-08: the locked-phone Bluetooth line and Find's distance/direction cut (one iPhone can't prove them; the lead's yes); "One person talks at a time" kept on the 14 FloorTests (the lead); Jackson saw every line before/after: "ok chirp copy" (10:22 pm ET)
 - [x] Part 1 review notes MET 2026-12-08 (1a code check, Background reworded with the copy)
 - [x] Build 202612071800 attached to 2.0.0 (Jackson e59b5dfb, 2026-12-09, attach-build.rb; read back: holds 202612071800, version now PREPARE_FOR_SUBMISSION)
