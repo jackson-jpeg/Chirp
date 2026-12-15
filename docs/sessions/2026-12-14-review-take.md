@@ -56,3 +56,11 @@ Video online at chirpchirps.com/review/chirpchirps-2.0.0-review-9495e03c227f0306
 back, bytes match). Notes (with that link) and the 7 screenshots written to 2.0.0 and read back;
 parts 1-3 MET, app_review_check passes. 2.0.0 still holds the old build 202612071800: the store
 build is Inbox 13f75746, then attach, read back, resubmit item.
+
+## 2026-12-15 00:40 UTC (Jackson approved 13f75746)
+
+`ios ship chirp` (TestFlight only) from a1f841d: build 202612141929 uploaded, read back VALID
+(e9813455). Attach dry run: 2.0.0 (REJECTED) still holds 202612071800. The submit gate blocked
+even a dry run of resubmit-for-review.rb (needs the auditor PASS and --version 2.0.0, since
+project.yml has 1.0.0 and 2.0.0). Next: auditor, re-read parts 4-5, one needs-you for attach +
+resubmit. Nothing attached, nothing submitted.
