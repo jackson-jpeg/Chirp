@@ -1,0 +1,1 @@
+{"verdict": "FAIL", "failing": ["1"], "sha256": "74ede6fb46410e38c47021158bb5631b561a655b1aff626b89a5797592d053e3", "version": "2.0.0", "at": "2026-12-15T14:13:21Z", "auditor": "review-gate-auditor", "notes": "Part 1: review notes as held in App Store Connect (v2/REVIEW-NOTES-2.0.0.txt) say nothing about regions; parts 2-5 hold."}
