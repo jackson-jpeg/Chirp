@@ -17,9 +17,9 @@ require 'json'
 require 'open3'
 
 APP_ID     = '6761436901'
-VERSION    = '1.0'
+VERSION    = ENV.fetch('ASC_VERSION', '1.0')   # 2.0.0: ASC_VERSION=2.0.0
 ASC        = File.join(__dir__, 'asc-api.rb')
-NOTES_FILE = File.expand_path('../../fastlane/metadata/review_information/notes.txt', __dir__)
+NOTES_FILE = ENV['NOTES_FILE'] || File.expand_path('../../fastlane/metadata/review_information/notes.txt', __dir__)
 
 def api(method, path, body = nil)
   cmd = ['ruby', ASC, method, path]

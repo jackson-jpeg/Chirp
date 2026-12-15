@@ -23,4 +23,4 @@ Voice runs only while the app is open (no audio background mode). bluetooth-cent
 IN-APP PURCHASE
 Big Birdhouse (non-consumable): birdhouses you start grow past 4 birds, three more bird colors, one more chirp, kept birdhouses. To see it: Start a birdhouse, then on Make your bird tap a color with a lock (Teal, Lilac or Orange). Restore purchase is in the same sheet. Everything else is free.
 
-Screen recording (iPhone 17 Pro Max, this build, 2:16): [LINK: set when Jackson approves putting the video online]. Live Activity in the Dynamic Island 0:17-0:21; Find, Block and Report 0:53-0:58; Terms 1:53-1:59.
+Screen recording (iPhone 17 Pro Max, this build, 2:16): https://chirpchirps.com/review/chirpchirps-2.0.0-review-9495e03c227f0306.mp4. Live Activity in the Dynamic Island 0:17-0:21; Find, Block and Report 0:53-0:58; Terms 1:53-1:59.
