@@ -64,3 +64,23 @@ build is Inbox 13f75746, then attach, read back, resubmit item.
 even a dry run of resubmit-for-review.rb (needs the auditor PASS and --version 2.0.0, since
 project.yml has 1.0.0 and 2.0.0). Next: auditor, re-read parts 4-5, one needs-you for attach +
 resubmit. Nothing attached, nothing submitted.
+
+## 2026-12-17 06:40 UTC: Jackson asked for a re-review before sending (f0188125, not approved)
+
+Re-review (independent agent): low risk; two medium findings. (1) The 2.1 answer should also go
+as a reply in App Review messages (Resolution Center; no API for it: Jackson pastes the WIDGETS
+paragraph, REVIEW-NOTES lines 6-7). (2) The notes said texts and captions are screened, but only
+Chat screened them: fixed in fccad85 (Live Activity line, Lock Screen alerts, live captions now
+use TextScreen; LiveCardTests covers it). Store copy: "one more chirp", texts reach a locked
+phone (check_store_copy OK; not yet in App Store Connect). Low, not done: Report's mailto has no
+fallback when Mail has no account.
+Proof so far: ChirpCore swift test 233/233 on the Mac. The app build could not run: the Mac's
+CoreSimulator failed to load ("Unable to load simulator devices"), and Xcode Cloud's Tests
+workflow refuses the branch (not associated; workflow settings are off limits).
+Next: when the simulator works, `ios test chirp --only ChirpAppTests` (compiles the app), then a
+new build needs Jackson's yes (it replaces 202612141929), part 5 copy upload and read-back,
+auditor again, then the send item. f0188125 stays open as the lead asked.
+Watchdog 15b9ca97: sang3r's watchdog runs the checker on /root/Chirp without --version
+(app/api/foreman/watchdog/route.ts:169); the repo has project.yml 1.0.0 (1.x) and v2/project.yml
+2.0.0, so no text in 2.0.0.md can clear it. Fix belongs in sang3r: pass the version the open
+item names, as submit-gate.ts:121 does.
