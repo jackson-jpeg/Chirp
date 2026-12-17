@@ -143,6 +143,7 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 
 ## Needs Jackson
 
+- [ ] Approval day kit (2026-12-17 night, held on branches, nothing shipped): runbook docs/launch/2.0-approval-day.md; 2.0.1 on `release-2.0.1` (Report mail fallback, What's New; app target NOT compiled, Mac simulator was down); site on `site-2.0-launch` (merges site/2.0-launch; launch day = `deploy.sh --released`, only with Jackson's OK)
 - [ ] 2.0.0 back to App Review: Inbox f0188125 (attach 202612141929 with `attach-build.rb 202612141929 --apply`, read back, then send with resubmit-for-review.rb; auditor PASS 2026-12-17 06:18 UTC, part 1 region line read back 06:17)
 - [x] 2.0.0 store build (Jackson 13f75746): `ios ship chirp` from a1f841d, build 202612141929 uploaded 2026-12-15 00:31 UTC, read back VALID
 - [x] 2.0.0 resubmission material (Jackson b7ace5c1, 2026-12-15): video online, notes and 7 screenshots in App Store Connect, read back 00:27 UTC; parts 1-3 MET, check passes all five
