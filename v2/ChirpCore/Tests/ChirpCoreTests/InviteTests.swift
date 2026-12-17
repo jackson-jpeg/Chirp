@@ -81,4 +81,33 @@ import Testing
         let birdhouse = Channel.newLocked(name: "x")
         #expect(BirdhouseInvite.parse("https://www.chirpchirps.com/join#k=\(birdhouse.inviteCode)&n=x") == birdhouse)
     }
+
+    // Universal links: iOS hands the app the tapped https URL as-is.
+    @Test func aTappedUniversalLinkIsRecognisedAndParsed() throws {
+        let birdhouse = Channel.newLocked(name: "Ski trip")
+        let link = try #require(BirdhouseInvite.link(for: birdhouse))
+        #expect(BirdhouseInvite.isInviteURL(link))
+        #expect(BirdhouseInvite.parse(url: link) == birdhouse)
+        let fragment = try #require(link.fragment(percentEncoded: true))
+        for base in ["https://chirpchirps.com/join", "https://www.chirpchirps.com/join/", "HTTPS://ChirpChirps.com/join/"] {
+            let url = try #require(URL(string: "\(base)#\(fragment)"))
+            #expect(BirdhouseInvite.isInviteURL(url))
+            #expect(BirdhouseInvite.parse(url: url) == birdhouse)
+        }
+    }
+
+    @Test func otherSitePagesAndHostsAreNotInvites() throws {
+        for text in ["https://chirpchirps.com/", "https://chirpchirps.com/privacy/#k=abc", "https://chirpchirps.com/join/extra/",
+                     "https://example.com/join/#k=abc", "https://chirpchirps.com.evil.example/join/#k=abc"] {
+            let url = try #require(URL(string: text))
+            #expect(!BirdhouseInvite.isInviteURL(url))
+            #expect(BirdhouseInvite.parse(url: url) == nil)
+        }
+    }
+
+    @Test func aJoinLinkWithoutAKeyIsAnInviteThatDoesNotParse() throws {
+        let url = try #require(URL(string: "https://chirpchirps.com/join/"))
+        #expect(BirdhouseInvite.isInviteURL(url))
+        #expect(BirdhouseInvite.parse(url: url) == nil)
+    }
 }
