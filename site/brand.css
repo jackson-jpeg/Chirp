@@ -209,6 +209,17 @@ p { margin: 0; }
 .uses { display: grid; gap: 16px; margin-top: 28px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .use .ix { font-size: 30px; line-height: 1; }
 
+/* Free and Big Birdhouse, side by side (2.0 launch). */
+.plans { display: grid; gap: 16px; margin-top: 28px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.plan { background: var(--card); border-radius: 26px; padding: 22px; box-shadow: var(--shadow); border: 3px solid transparent; }
+.plan-big { border-color: var(--sun); }
+.plan h3 { font-size: 21px; }
+.plan .price { font-size: 32px; font-weight: 900; color: var(--ink); margin-top: 4px; }
+.plan .price span { font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.plan ul { margin: 10px 0 0; padding-left: 20px; color: var(--ink-body); font-weight: 600; }
+.plan li { margin-bottom: 6px; }
+.plans-note { margin-top: 14px; color: var(--ink-body); font-weight: 700; }
+
 .disclaimer { margin-top: 24px; font-size: 14px; color: var(--ink-2); font-weight: 600; max-width: 760px; }
 
 .close { text-align: center; padding: 80px 0 24px; }

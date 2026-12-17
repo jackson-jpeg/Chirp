@@ -24,7 +24,7 @@
 
     <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/fonts/fonts.css?v=7">
-    <link rel="stylesheet" href="/brand.css?v=8">
+    <link rel="stylesheet" href="/brand.css?v=9">
 
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -42,6 +42,7 @@
             <a href="/" class="nav-brand"><span class="pip" aria-hidden="true"></span>ChirpChirps</a>
             <div class="nav-links">
                 <a href="#how">How it works</a>
+                <a href="#big-birdhouse">Price</a>
                 <a href="/support/">Support</a>
                 <a href="/privacy/">Privacy</a>
             </div>
@@ -92,7 +93,7 @@
 <section class="intro">
     <h1>Talk to your friends, even with no signal.</h1>
     <p class="lede">Hold to talk to friends nearby. Phones pass your voice along, so it works on the mountain, at the festival and out at sea.</p>
-    <p class="small-print">No account. No phone number.</p>
+    <p class="small-print">No account. No phone number. Free on iPhone.</p>
 
     <!-- store:soon -->
     <div class="notify" id="notify">
@@ -107,6 +108,41 @@
     </div>
     <!-- /store:soon -->
     <!-- store:live <div class="notify" id="notify"><p class="soon">Out now on iPhone</p><p><a class="store-badge" href="https://apps.apple.com/app/id6761436901"><picture><source srcset="/img/app-store-badge-white.svg" media="(prefers-color-scheme: dark)"><img src="/img/app-store-badge-black.svg" alt="Download on the App Store" width="156" height="52"></picture></a></p></div> -->
+</section>
+
+<!-- ChirpChirps 2.0 launch section. Release day: deploy.sh with the released flag swaps
+     the eyebrow below (site-deploy/release.py); no hand edit. -->
+<section class="section" id="launch">
+    <div class="wrap">
+        <div class="section-head">
+            <!-- store:soon --><p class="eyebrow">ChirpChirps 2.0 is on its way</p><!-- /store:soon -->
+            <!-- store:live <p class="eyebrow">ChirpChirps 2.0 is here</p> -->
+            <h2>Try it before your friends have it.</h2>
+            <p>Tap "Try it with pretend friends" on the first screen. Maya, Jon and Priya talk, text and answer a roll call. Nothing leaves your phone.</p>
+        </div>
+        <div class="shots">
+            <figure class="shot">
+                <img src="/img/v2-welcome.webp" width="600" height="1304" loading="lazy" decoding="async"
+                     alt="The first screen: two birds on a wire, Start a birdhouse, Join a birdhouse, and Try it with pretend friends.">
+                <figcaption><span class="tag">Pretend friends</span>See how it works with nobody else around.</figcaption>
+            </figure>
+            <figure class="shot">
+                <img src="/img/v2-chat.webp" width="600" height="1304" loading="lazy" decoding="async"
+                     alt="The Chat screen: texts from Maya, Jon and Priya, and a reply marked Heard by all 3.">
+                <figcaption><span class="tag">Chat</span>Type when you cannot talk. See who has it.</figcaption>
+            </figure>
+            <figure class="shot">
+                <img src="/img/v2-nearby-menu.webp" width="600" height="1304" loading="lazy" decoding="async"
+                     alt="The Nearby screen with a menu on Maya: Find Maya, Block Maya, Report Maya.">
+                <figcaption><span class="tag">Nearby</span>Tap a friend to find them. Block or report anyone.</figcaption>
+            </figure>
+            <figure class="shot">
+                <img src="/img/v2-checkin.webp" width="600" height="1304" loading="lazy" decoding="async"
+                     alt="The check-in question: Share where you are with Ski trip? Share for 15 minutes, or Not now.">
+                <figcaption><span class="tag">Check in</span>Share where you are for 15 minutes. It asks every time.</figcaption>
+            </figure>
+        </div>
+    </div>
 </section>
 
 <section class="section" id="how">
@@ -192,7 +228,8 @@
             <div class="cap"><span class="dot" style="background:#FF8C69"></span><h3>Ping</h3><p>Make a friend's phone chirp loudly, so a lost phone or a lost friend can be found.</p></div>
             <div class="cap"><span class="dot" style="background:#2F8ED6"></span><h3>Roll call</h3><p>Ask "everyone OK?" with one tap. "I need help" goes out ahead of everything else.</p></div>
             <div class="cap"><span class="dot" style="background:#7D63D6"></span><h3>Locked birdhouses</h3><p>Your birdhouse has its own key. Only people with your invite link can hear it or read its texts.</p></div>
-            <div class="cap"><span class="dot" style="background:#B5402A"></span><h3>Block</h3><p>Block anyone. They vanish from your screens and nothing of theirs reaches you.</p></div>
+            <div class="cap"><span class="dot" style="background:#B5402A"></span><h3>Block and report</h3><p>Block anyone. They vanish from your screens and nothing of theirs reaches you. Report them too, from Nearby or Chat.</p></div>
+            <div class="cap"><span class="dot" style="background:#5DB8EA"></span><h3>On your Lock Screen</h3><p>See your birdhouse, who is on the line and what was said last, on the Lock Screen and in the Dynamic Island. Tap to open the app and reply.</p></div>
             <div class="cap"><span class="dot" style="background:#1F8A5B"></span><h3>Location is yours</h3><p>Off unless you check in, and asked every time. A check-in lasts 15 minutes.</p></div>
         </div>
 
@@ -209,6 +246,36 @@
     </div>
 </section>
 
+<section class="section" id="big-birdhouse">
+    <div class="wrap">
+        <div class="section-head">
+            <p class="eyebrow">Free, and one upgrade</p>
+            <h2>Free for small groups. Pay once for more.</h2>
+        </div>
+        <div class="plans">
+            <div class="plan">
+                <h3>Free</h3>
+                <p class="price">$0</p>
+                <ul>
+                    <li>Join any birdhouse</li>
+                    <li>Start one for up to 4 people</li>
+                    <li>Talk, Chat, Nearby, roll call and check in</li>
+                </ul>
+            </div>
+            <div class="plan plan-big">
+                <h3>Big Birdhouse</h3>
+                <p class="price">$4.99 <span>once, in the US</span></p>
+                <ul>
+                    <li>Birdhouses you start can grow past 4</li>
+                    <li>Keep more than one birdhouse and switch between them</li>
+                    <li>Three more bird colors and one more chirp</li>
+                </ul>
+            </div>
+        </div>
+        <p class="plans-note">Friends who join your birdhouse never pay. Price set by the App Store, and it may differ outside the US.</p>
+    </div>
+</section>
+
 <section class="section">
     <div class="wrap">
         <div class="section-head">
@@ -221,6 +288,7 @@
             <div class="use"><span class="ix" aria-hidden="true">&#x1F6F3;&#xFE0F;</span><h3><a href="/cruises/">Cruises</a></h3><p>No roaming plan, no ship Wi-Fi. Find each other on deck.</p></div>
             <div class="use"><span class="ix" aria-hidden="true">&#x26FA;</span><h3><a href="/camping/">Camping</a></h3><p>From the trailhead to the tent, no tower needed.</p></div>
         </div>
+        <p class="disclaimer">Good to know: ChirpChirps is for iPhone only, and everyone needs it on their own iPhone. It is not available in China mainland. You agree to short Terms before your first birdhouse.</p>
         <p class="disclaimer">ChirpChirps is not a substitute for emergency services and should not be relied on for life-safety communication. How far it reaches depends on the place, where the phones are, and how many are nearby.</p>
     </div>
 </section>

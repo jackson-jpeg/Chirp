@@ -192,7 +192,7 @@ def page(p: dict) -> str:
     <meta name="theme-color" content="#0D182B" media="(prefers-color-scheme: dark)">
     <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/fonts/fonts.css?v=7">
-    <link rel="stylesheet" href="/brand.css?v=8">
+    <link rel="stylesheet" href="/brand.css?v=9">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
