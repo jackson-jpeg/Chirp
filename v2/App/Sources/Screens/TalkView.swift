@@ -370,7 +370,9 @@ struct TalkView: View {
     /// for the demo birdhouse's fixtures, which have no voice.
     private func listenCaption(_ talker: Person) -> String {
         if router.screenshotRun || talker.peer == nil { return TalkDemo.listenCaption }
-        return voice.caption(of: talker) ?? "\u{2026}"
+        guard let words = voice.caption(of: talker) else { return "\u{2026}" }
+        // Same on-device screening as Chat (guideline 1.2).
+        return TextScreen.isObjectionable(words) ? "Hidden caption" : words
     }
 
     private var noticeShown: Binding<Bool> {

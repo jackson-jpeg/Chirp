@@ -16,7 +16,9 @@ enum Notifier {
     static func post(_ alert: LockedAlert) {
         let content = UNMutableNotificationContent()
         content.title = alert.title
-        content.body = alert.body
+        // Same on-device screening as Chat (guideline 1.2): a flagged text never
+        // shows on the Lock Screen.
+        content.body = TextScreen.isObjectionable(alert.body) ? "Hidden message. Open ChirpChirps to see it." : alert.body
         content.threadIdentifier = alert.thread
         content.sound = .default
         // Time sensitive shows through a Focus once the app has the

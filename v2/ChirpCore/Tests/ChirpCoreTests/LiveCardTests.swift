@@ -37,6 +37,16 @@ private final class Pacer {
         #expect(!line.contains("\u{2014}"))
     }
 
+    @Test func aFlaggedTextIsHiddenOnTheCardLikeInChat() throws {
+        let t = StoredText(id: UUID(), channel: UUID(), sender: maya.hex, senderName: "Maya", sentAt: t0,
+                           text: "what the fuck", outgoing: false, deliveredTo: [])
+        let card = try #require(start.applying(.text(t), person: person))
+        #expect(card.line == LiveCard.hiddenLine)
+        let fine = StoredText(id: UUID(), channel: UUID(), sender: maya.hex, senderName: "Maya", sentAt: t0,
+                              text: "Let's hit the slopes", outgoing: false, deliveredTo: [])
+        #expect(try #require(start.applying(.text(fine), person: person)).line == "Let's hit the slopes")
+    }
+
     @Test func strangersAndMyOwnTextsNeverReachTheCard() {
         #expect(start.applying(.floor(.request(sender: stranger, name: "Mallory", claimedAt: t0), channel: .nearby), person: person) == nil)
         let mine = StoredText(id: UUID(), channel: UUID(), sender: maya.hex, senderName: "Maya", sentAt: t0,

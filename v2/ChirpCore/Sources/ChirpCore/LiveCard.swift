@@ -43,7 +43,12 @@ public struct LiveCard: Codable, Hashable, Sendable {
     }
 
     /// At most `maxLine` characters, cut at a word with an ellipsis.
+    /// What the card shows in place of words TextScreen flags (guideline 1.2):
+    /// the Lock Screen and Dynamic Island get the same screening as Chat.
+    public static let hiddenLine = "Hidden message"
+
     static func clip(_ s: String) -> String {
+        if TextScreen.isObjectionable(s) { return hiddenLine }
         let flat = s.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
         guard flat.count > maxLine else { return flat }
         let cut = flat.prefix(maxLine - 1)
