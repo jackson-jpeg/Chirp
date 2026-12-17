@@ -15,7 +15,7 @@ STARTING AND JOINING (TWO DEVICES)
 "Start a birdhouse", name it, make a bird, agree to the Terms. Tap the birdhouse name on Talk > Invite friends to share a link (https://chirpchirps.com/join/#...; the key is in the part after #, never sent to a server). On the second iPhone open the link, or paste it in "Join a birdhouse". Hold the big button to talk.
 
 PERMISSIONS (5.1.1)
-Nothing is asked at launch. Microphone, Local Network, Bluetooth and Notifications are asked on the first tap that needs other phones; Speech Recognition on the first tap of captions (on-device only). Location is only for a check-in, While Using: Nearby > "Share where you are". The first tap shows the iOS prompt directly; later taps ask "Share where you are with <birdhouse>?" each time. A check-in lasts 15 minutes, to your locked birdhouse only. Nearby Interaction is asked only when Find opens on a real friend (UWB iPhones; never in Demo Mode). Declining costs nothing.
+Nothing is asked at launch. Microphone, Local Network, Bluetooth and Notifications are asked on the first tap that needs other phones; Speech Recognition on the first tap of captions (on-device only). Location is only for a check-in, While Using: Nearby > "Share where you are". The first tap shows the iOS prompt directly; later taps ask "Share where you are with <birdhouse>?" each time. A check-in lasts 15 minutes, to your locked birdhouse only. Nearby Interaction: only when Find opens on a real friend. Declining costs nothing.
 
 REGIONS
 Works the same in every region where it is offered: no servers, no accounts, nothing depends on country, carrier or internet. Not offered in China mainland.
