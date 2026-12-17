@@ -143,7 +143,7 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 
 ## Needs Jackson
 
-- [ ] 2.0.0: auditor FAIL on part 1 (no region line); REGIONS paragraph added to v2/REVIEW-NOTES-2.0.0.txt (3d35861), not yet in App Store Connect. Asked the lead whether b7ace5c1 covers writing it. Then: write, read back, auditor PASS, then ONE needs-you --version 2.0.0 from /root/Chirp to attach 202612141929 and send for review. Parts 4-5 read back 14:11 UTC
+- [ ] 2.0.0 back to App Review: Inbox f0188125 (attach 202612141929 with `attach-build.rb 202612141929 --apply`, read back, then send with resubmit-for-review.rb; auditor PASS 2026-12-17 06:18 UTC, part 1 region line read back 06:17)
 - [x] 2.0.0 store build (Jackson 13f75746): `ios ship chirp` from a1f841d, build 202612141929 uploaded 2026-12-15 00:31 UTC, read back VALID
 - [x] 2.0.0 resubmission material (Jackson b7ace5c1, 2026-12-15): video online, notes and 7 screenshots in App Store Connect, read back 00:27 UTC; parts 1-3 MET, check passes all five
 - [x] Part 5 store copy MET 2026-12-08: the locked-phone Bluetooth line and Find's distance/direction cut (one iPhone can't prove them; the lead's yes); "One person talks at a time" kept on the 14 FloorTests (the lead); Jackson saw every line before/after: "ok chirp copy" (10:22 pm ET)
