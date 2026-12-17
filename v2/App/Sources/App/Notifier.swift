@@ -15,7 +15,8 @@ enum Notifier {
 
     static func post(_ alert: LockedAlert) {
         let content = UNMutableNotificationContent()
-        content.title = alert.title
+        // A meetup title carries a typed place name: screened like the body.
+        content.title = TextScreen.isObjectionable(alert.title) ? "ChirpChirps" : alert.title
         // Same on-device screening as Chat (guideline 1.2): a flagged text never
         // shows on the Lock Screen.
         content.body = TextScreen.isObjectionable(alert.body) ? "Hidden message. Open ChirpChirps to see it." : alert.body
