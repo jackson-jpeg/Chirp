@@ -47,6 +47,11 @@ private final class Pacer {
         #expect(try #require(start.applying(.text(fine), person: person)).line == "Let's hit the slopes")
     }
 
+    @Test func aFlaggedHelpNoteKeepsTheHelpSignal() throws {
+        let card = try #require(start.applying(.help(HelpCall(at: t0, note: "what the fuck"), from: maya, channel: .nearby), person: person))
+        #expect(card.line == "Needs help: hidden note")
+    }
+
     @Test func strangersAndMyOwnTextsNeverReachTheCard() {
         #expect(start.applying(.floor(.request(sender: stranger, name: "Mallory", claimedAt: t0), channel: .nearby), person: person) == nil)
         let mine = StoredText(id: UUID(), channel: UUID(), sender: maya.hex, senderName: "Maya", sentAt: t0,

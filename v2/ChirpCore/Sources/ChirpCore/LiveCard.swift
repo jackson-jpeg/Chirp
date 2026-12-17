@@ -42,11 +42,11 @@ public struct LiveCard: Codable, Hashable, Sendable {
         onLine == 0 ? "Just you" : "\(onLine) on the line"
     }
 
-    /// At most `maxLine` characters, cut at a word with an ellipsis.
     /// What the card shows in place of words TextScreen flags (guideline 1.2):
     /// the Lock Screen and Dynamic Island get the same screening as Chat.
     public static let hiddenLine = "Hidden message"
 
+    /// At most `maxLine` characters, cut at a word with an ellipsis.
     static func clip(_ s: String) -> String {
         if TextScreen.isObjectionable(s) { return hiddenLine }
         let flat = s.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
@@ -74,7 +74,9 @@ public struct LiveCard: Codable, Hashable, Sendable {
         case .help(let h, let from, _):
             guard let p = person(from) else { return nil }
             next.speaker = p.name; next.palette = p.palette; next.talking = false
-            next.line = Self.clip(h.note.isEmpty ? "Needs help" : "Needs help: \(h.note)")
+            // The help signal always shows; only a flagged note is hidden.
+            next.line = h.note.isEmpty ? "Needs help"
+                : TextScreen.isObjectionable(h.note) ? "Needs help: hidden note" : Self.clip("Needs help: \(h.note)")
         default:
             return nil
         }

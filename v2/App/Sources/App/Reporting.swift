@@ -24,7 +24,7 @@ enum Reporting {
         withAnimation(.easeOut(duration: 0.25)) { birdhouse.block(target.person.id) }
         guard let url = report.mailURL else { onMailUnavailable(); return }
         UIApplication.shared.open(url) { opened in
-            if !opened { Task { @MainActor in onMailUnavailable() } }
+            if !opened { onMailUnavailable() }
         }
     }
 }
@@ -70,7 +70,16 @@ extension View {
             get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } }
         ), titleVisibility: .visible, presenting: target.wrappedValue) { t in
             ForEach(AbuseReport.Reason.allCases, id: \.self) { reason in
-                Button(reason.rawValue) { Reporting.send(t, reason: reason, birdhouse: birdhouse) { mailUnavailable.wrappedValue = true } }
+                Button(reason.rawValue) {
+                    Reporting.send(t, reason: reason, birdhouse: birdhouse) {
+                        // Set after the dialog has finished closing: SwiftUI drops an
+                        // alert presented while a confirmationDialog is dismissing.
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(450))
+                            mailUnavailable.wrappedValue = true
+                        }
+                    }
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: { t in
