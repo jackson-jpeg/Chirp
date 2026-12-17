@@ -142,57 +142,63 @@ struct NearbyView: View {
         }
     }
 
+    // Split into separate statements (2026-12-17): as one chain, this row hit
+    // "unable to type-check this expression in reasonable time" on a busy Mac.
     private func personRow(_ e: NearbyEntry) -> some View {
-        Button { chosen = e } label: {
-            HStack(spacing: 14) {
-                ChatWellAvatar(palette: e.person.palette, size: 48, origin: CGPoint(x: 22, y: 28), scale: 0.13)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(e.person.name)
-                        .font(.nunito(17, .black, relativeTo: .headline))
-                        .foregroundStyle(Theme.ink)
-                    Text(e.statusText)
-                        .font(.nunito(14, .bold, relativeTo: .subheadline))
-                        .foregroundStyle(e.isDirect ? Theme.signalText : Theme.inkSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if e.distance != nil || e.direction != nil {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        if let d = e.distance {
-                            Text(d)
-                                .font(.nunito(17, .black, relativeTo: .headline))
-                                .foregroundStyle(Theme.ink)
-                        }
-                        if let dir = e.direction {
-                            HStack(spacing: 4) {
-                                ChatIcon.arrowUp
-                                    .stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
-                                    .frame(width: 14, height: 14)
-                                    .rotationEffect(.degrees(e.arrowDegrees))
-                                Text(dir)
-                            }
-                            .font(.nunito(13, .heavy, relativeTo: .footnote))
-                            .foregroundStyle(Theme.inkSecondary)
-                        }
-                    }
-                }
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
+        let row = Button { chosen = e } label: { personRowLabel(e) }
+            .buttonStyle(.plain)
+        let withMenu = row.contextMenu {
             Button("Find \(e.person.name)", systemImage: "location.circle") { router.find(e.person) }
             Button("Block \(e.person.name)", systemImage: "hand.raised", role: .destructive) { toBlock = e }
             Button("Report \(e.person.name)", systemImage: "flag", role: .destructive) { toReport = ReportTarget(person: e.person) }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(e.accessibilitySummary)
-        .accessibilityHint("Shows Find, Block and Report")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { chosen = e }
-        .accessibilityAction(named: "Find \(e.person.name)") { router.find(e.person) }
-        .accessibilityAction(named: "Block \(e.person.name)") { toBlock = e }
-        .accessibilityAction(named: "Report \(e.person.name)") { toReport = ReportTarget(person: e.person) }
+        let summarized = withMenu
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(e.accessibilitySummary)
+            .accessibilityHint("Shows Find, Block and Report")
+            .accessibilityAddTraits(.isButton)
+        return summarized
+            .accessibilityAction { chosen = e }
+            .accessibilityAction(named: "Find \(e.person.name)") { router.find(e.person) }
+            .accessibilityAction(named: "Block \(e.person.name)") { toBlock = e }
+            .accessibilityAction(named: "Report \(e.person.name)") { toReport = ReportTarget(person: e.person) }
+    }
+
+    private func personRowLabel(_ e: NearbyEntry) -> some View {
+        HStack(spacing: 14) {
+            ChatWellAvatar(palette: e.person.palette, size: 48, origin: CGPoint(x: 22, y: 28), scale: 0.13)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(e.person.name)
+                    .font(.nunito(17, .black, relativeTo: .headline))
+                    .foregroundStyle(Theme.ink)
+                Text(e.statusText)
+                    .font(.nunito(14, .bold, relativeTo: .subheadline))
+                    .foregroundStyle(e.isDirect ? Theme.signalText : Theme.inkSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if e.distance != nil || e.direction != nil {
+                VStack(alignment: .trailing, spacing: 2) {
+                    if let d = e.distance {
+                        Text(d)
+                            .font(.nunito(17, .black, relativeTo: .headline))
+                            .foregroundStyle(Theme.ink)
+                    }
+                    if let dir = e.direction {
+                        HStack(spacing: 4) {
+                            ChatIcon.arrowUp
+                                .stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
+                                .frame(width: 14, height: 14)
+                                .rotationEffect(.degrees(e.arrowDegrees))
+                            Text(dir)
+                        }
+                        .font(.nunito(13, .heavy, relativeTo: .footnote))
+                        .foregroundStyle(Theme.inkSecondary)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
     }
 
     private func block(_ e: NearbyEntry) {
