@@ -15,22 +15,62 @@ struct ReportTarget: Identifiable {
 
 @MainActor
 enum Reporting {
-    static func send(_ target: ReportTarget, reason: AbuseReport.Reason, birdhouse: Birdhouse) {
+    /// `onMailUnavailable` runs when the email cannot be opened (no Mail
+    /// account), so the caller can show the address to copy. The block stands.
+    static func send(_ target: ReportTarget, reason: AbuseReport.Reason, birdhouse: Birdhouse,
+                     onMailUnavailable: @escaping @MainActor () -> Void = {}) {
         let report = AbuseReport(name: target.person.name, peer: target.person.peer?.hex ?? target.person.id,
                                  reason: reason, message: target.message, at: .now)
         withAnimation(.easeOut(duration: 0.25)) { birdhouse.block(target.person.id) }
-        if let url = report.mailURL { UIApplication.shared.open(url) }
+        guard let url = report.mailURL else { onMailUnavailable(); return }
+        UIApplication.shared.open(url) { opened in
+            if !opened { Task { @MainActor in onMailUnavailable() } }
+        }
+    }
+}
+
+/// Shown when the report email cannot open: the address, with a Copy button.
+private struct ReportFlow: ViewModifier {
+    @Binding var target: ReportTarget?
+    let birdhouse: Birdhouse
+    @State private var mailUnavailable = false
+
+    func body(content: Content) -> some View {
+        content
+            .alert("Send your report by email", isPresented: $mailUnavailable) {
+                Button("Copy address") { UIPasteboard.general.string = AbuseReport.address }
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("This phone has no email account set up. The person is blocked. To finish your report, email \(AbuseReport.address) and tell us what happened.")
+            }
+            .modifier(Dialog(target: $target, birdhouse: birdhouse, mailUnavailable: $mailUnavailable))
+    }
+}
+
+private struct Dialog: ViewModifier {
+    @Binding var target: ReportTarget?
+    let birdhouse: Birdhouse
+    @Binding var mailUnavailable: Bool
+
+    func body(content: Content) -> some View {
+        content.reportDialog($target, birdhouse: birdhouse, mailUnavailable: $mailUnavailable)
     }
 }
 
 extension View {
-    /// Asks why, then reports (and blocks) `target`.
+    /// Asks why, then reports (and blocks) `target`. If the email cannot
+    /// open, an alert shows the support address with a Copy button.
     func reportFlow(_ target: Binding<ReportTarget?>, birdhouse: Birdhouse) -> some View {
+        modifier(ReportFlow(target: target, birdhouse: birdhouse))
+    }
+
+    fileprivate func reportDialog(_ target: Binding<ReportTarget?>, birdhouse: Birdhouse,
+                                  mailUnavailable: Binding<Bool>) -> some View {
         confirmationDialog("Report \(target.wrappedValue?.person.name ?? "")", isPresented: Binding(
             get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } }
         ), titleVisibility: .visible, presenting: target.wrappedValue) { t in
             ForEach(AbuseReport.Reason.allCases, id: \.self) { reason in
-                Button(reason.rawValue) { Reporting.send(t, reason: reason, birdhouse: birdhouse) }
+                Button(reason.rawValue) { Reporting.send(t, reason: reason, birdhouse: birdhouse) { mailUnavailable.wrappedValue = true } }
             }
             Button("Cancel", role: .cancel) {}
         } message: { t in
