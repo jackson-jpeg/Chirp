@@ -160,6 +160,22 @@ code, = api('POST', '/v1/reviewSubmissionItems', body)
 abort "add item -> HTTP #{code}" unless code == 201
 puts 'added version as submission item'
 
+# 3b. A first in-app purchase goes in the same submission as its app version
+# (2.0.0 and Big Birdhouse, 2026-12-17). IAP_VERSION_ID names its
+# inAppPurchaseVersion; the item is read back before anything is submitted.
+if (iap = ENV['IAP_VERSION_ID']) && !iap.empty?
+  body = { data: { type: 'reviewSubmissionItems', relationships: {
+    reviewSubmission: { data: { type: 'reviewSubmissions', id: submission_id } },
+    inAppPurchaseVersion: { data: { type: 'inAppPurchaseVersions', id: iap } } } } }.to_json
+  code, res = api('POST', '/v1/reviewSubmissionItems', body)
+  abort "add in-app purchase -> HTTP #{code}: #{res}" unless code == 201
+  code, items = api('GET', "/v1/reviewSubmissions/#{submission_id}/items?include=appStoreVersion,inAppPurchaseVersion")
+  abort "NOT submitted: items read-back -> HTTP #{code}" unless code == 200
+  held = (items['data'] || []).any? { |i| i.dig('relationships', 'inAppPurchaseVersion', 'data', 'id') == iap }
+  abort "NOT submitted: the in-app purchase #{iap} is not in submission #{submission_id}" unless held
+  puts "added in-app purchase #{iap} as submission item (read back)"
+end
+
 # 4. Submit, and confirm by re-reading.
 body = {
   data: { type: 'reviewSubmissions', id: submission_id, attributes: { submitted: true } },
