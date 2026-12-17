@@ -44,6 +44,8 @@ python3 -I "$here/release.py" --lint "$site" ||
     { echo "REFUSED: App Store links or store markers (above); links live only in <!-- store:live --> comments" >&2; exit 1; }
 python3 -I "$here/release.py" --self-test ||
     { echo "REFUSED: the release switch's self-test failed (above)" >&2; exit 1; }
+python3 -I "$here/usecases.py" --self-test ||
+    { echo "REFUSED: a use-case page lost a release marker (above); fix site-deploy/usecases.py and rerun it" >&2; exit 1; }
 if [[ $released == 1 && $dry == 0 ]]; then
     code=$(curl -s -o /dev/null -w '%{http_code}' "$store")
     [ "$code" = 200 ] || { echo "REFUSED --released: $store answers $code, not 200 (not on the store yet, or Apple is slow; retry in a few minutes)" >&2; exit 1; }

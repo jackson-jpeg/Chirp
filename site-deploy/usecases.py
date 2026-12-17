@@ -2,6 +2,7 @@
 """Writes chirpchirps.com's use-case pages: site/<slug>/index.html.
 
     python3 site-deploy/usecases.py        # rewrite the four pages
+    python3 site-deploy/usecases.py --self-test   # the release markers survive generation
 
 Edit the words here, run it, commit the pages with it. Every claim must be
 something the 2.0 build does (deploy.sh checks the site against the same list
@@ -12,6 +13,8 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
 ANALYTICS = '<script defer src="/a/sgj.js" data-website-id="cfeb9746-8873-4c4f-807a-ad9fe8c8880e" data-host-url="/a"></script>'
+
+VITALS = '<script defer src="/a/v.js" data-to="/a/vitals"></script>'
 
 # Screens from the app itself, as on the home page (img/<name>-light|dark.webp).
 SHOT_ALT = {
@@ -124,11 +127,12 @@ FOOT = """<footer class="foot">
             <a href="/terms/">Terms</a>
             <a href="/credits/">Credits</a>
         </div>
-        <small>&copy; 2026 Unpossible Studio LLC</small>
+        <small>&copy; 2026 Unpossible Studio LLC<!--mailing-footer--></small>
     </div>
 </footer>"""
 
-SIGNUP = """    <div class="notify" id="notify">
+SIGNUP = """    <!-- store:soon -->
+    <div class="notify" id="notify">
         <p class="soon">Coming to iPhone</p>
         <form class="signup" method="post" action="/api/signup">
             <label class="sr" for="email">Your email address</label>
@@ -137,7 +141,9 @@ SIGNUP = """    <div class="notify" id="notify">
             <button class="btn btn-primary" type="submit">Tell me when it is out</button>
         </form>
         <p class="signup-note" id="signup-note" role="status">One email on release day. Then we delete the list, your address with it.</p>
-    </div>"""
+    </div>
+    <!-- /store:soon -->
+    <!-- store:live <div class="notify" id="notify"><p class="soon">Out now on iPhone</p><p><a class="store-badge" href="https://apps.apple.com/app/id6761436901"><picture><source srcset="/img/app-store-badge-white.svg" media="(prefers-color-scheme: dark)"><img src="/img/app-store-badge-black.svg" alt="Download on the App Store" width="156" height="52"></picture></a></p></div> -->"""
 
 
 # Shows the signup server's ?signup=invalid|busy answer under the form (same as the home page).
@@ -198,6 +204,7 @@ def page(p: dict) -> str:
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     {ANALYTICS}
+    {VITALS}
 </head>
 <body>
 
@@ -254,7 +261,8 @@ def page(p: dict) -> str:
     <div class="wrap">
         <h2>Bring your birdhouse.</h2>
         <p class="lede">No account, no servers. The app collects nothing: your voice goes from phone to phone.</p>
-        <a class="btn btn-sun" href="#notify">Tell me when it is out</a>
+        <!-- store:soon --><a class="btn btn-sun" href="#notify">Tell me when it is out</a><!-- /store:soon -->
+        <!-- store:live <a class="store-badge" href="https://apps.apple.com/app/id6761436901"><picture><source srcset="/img/app-store-badge-white.svg" media="(prefers-color-scheme: dark)"><img src="/img/app-store-badge-black.svg" alt="Download on the App Store" width="156" height="52"></picture></a> -->
     </div>
 </section>
 </main>
@@ -268,6 +276,32 @@ def page(p: dict) -> str:
 """
 
 
+# What release.py and deploy.sh --released flip or fill on launch day: each must be in every page.
+MARKERS = {
+    "<!-- store:soon -->": 2, "<!-- /store:soon -->": 2, "<!-- store:live ": 2,
+    "<!--mailing-footer-->": 1, 'src="/a/v.js"': 1,
+}
+
+
+def missing_markers(text: str) -> list[str]:
+    return [f"{m!r} x{n}, found {text.count(m)}" for m, n in MARKERS.items() if text.count(m) != n]
+
+
+def self_test() -> list[str]:
+    problems = []
+    for p in PAGES:
+        text = page(p)
+        problems += [f"{p['slug']}: generated page: {x}" for x in missing_markers(text)]
+        on_disk = (SITE / p["slug"] / "index.html")
+        if on_disk.exists():
+            problems += [f"{p['slug']}: page on disk: {x}" for x in missing_markers(on_disk.read_text())]
+        # The check bites: a page that lost a marker must fail.
+        for m in MARKERS:
+            if not missing_markers(text.replace(m, "", 1)):
+                problems.append(f"self-test: a page without {m!r} passed")
+    return problems
+
+
 def main() -> None:
     for p in PAGES:
         out = SITE / p["slug"] / "index.html"
@@ -279,4 +313,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["--self-test"]:
+        probs = self_test()
+        for x in probs:
+            print(x, file=sys.stderr)
+        sys.exit(1 if probs else 0)
     main()
