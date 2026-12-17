@@ -1,2 +1,1 @@
-Safer chat: words we filter are now also hidden on the Lock Screen, in Live Activities and in live captions, the same as in Chat.
-If your phone has no email account set up, Report now shows our support address with a Copy button, so you can still send it.
+If your phone can't open an email for a report, Report now shows our support address with a Copy button, so you can still send it.
