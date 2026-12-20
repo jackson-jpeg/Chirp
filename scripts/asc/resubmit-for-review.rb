@@ -5,6 +5,14 @@
 #   ruby scripts/asc/resubmit-for-review.rb            # dry run
 #   ruby scripts/asc/resubmit-for-review.rb --apply
 #   ruby scripts/asc/resubmit-for-review.rb --cancel-only --apply
+#   ruby scripts/asc/resubmit-for-review.rb --version 2.0.0 --stop-before-send --apply
+#   ruby scripts/asc/resubmit-for-review.rb --version 2.0.0 --apply   # sends
+#
+# `--version V` refuses to run unless the editable version is V.
+# `--stop-before-send` builds the new submission (version, plus the in-app
+# purchase in IAP_VERSION_ID) and stops before `submitted: true`, so a
+# Resolution Center reply can go in first. Running again without it finds that
+# ready submission, keeps it, and sends it.
 #
 # `--cancel-only` stops after releasing the version, because the review notes
 # cannot be written while a rejected submission still holds it: PATCH of the
@@ -72,6 +80,9 @@ end
 
 apply = ARGV.include?('--apply')
 cancel_only = ARGV.include?('--cancel-only')
+stop_before_send = ARGV.include?('--stop-before-send')
+want_version = (i = ARGV.index('--version')) ? ARGV[i + 1] : nil
+abort '--version needs a value' if ARGV.include?('--version') && want_version.to_s.empty?
 
 version = editable_version or abort 'no editable App Store version'
 version_id = version['id']
@@ -79,7 +90,11 @@ _, build = api('GET', "/v1/appStoreVersions/#{version_id}/build")
 build_number = build&.dig('data', 'attributes', 'version')
 build_state  = build&.dig('data', 'attributes', 'processingState')
 
-puts "version #{version.dig('attributes', 'versionString')} (#{version_id})"
+version_string = version.dig('attributes', 'versionString')
+if want_version && version_string != want_version
+  abort "editable version is #{version_string}, not #{want_version}"
+end
+puts "version #{version_string} (#{version_id})"
 puts "  state: #{version.dig('attributes', 'appStoreState')}"
 puts "  build: #{build_number || 'NONE'} (#{build_state})"
 unless cancel_only
@@ -87,8 +102,26 @@ unless cancel_only
   abort "build #{build_number} is #{build_state}, not VALID" unless build_state == 'VALID'
 end
 
+def items_of(id)
+  code, body = api('GET', "/v1/reviewSubmissions/#{id}/items?include=appStoreVersion,inAppPurchaseVersion")
+  abort "items of #{id} -> HTTP #{code}" unless code == 200
+  body['data'] || []
+end
+
+def holds?(items, rel, id)
+  items.any? { |i| i.dig('relationships', rel, 'data', 'id') == id }
+end
+
 open = submissions.reject { |s| TERMINAL.include?(s.dig('attributes', 'state')) }
 open.each { |s| puts "open submission #{s['id']} state=#{s.dig('attributes', 'state')}" }
+
+# A ready (unsent) submission that already holds this version is one a
+# --stop-before-send run built: keep it, never cancel it.
+ready = open.find do |s|
+  s.dig('attributes', 'state') == 'READY_FOR_REVIEW' &&
+    holds?(items_of(s['id']), 'appStoreVersion', version_id)
+end
+puts "ready submission #{ready['id']} already holds this version" if ready
 
 if (live = open.find { |s| IN_FLIGHT.include?(s.dig('attributes', 'state')) })
   puts "already submitted and waiting on Apple (#{live.dig('attributes', 'state')}) — nothing to do"
@@ -102,6 +135,7 @@ end
 
 # 1. Clear anything still holding the version.
 open.each do |s|
+  next if ready && s['id'] == ready['id']
   next if s.dig('attributes', 'state') == 'READY_FOR_REVIEW' && s['id'] != nil &&
           (api('GET', "/v1/reviewSubmissions/#{s['id']}/items")[1]['data'] || []).empty?
   puts "cancelling submission #{s['id']}"
@@ -124,14 +158,14 @@ if cancel_only
 end
 
 # 2. A fresh submission, or the empty one a previous run left behind.
-empty = submissions.find do |s|
+empty = ready || submissions.find do |s|
   s.dig('attributes', 'state') == 'READY_FOR_REVIEW' &&
     (api('GET', "/v1/reviewSubmissions/#{s['id']}/items")[1]['data'] || []).empty?
 end
 
 if empty
   submission_id = empty['id']
-  puts "reusing empty submission #{submission_id}"
+  puts "reusing submission #{submission_id}"
 else
   body = {
     data: {
@@ -146,7 +180,11 @@ else
   puts "created submission #{submission_id}"
 end
 
-# 3. The version becomes the submission's only item.
+# 3. The version becomes the submission's item.
+have = items_of(submission_id)
+if holds?(have, 'appStoreVersion', version_id)
+  puts 'version already a submission item'
+else
 body = {
   data: {
     type: 'reviewSubmissionItems',
@@ -159,6 +197,38 @@ body = {
 code, = api('POST', '/v1/reviewSubmissionItems', body)
 abort "add item -> HTTP #{code}" unless code == 201
 puts 'added version as submission item'
+end
+
+# 3b. A first in-app purchase goes in the same submission as its app version
+# (2.0.0 and Big Birdhouse, 2026-12-17). IAP_VERSION_ID names its
+# inAppPurchaseVersion; the item is read back before anything is submitted.
+if (iap = ENV['IAP_VERSION_ID']) && !iap.empty? && holds?(have, 'inAppPurchaseVersion', iap)
+  puts "in-app purchase #{iap} already a submission item"
+elsif (iap = ENV['IAP_VERSION_ID']) && !iap.empty?
+  body = { data: { type: 'reviewSubmissionItems', relationships: {
+    reviewSubmission: { data: { type: 'reviewSubmissions', id: submission_id } },
+    inAppPurchaseVersion: { data: { type: 'inAppPurchaseVersions', id: iap } } } } }.to_json
+  code, res = api('POST', '/v1/reviewSubmissionItems', body)
+  abort "add in-app purchase -> HTTP #{code}: #{res}" unless code == 201
+  code, items = api('GET', "/v1/reviewSubmissions/#{submission_id}/items?include=appStoreVersion,inAppPurchaseVersion")
+  abort "NOT submitted: items read-back -> HTTP #{code}" unless code == 200
+  held = (items['data'] || []).any? { |i| i.dig('relationships', 'inAppPurchaseVersion', 'data', 'id') == iap }
+  abort "NOT submitted: the in-app purchase #{iap} is not in submission #{submission_id}" unless held
+  puts "added in-app purchase #{iap} as submission item (read back)"
+end
+
+if stop_before_send
+  puts "\nSTOPPED before send: submission #{submission_id} is READY_FOR_REVIEW, not sent"
+  items_of(submission_id).each do |i|
+    r = i['relationships'] || {}
+    v = r.dig('appStoreVersion', 'data', 'id')
+    iv = r.dig('inAppPurchaseVersion', 'data', 'id')
+    what = v ? "appStoreVersion #{v}" : iv ? "inAppPurchaseVersion #{iv}" : i['id']
+    puts "  item #{what} (#{i.dig('attributes', 'state')})"
+  end
+  puts 'run again without --stop-before-send to send it'
+  exit 0
+end
 
 # 4. Submit, and confirm by re-reading.
 body = {
@@ -172,4 +242,4 @@ state = now.dig('data', 'attributes', 'state')
 abort "NOT submitted — state is #{state.inspect}" unless IN_FLIGHT.include?(state)
 puts "\nverified: submission #{submission_id} is #{state}, " \
      "submitted #{now.dig('data', 'attributes', 'submittedDate')}"
-puts "version 1.0 is with Apple holding build #{build_number}"
+puts "version #{version_string} is with Apple holding build #{build_number}"
