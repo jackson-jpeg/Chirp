@@ -60,10 +60,10 @@ private final class DemoRun {
             default: break
             }
         }
-        // Roll call: Jon asks and Maya answers at once (two packets).
+        // Roll call and meet-up: Jon asks or sets, and Maya answers at once (two packets each).
         #expect(talks == 1)
         #expect(releases == 1)
-        #expect(meetups == 1)
+        #expect(meetups == 2)
         #expect(rollCalls == 2)
         #expect(texts == ["We got a table by the fire. Lodge, second floor, come up when you're done.",
                           "Lift 4 in 10?", "Grabbing the boards first, 15 min"])
@@ -86,7 +86,7 @@ private final class DemoRun {
         // Three loops: Maya talks in each, but Chat gets the script's texts,
         // meet-up and roll call once (no duplicates for a reviewer who stays).
         #expect(talks == 3 && releases == 3)
-        #expect(texts == 3 && meetups == 1 && rollCalls == 2)
+        #expect(texts == 3 && meetups == 2 && rollCalls == 2)
     }
 
     @Test func myTextIsHeardByAllThree() {

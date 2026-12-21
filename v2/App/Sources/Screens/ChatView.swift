@@ -35,6 +35,9 @@ struct ChatView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if (!router.screenshotRun || mesh.inDemo), mesh.rollCallChannel != nil {
+                meetupStrip
+            }
             ScrollViewReader { proxy in
                 ScrollView {
                     let items = visibleItems
@@ -81,6 +84,43 @@ struct ChatView: View {
         .padding(.top, 9)
         .padding(.bottom, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+    }
+
+    // MARK: Meet-up
+
+    /// The birdhouse's meet-up (tap for who's coming), or a way to set one.
+    private var meetupStrip: some View {
+        Button {
+            router.overlay = .meetup
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "flag.fill")
+                    .foregroundStyle(Theme.purple)
+                    .accessibilityHidden(true)
+                if let spot = mesh.meetup {
+                    TimelineView(.periodic(from: .now, by: 30)) { t in
+                        Text("Meet-up: \(spot.place) · \(MeetupTime.relative(spot.at, now: t.date))")
+                            .lineLimit(1)
+                    }
+                } else {
+                    Text("Set a meet-up")
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.inkSecondary)
+                    .accessibilityHidden(true)
+            }
+            .font(.nunito(15, .heavy, relativeTo: .subheadline))
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 20)
+            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card)
+            .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("chat.meetup")
     }
 
     private var emptyState: some View {

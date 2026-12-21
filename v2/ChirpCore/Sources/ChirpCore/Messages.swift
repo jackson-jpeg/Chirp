@@ -108,7 +108,7 @@ public enum Meetup: Equatable, Sendable {
     /// A place (free text, and a position only if the sender chose to add one),
     /// a time, and the organiser counted as coming.
     case spot(id: UUID, place: String, latitude: Double?, longitude: Double?, at: Date)
-    case reply(id: UUID, coming: Bool)
+    case reply(id: UUID, answer: MeetupAnswer)
 
     public static let maxPlaceBytes = 120
 
@@ -123,8 +123,8 @@ public enum Meetup: Equatable, Sendable {
                 d.append(0)
             }
             return d
-        case .reply(let id, let coming):
-            var d = Data([2]); d.append(uuidBytes(id)); d.append(coming ? 1 : 0); return d
+        case .reply(let id, let answer):
+            var d = Data([2]); d.append(uuidBytes(id)); d.append(answer.rawValue); return d
         }
     }
 
@@ -145,29 +145,22 @@ public enum Meetup: Equatable, Sendable {
             guard r.isAtEnd else { return nil }
             return .spot(id: id, place: place, latitude: lat, longitude: lon, at: date(ms))
         case 2:
-            guard let c = r.u8(), c <= 1, r.isAtEnd else { return nil }
-            return .reply(id: id, coming: c == 1)
+            guard let c = r.u8(), let answer = MeetupAnswer(rawValue: c), r.isAtEnd else { return nil }
+            return .reply(id: id, answer: answer)
         default:
             return nil
         }
     }
 }
 
-/// Who is coming to one meet-up. The latest reply from each person counts.
-public struct MeetupRSVP: Equatable, Sendable {
-    public let id: UUID
-    public private(set) var coming: Set<PeerID>
-    public private(set) var notComing: Set<PeerID> = []
+/// An answer to a meet-up. On the wire 0 and 1 are 2.0.0's no and yes;
+/// 2 (running late) is new, and a 2.0.0 phone drops a reply it cannot read.
+public enum MeetupAnswer: UInt8, CaseIterable, Sendable {
+    case cantMakeIt = 0
+    case onMyWay = 1
+    case runningLate = 2
 
-    public init(id: UUID, organiser: PeerID) {
-        self.id = id
-        self.coming = [organiser]
-    }
-
-    public mutating func record(_ reply: Meetup, from: PeerID) {
-        guard case .reply(let id, let yes) = reply, id == self.id else { return }
-        if yes { coming.insert(from); notComing.remove(from) } else { notComing.insert(from); coming.remove(from) }
-    }
+    public var coming: Bool { self != .cantMakeIt }
 }
 
 // MARK: - Battery

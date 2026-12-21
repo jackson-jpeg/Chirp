@@ -132,7 +132,7 @@ private final class Alerts {
         let a = Alerts()
         let spot = Meetup.spot(id: UUID(), place: "Blue gondola", latitude: nil, longitude: nil, at: t0)
         #expect(a.alert(for: .meetup(spot, from: maya, channel: .nearby), now: t0, name: name)?.body.hasPrefix("Blue gondola") == true)
-        #expect(a.alert(for: .meetup(.reply(id: UUID(), coming: true), from: maya, channel: .nearby), now: t0, name: name) == nil)
+        #expect(a.alert(for: .meetup(.reply(id: UUID(), answer: .onMyWay), from: maya, channel: .nearby), now: t0, name: name) == nil)
     }
 
     @Test func isTalkingAtMostOnceAMinutePerPerson() {

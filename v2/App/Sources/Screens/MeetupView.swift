@@ -1,21 +1,87 @@
+import ChirpCore
 import SwiftUI
 
-/// Your answer to a meet-up.
-enum MeetupRSVP: String, CaseIterable, Identifiable {
-    case onMyWay = "On my way"
-    case runningLate = "Running late"
-    case cantMakeIt = "Can't make it"
-    var id: String { rawValue }
+extension MeetupAnswer: @retroactive Identifiable {
+    public var id: UInt8 { rawValue }
+    /// The order the answer buttons show in.
+    static let shown: [MeetupAnswer] = [.onMyWay, .runningLate, .cantMakeIt]
+    var label: String {
+        switch self {
+        case .onMyWay: "On my way"
+        case .runningLate: "Running late"
+        case .cantMakeIt: "Can't make it"
+        }
+    }
 }
 
-/// Meet-up spot: where, when, how far, and who's coming. Built to
+/// Meet-up spot: where, when, and who's coming. Built to
 /// `v2/design/Meetup.dc.html`.
+///
+/// Live (real use and Demo Mode): the birdhouse's meet-up from `Mesh.meetups`.
+/// Whoever set it can change it (Edit); everyone else answers. The design's
+/// distance row and Guide me show only in screenshot runs: guiding needs the
+/// setter's position, which a meet-up does not carry yet.
 struct MeetupView: View {
     @Environment(Router.self) private var router
     @Environment(Birdhouse.self) private var birdhouse
-    @State private var rsvp: MeetupRSVP = .onMyWay
+    @Environment(Mesh.self) private var mesh
+    /// Screenshot runs only: the design's answer, kept on this screen.
+    @State private var rsvp: MeetupAnswer = .onMyWay
+    @State private var editing = false
+
+    private var live: Bool { !router.screenshotRun || mesh.inDemo }
+    private var me: PeerID { mesh.dispatch.me }
+    private var spot: MeetupBoard.Spot? { mesh.meetup }
+    private var mine: Bool { spot?.setBy == me }
 
     var body: some View {
+        if live, spot == nil {
+            noMeetup
+        } else {
+            meetupScreen
+        }
+    }
+
+    private var noMeetup: some View {
+        VStack(spacing: 0) {
+            HStack {
+                CoverBackButton(title: "Chat") { router.overlay = nil; router.tab = .chat }
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 9)
+            Spacer()
+            VStack(spacing: 12) {
+                Text("No meet-up right now")
+                    .font(.nunito(22, .black, relativeTo: .title2))
+                    .accessibilityAddTraits(.isHeader)
+                Text("Set a spot and a time, and everyone in \(birdhouse.displayName) can say if they're coming.")
+                    .font(.nunito(16, .bold, relativeTo: .body))
+                    .foregroundStyle(Theme.inkSecondary)
+                    .multilineTextAlignment(.center)
+                if mesh.rollCallChannel != nil {
+                    Button { editing = true } label: {
+                        Text("Set a meet-up")
+                            .font(.nunito(16, .black, relativeTo: .body))
+                            .foregroundStyle(Theme.onSolid)
+                            .padding(.horizontal, 22)
+                            .frame(minHeight: 48)
+                            .background(Theme.solid, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("meetup.set")
+                    .padding(.top, 6)
+                }
+            }
+            .padding(.horizontal, 32)
+            Spacer()
+        }
+        .foregroundStyle(Theme.ink)
+        .screenBackground()
+        .sheet(isPresented: $editing) { MeetupComposer(spot: nil) }
+    }
+
+    private var meetupScreen: some View {
         ScrollView {
             VStack(spacing: 0) {
                 header
@@ -36,7 +102,51 @@ struct MeetupView: View {
         .scrollBounceBehavior(.basedOnSize)
         .foregroundStyle(Theme.ink)
         .screenBackground()
+        .sheet(isPresented: $editing) { MeetupComposer(spot: spot) }
     }
+
+    // MARK: Live words
+
+    private func name(of peer: PeerID) -> String? {
+        birdhouse.others.first { $0.peer == peer }?.name ?? mesh.dispatch.roster.person(peer)?.name
+    }
+
+    private var setByLine: String {
+        guard live, let spot else { return "Meet-up · set by \(MeetupDemo.setBy.name)" }
+        return "Meet-up · set by " + (spot.setBy == me ? "you" : (name(of: spot.setBy) ?? "a friend"))
+    }
+
+    private var placeLine: String { live ? (spot?.place ?? "") : MeetupDemo.place }
+
+    private func whenLine(now: Date) -> String {
+        guard live, let spot else { return MeetupDemo.when }
+        return "\(spot.at.formatted(date: .omitted, time: .shortened)) · \(MeetupTime.relative(spot.at, now: now))"
+    }
+
+    private var rows: [MeetupDemo.Row] {
+        guard live, let spot else { return MeetupDemo.rows(you: birdhouse.you, yourAnswer: rsvp) }
+        let board = mesh.meetups
+        func status(_ a: MeetupAnswer?) -> MeetupDemo.Status {
+            switch a {
+            case .onMyWay: .onMyWay
+            case .runningLate: .late
+            case .cantMakeIt: .notComing
+            case nil: .noAnswer
+            }
+        }
+        let friends = mesh.dispatch.friends
+        var out: [MeetupDemo.Row] = birdhouse.others.compactMap { p in
+            guard let peer = p.peer, friends.contains(peer) || board.answers[peer] != nil || spot.setBy == peer
+            else { return nil }
+            return MeetupDemo.Row(id: p.id, name: p.name, palette: p.palette,
+                                  status: spot.setBy == peer ? .setIt : status(board.answer(of: peer)))
+        }
+        out.append(MeetupDemo.Row(id: birdhouse.you.id, name: "You", palette: birdhouse.you.palette,
+                                  status: mine ? .setIt : status(board.answer(of: me))))
+        return out
+    }
+
+    private var yourAnswer: MeetupAnswer? { live ? mesh.meetups.answer(of: me) : rsvp }
 
     // MARK: Header
 
@@ -47,18 +157,20 @@ struct MeetupView: View {
                 router.tab = .chat
             }
             Spacer()
-            Button {
-                // TODO: edit the meet-up (place and time); only its setter or
-                // anyone? Decide with the Chat meet-up composer.
-            } label: {
-                Text("Edit")
-                    .font(.nunito(16, .heavy, relativeTo: .body))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.horizontal, 4)
-                    .frame(minHeight: 44)
+            if !live || mine {
+                Button {
+                    if live { editing = true }
+                } label: {
+                    Text("Edit")
+                        .font(.nunito(16, .heavy, relativeTo: .body))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 4)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Edit meet-up")
+                .accessibilityIdentifier("meetup.edit")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Edit meet-up")
         }
     }
 
@@ -69,19 +181,23 @@ struct MeetupView: View {
             MeetupHillScene()
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Meet-up · set by \(MeetupDemo.setBy.name)".uppercased())
+                Text(setByLine.uppercased())
                     .font(.nunito(13, .black, relativeTo: .caption))
                     .tracking(1.04)
                     .foregroundStyle(Theme.purple)
-                Text(MeetupDemo.place)
+                Text(placeLine)
                     .font(.nunito(26, .black, relativeTo: .title))
                     .lineHeight(.multiple(factor: 1.15))   // the design's line-height
                     .accessibilityAddTraits(.isHeader)
-                Text(MeetupDemo.when)
-                    .font(.nunito(16, .heavy, relativeTo: .body))
-                    .foregroundStyle(Theme.inkBody)
-                directions
-                    .padding(.top, 10)
+                TimelineView(.periodic(from: .now, by: 30)) { t in
+                    Text(whenLine(now: t.date))
+                        .font(.nunito(16, .heavy, relativeTo: .body))
+                        .foregroundStyle(Theme.inkBody)
+                }
+                if !live {
+                    directions
+                        .padding(.top, 10)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 16)
@@ -114,11 +230,8 @@ struct MeetupView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
 
-            Button {
-                // TODO: guide to the spot. NearbyInteraction cannot point to a
-                // place, so this needs a compass bearing from the setter's shared
-                // location (LocationConsent) once location sharing is wired in.
-            } label: {
+            // Screenshot runs only (see the type's note): no action to take yet.
+            Button {} label: {
                 Text("Guide me")
                     .font(.nunito(15, .black, relativeTo: .subheadline))
                     .foregroundStyle(Theme.onSolid)
@@ -142,7 +255,7 @@ struct MeetupView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 4)
                 .accessibilityAddTraits(.isHeader)
-            let rows = MeetupDemo.rows(you: birdhouse.you, yourAnswer: rsvp)
+            let rows = self.rows
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 comingRow(row)
                     .overlay(alignment: .bottom) {
@@ -167,6 +280,14 @@ struct MeetupView: View {
             switch row.status {
             case .there:
                 CoverChip(text: "There", fill: Theme.signalSoft, foreground: Theme.okText)
+            case .setIt:
+                CoverChip(text: "Set it", fill: Theme.signalSoft, foreground: Theme.okText)
+            case .onMyWay:
+                CoverChip(text: "On my way", fill: Theme.signalSoft, foreground: Theme.okText)
+            case .noAnswer:
+                Text("No answer yet")
+                    .font(.nunito(14, .heavy, relativeTo: .subheadline))
+                    .foregroundStyle(Theme.inkSecondary)
             case .late:
                 CoverChip(text: "Running late", fill: Theme.dangerSoft, foreground: Theme.lateText)
             case .notComing:
@@ -183,21 +304,23 @@ struct MeetupView: View {
 
     // MARK: Your answer
 
+    @ViewBuilder
     private var rsvpRow: some View {
-        MeetupFlexRow(spacing: 8) {
-            ForEach(MeetupRSVP.allCases) { choice in
-                rsvpButton(choice)
+        if !(live && mine) {
+            MeetupFlexRow(spacing: 8) {
+                ForEach(MeetupAnswer.shown) { choice in
+                    rsvpButton(choice)
+                }
             }
         }
     }
 
-    private func rsvpButton(_ choice: MeetupRSVP) -> some View {
-        let selected = rsvp == choice
+    private func rsvpButton(_ choice: MeetupAnswer) -> some View {
+        let selected = yourAnswer == choice
         return Button {
-            rsvp = choice
-            // TODO: send the RSVP to the birdhouse through ChirpCore.
+            if live { mesh.answerMeetup(choice) } else { rsvp = choice }
         } label: {
-            Text(choice.rawValue)
+            Text(choice.label)
                 .font(.nunito(14, .black, relativeTo: .subheadline))
                 .foregroundStyle(selected ? BirdRenderer.ink : Theme.ink)
                 .multilineTextAlignment(.center)
@@ -219,6 +342,7 @@ struct MeetupView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("meetup.answer.\(choice.rawValue)")
     }
 }
 
@@ -328,7 +452,7 @@ struct MeetupHillScene: View {
 
 /// Meetup's demo content, as `Meetup.dc.html` shows it.
 enum MeetupDemo {
-    enum Status: Equatable { case there, away(minutes: Int), late, notComing }
+    enum Status: Equatable { case there, away(minutes: Int), late, notComing, setIt, onMyWay, noAnswer }
 
     struct Row: Identifiable {
         var id: String
@@ -343,7 +467,7 @@ enum MeetupDemo {
     static let distance = "420 m, downhill"
     static let travel = "About 6 min on skis"
 
-    static func rows(you: Person, yourAnswer: MeetupRSVP) -> [Row] {
+    static func rows(you: Person, yourAnswer: MeetupAnswer) -> [Row] {
         let yourStatus: Status
         switch yourAnswer {
         case .onMyWay: yourStatus = .away(minutes: 6)
@@ -356,5 +480,60 @@ enum MeetupDemo {
             Row(id: you.id, name: "You", palette: you.palette, status: yourStatus),
             Row(id: Birdhouse.priya.id, name: Birdhouse.priya.name, palette: Birdhouse.priya.palette, status: .late),
         ]
+    }
+}
+
+/// Set a meet-up, or change yours: a place and a time. Sent to the birdhouse.
+struct MeetupComposer: View {
+    let spot: MeetupBoard.Spot?
+    @Environment(Mesh.self) private var mesh
+    @Environment(\.dismiss) private var dismiss
+    @State private var place = ""
+    @State private var time = MeetupTime.suggestion(now: .now)
+    @FocusState private var placeFocused: Bool
+
+    private var ready: Bool { !MeetupBoard.clean(place).isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Bottom of the blue gondola", text: $place)
+                        .focused($placeFocused)
+                        .submitLabel(.done)
+                        .accessibilityIdentifier("meetup.place")
+                } header: {
+                    Text("Where")
+                } footer: {
+                    Text("A place everyone will know. Your location is not shared.")
+                }
+                Section("When") {
+                    DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
+                        .accessibilityIdentifier("meetup.time")
+                }
+            }
+            .navigationTitle(spot == nil ? "Set a meet-up" : "Change meet-up")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(spot == nil ? "Set" : "Save") { save() }
+                        .disabled(!ready)
+                        .accessibilityIdentifier("meetup.save")
+                }
+            }
+        }
+        .onAppear {
+            if let spot { place = spot.place; time = spot.at }
+            placeFocused = spot == nil
+        }
+    }
+
+    private func save() {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: time)
+        let at = MeetupTime.next(hour: c.hour ?? 0, minute: c.minute ?? 0, now: .now)
+        if mesh.setMeetup(place: place, at: at) { dismiss() }
     }
 }

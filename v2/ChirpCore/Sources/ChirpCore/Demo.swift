@@ -120,8 +120,13 @@ public struct DemoBirdhouse: Sendable {
         case .text(let words):
             out.append(try? d.text(words, on: ch, now: now))
         case .meetup(let place, let minutes):
-            let spot = Meetup.spot(id: UUID(), place: place, latitude: nil, longitude: nil, at: now.addingTimeInterval(minutes * 60))
+            let id = UUID()
+            let spot = Meetup.spot(id: id, place: place, latitude: nil, longitude: nil, at: now.addingTimeInterval(minutes * 60))
             out.append(try? d.make(.meetup, on: ch, body: spot.encode(), now: now))
+            // Maya says she is on her way; Priya is out of range, as with roll call.
+            if line.who != 0 {
+                out.append(try? people[0].make(.meetup, on: ch, body: Meetup.reply(id: id, answer: .onMyWay).encode(), now: now))
+            }
         case .rollCall:
             let id = UUID()
             out.append(try? d.make(.rollCall, on: ch, body: RollCall.ask(id: id, at: now).encode(), now: now))

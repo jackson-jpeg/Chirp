@@ -79,14 +79,13 @@ import Testing
         let pinned = Meetup.spot(id: id, place: "Lodge", latitude: 39.6, longitude: -106.35, at: at)
         #expect(Meetup.decode(plain.encode()) == plain)
         #expect(Meetup.decode(pinned.encode()) == pinned)
-        #expect(Meetup.decode(Meetup.reply(id: id, coming: true).encode()) == .reply(id: id, coming: true))
+        for a in MeetupAnswer.allCases {
+            #expect(Meetup.decode(Meetup.reply(id: id, answer: a).encode()) == .reply(id: id, answer: a))
+        }
+        var unknown = Meetup.reply(id: id, answer: .onMyWay).encode(); unknown[unknown.count - 1] = 3
+        #expect(Meetup.decode(unknown) == nil)
         var bad = pinned.encode(); bad.replaceSubrange(bad.count - 16..<bad.count - 8, with: withUnsafeBytes(of: (200.0).bitPattern.bigEndian) { Data($0) })
         #expect(Meetup.decode(bad) == nil)
-        var rsvp = MeetupRSVP(id: id, organiser: peer(1))
-        rsvp.record(.reply(id: id, coming: true), from: peer(2))
-        rsvp.record(.reply(id: id, coming: false), from: peer(3))
-        rsvp.record(.reply(id: id, coming: false), from: peer(2))   // changed their mind
-        #expect(rsvp.coming == [peer(1)] && rsvp.notComing == [peer(2), peer(3)])
     }
 
     @Test func batteryIsCoarse() {

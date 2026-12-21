@@ -48,6 +48,8 @@ final class Mesh {
 
     /// The birdhouse's roll call and anyone asking for help. Memory only.
     private(set) var rollCalls = RollCallBoard()
+    /// The birdhouse's meet-up spot and everyone's answer. Memory only.
+    private(set) var meetups = MeetupBoard()
     /// The last ping from a friend, for Talk's "Maya pinged you" line.
     private(set) var lastPing: (from: PeerID, at: Date)?
 
@@ -167,6 +169,8 @@ final class Mesh {
                 rollCalls.apply(r, from: from, channel: channel, now: .now)
             } else if case .help(let h, let from, _) = e {
                 rollCalls.apply(h, from: from)
+            } else if case .meetup(let m, let from, let channel) = e {
+                meetups.apply(m, from: from, channel: channel, now: .now)
             } else if case .ping(let from) = e {
                 lastPing = (from, .now)
                 if !inBackground { ChirpPlayer.ping(dispatch.roster.person(from).map { Int($0.bird.chirp) } ?? 0) }
@@ -235,6 +239,7 @@ final class Mesh {
         if wanted != dispatch.blocked { dispatch.setBlocked(wanted) }
         for p in wanted where checkIns.entries[p] != nil { checkIns.forget(p) }
         for p in wanted where rollCalls.heardFrom.contains(p) || rollCalls.ask?.from == p { rollCalls.forget(p) }
+        for p in wanted where meetups.spot?.setBy == p || meetups.answers[p] != nil { meetups.forget(p) }
     }
 
     // MARK: Check-in
@@ -298,6 +303,31 @@ final class Mesh {
         } else {
             answerRollCall(ok: true)
         }
+    }
+
+    // MARK: Meet-up
+
+    /// The meet-up on screen: your birdhouse's (or the demo's), never Nearby's.
+    var meetup: MeetupBoard.Spot? {
+        guard let spot = meetups.current(now: .now), spot.channel == rollCallChannel else { return nil }
+        return spot
+    }
+
+    /// Sets a meet-up on the birdhouse, or changes yours. False when there is
+    /// no birdhouse or no place.
+    @discardableResult
+    func setMeetup(place: String, at: Date) -> Bool {
+        guard let ch = rollCallChannel,
+              let m = meetups.set(me: dispatch.me, place: place, at: at, on: ch, now: .now) else { return false }
+        send { try $0.make(.meetup, on: ch, body: m.encode(), now: .now) }
+        return true
+    }
+
+    /// Your answer to the meet-up on screen.
+    func answerMeetup(_ answer: MeetupAnswer) {
+        guard let m = meetups.answer(me: dispatch.me, answer, now: .now),
+              let ch = meetups.spot?.channel else { return }
+        send { try $0.make(.meetup, on: ch, body: m.encode(), now: .now) }
     }
 
     @discardableResult
