@@ -59,7 +59,7 @@ done
 # Every page with the shared footer names the company that owns the site (Unpossible
 # Studio LLC, live since 2026-11-18; Jackson, Inbox 2026-11-19).
 for page in $(grep -rl '<footer class="foot">' --include=*.html "$site"); do
-    grep -q '<small>&copy; 2026 Unpossible Studio LLC' "$page" ||
+    grep -q '<small>&copy; 2026 <a href="https://unpossible.studio/">Unpossible Studio LLC</a>' "$page" ||
         { echo "REFUSED: $page footer lacks '(c) 2026 Unpossible Studio LLC'" >&2; exit 1; }
 done
 # Links go straight to the page folder (no 301 per click), and every sitemap page names
