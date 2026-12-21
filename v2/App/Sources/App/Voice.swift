@@ -76,6 +76,9 @@ final class Voice {
 
     // MARK: You
 
+    /// Holding Talk found no usable microphone; Talk shows why, once.
+    var microphoneUnavailable = false
+
     /// The hold began. Refused (with a short buzz of state) if someone has the line.
     func press() {
         if floor == .idle { turnChannel = channel }
@@ -146,7 +149,12 @@ final class Voice {
         switch effect {
         case .openMicrophone:
             mine.set(captions.begin(me, format: OpusCodec.pcmFormat))
-            engine.startCapture()
+            if !engine.startCapture() {
+                // No usable microphone: the turn ends (nothing went out) and
+                // Talk says so, instead of the app aborting.
+                microphoneUnavailable = true
+                release()
+            }
         case .closeMicrophone:
             engine.stopCapture()
             mine.set(nil)

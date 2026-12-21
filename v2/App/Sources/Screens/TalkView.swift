@@ -50,6 +50,16 @@ struct TalkView: View {
     }
 
     var body: some View {
+        @Bindable var voice = voice
+        content
+            .alert("The microphone isn't working", isPresented: $voice.microphoneUnavailable) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Nothing was sent. You can still hear everyone. Try holding Talk again in a moment.")
+            }
+    }
+
+    private var content: some View {
         GeometryReader { geo in
             ScrollView {
                 VStack(spacing: 0) {

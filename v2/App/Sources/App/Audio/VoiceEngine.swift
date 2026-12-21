@@ -65,6 +65,10 @@ final class VoiceEngine: @unchecked Sendable {
     private var converter: AVAudioConverter?
     private var accumulator: [Int16] = []
     #if DEBUG
+    /// `-ChirpNoMic YES` (debug builds, UI tests): the microphone reads as
+    /// unusable, as on a Mac with no input (the mini) or a phone whose input
+    /// reports no channels.
+    private static let forceNoMicrophone = UserDefaults.standard.bool(forKey: "ChirpNoMic")
     private static let sineMic = UserDefaults.standard.bool(forKey: "ChirpSineMic")
     private var sinePosition: Int64 = 0
     #endif
@@ -119,15 +123,30 @@ final class VoiceEngine: @unchecked Sendable {
 
     // MARK: Capture
 
+    /// Opens the microphone tap. False when the microphone can't be used: the
+    /// input reports no sample rate or no channels, and installing a tap on
+    /// it raises an Objective-C exception Swift cannot catch (the app aborts;
+    /// HoldToTalkTests on the mini, 2026-12-21). Nothing is captured then.
     @MainActor
-    func startCapture() {
-        guard let engine, engine.isRunning, hasInput, !capturing else { return }
+    @discardableResult
+    func startCapture() -> Bool {
+        guard let engine, engine.isRunning, hasInput, !capturing else { return true }
+        guard Self.microphoneUsable(engine.inputNode.inputFormat(forBus: 0)) else { return false }
         capturing = true
         // The converter is rebuilt from whatever format the new tap delivers
         // (`format: nil`: the input node's reported format can be wrong, and a
         // mismatched tap crashes).
         captureQueue.async { self.converter = nil; self.accumulator.removeAll() }
         engine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: nil, block: Self.captureTap(for: self))
+        return true
+    }
+
+    /// A format a tap can take: some sample rate, at least one channel.
+    nonisolated static func microphoneUsable(_ format: AVAudioFormat) -> Bool {
+        #if DEBUG
+        if forceNoMicrophone { return false }
+        #endif
+        return format.sampleRate > 0 && format.channelCount > 0
     }
 
     /// The microphone tap. AVAudio calls it on its own realtime messenger
