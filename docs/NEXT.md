@@ -141,8 +141,17 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
   DONE 2026-12-04 (not deployed: without the flag the staged site is byte-identical to live, `deploy.sh --dry` shows no file changed). Pages mark `<!-- store:soon -->` blocks (home and 4 use-case forms and closing buttons, join's No app yet card, support's subtitle) with `<!-- store:live -->` siblings; `site-deploy/release.py` (soon/released, `--lint`, `--self-test`, run by every deploy) does the swap, the Smart App Banner on every page, `offers` in the home JSON-LD and "On the App Store." in the meta descriptions, and requires all of it. `deploy.sh --released` refuses until apps.apple.com/app/id6761436901 answers 200 (404 today); `--released --dry` rehearses it with nothing deployed. privacy/ keeps its Release list section (the list exists until Jackson's release email and delete)
 - [x] DONE 2026-11-26 (Jackson approved, Inbox 93bb1c80; dated November 26). chirpchirps.com privacy page: drop the whisper wording (Duet fix 5, privacy half) once Jackson okays the wording (unpossible-studio's Inbox item on the Duet legal texts). Fixes 1 to 4, 6, 7 and 9 to 11 are live (2026-11-26)
 
+## Ready for Jackson's tap
+
+Finished go-live work, held for ONE ChirpChirps Approve item at 13:00 UTC 2026-12-21 (the lead's
+Inbox rule, 01:58 UTC: no new Approve items before then). Nothing here has shipped.
+
+- [ ] 2.0.1 build to TestFlight (no App Review): Report writes the email in Mail inside the app, or offers Copy report, Copy address and Open email app when Mail isn't set up (2.0.0 lands on Mail's setup and the report never leaves). `release-2.0.1` d2374ea + a99611f; mini: build 0 errors 0 warnings, ChirpAppTests 4/4, ChirpCore 235/235, ReportFallbackTests pass. What's New OK'd by the lead on the branch (01:14 UTC). His tap: build on the mini, upload to TestFlight, make the 2.0.1 version record and upload What's New; the review recording and a second Approve come before any submission
+- [ ] On 2.0.0's approval: chirpchirps.com 2.0 page (`site-2.0-launch` 886a0e9, `deploy.sh --released`) and the launch email (`launch-email` f6d35d2, docs/launch/release-email.md; sender still to set up). Runbook docs/launch/2.0-approval-day.md
+
 ## Needs Jackson
 
+- [ ] Meet-up (built on `feature/meetup` 96c9272, all tests pass on the mini): set a spot from Chat, answers On my way / Running late / Can't make it, Edit for whoever set it. Kept out of 2.0 by decision; his call whether it goes in 2.1 (the lead, 01:52 UTC: off 2.0.x and out of store copy until he decides)
 - [ ] 2.0.0 is WAITING_FOR_REVIEW (submission cbf39fc5, build 202612171549 plus Big Birdhouse, sent 2026-12-18 23:28 UTC on Jackson's 879358a5). On approval: docs/launch/2.0-approval-day.md (site `deploy.sh --released` and the launch email only with Jackson's OK). On rejection: read the message, fix on fix-2.0.0-review, nothing to Apple without his OK
 - [ ] Approval day kit (held on branches, nothing shipped): 2.0.1 on `release-2.0.1` (Report mail fallback, What's New; builds and passes the app tests on the mini since 2026-12-18); site on `site-2.0-launch`
 - [ ] Universal links for Release: branch `feature/universal-links` (tests + docs/universal-links.md). Debug already has them; Release needs Jackson to enable Associated Domains on the App ID, then match profiles, then applinks in Chirp-Release.entitlements
