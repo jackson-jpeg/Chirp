@@ -124,7 +124,7 @@ FOOT = """<footer class="foot">
             <a href="/terms/">Terms</a>
             <a href="/credits/">Credits</a>
         </div>
-        <small>&copy; 2026 Unpossible Studio LLC</small>
+        <small>&copy; 2026 <a href="https://unpossible.studio/">Unpossible Studio LLC</a></small>
     </div>
 </footer>"""
 
@@ -186,7 +186,7 @@ def page(p: dict) -> str:
     <meta property="og:url" content="{url}">
     <meta property="og:title" content="{escape(p['title'])}">
     <meta property="og:description" content="{escape(p['desc'])}">
-    <meta property="og:image" content="https://chirpchirps.com/img/og.png">
+    <meta property="og:image" content="https://chirpchirps.com/img/og-2.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#EAF6FC" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0D182B" media="(prefers-color-scheme: dark)">

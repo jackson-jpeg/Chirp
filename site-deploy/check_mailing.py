@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as t:
     if len(feet) != 11:
         problems.append(f"on: {len(feet)} pages have the footer, expected 11")
     for n in feet:
-        if f"Unpossible Studio LLC<br>{LINE}</small>" not in pages[n]:
+        if f"Unpossible Studio LLC</a><br>{LINE}</small>" not in pages[n]:
             problems.append(f"on: {n} footer lacks the address")
     for n in ("privacy/index.html", "terms/index.html", "support/index.html"):
         if f"By mail: {LINE}</p>" not in pages[n]:
