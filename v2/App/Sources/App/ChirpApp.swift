@@ -348,6 +348,7 @@ struct RootView: View {
                 MainTabs()
             }
         }
+        .background { if SmallWindow.asked { SmallWindowSetter().frame(width: 0, height: 0) } }
         .fullScreenCover(item: $router.overlay) { screen in
             switch screen {
             case .find: FindView()
@@ -419,6 +420,10 @@ struct TabBar: View {
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .padding(.bottom, 4)
+        // As Apple's tab bars: the labels stop growing past xLarge (at the
+        // largest sizes they took a quarter of an SE's screen and "Nearby"
+        // broke in two), and a long press shows the Large Content Viewer.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .background(Theme.card.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
     }
@@ -433,11 +438,15 @@ struct TabBar: View {
                     .padding(.horizontal, 18).padding(.vertical, 4)
                     .background(selected ? Theme.sunSoft : .clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 Text(title).font(.tab.weight(selected ? .black : .heavy))
+                    .lineLimit(1)
             }
             .foregroundStyle(selected ? Theme.ink : Theme.inkSecondary)
             .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.plain)
+        .accessibilityShowsLargeContentViewer {
+            Label(title, systemImage: symbol)
+        }
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

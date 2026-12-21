@@ -38,23 +38,42 @@ struct FindView: View {
         return asking ? "\(person.name) is looking for you" : "Works best when \(person.name) opens Find too"
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        VStack(spacing: 0) {
-            header
-                .padding(.horizontal, 20)
-                .padding(.top, 9)
-
-            GeometryReader { geo in
+        Group {
+            if typeSize.isAccessibilitySize {
+                // The accessibility sizes: the header and buttons alone can be
+                // taller than an SE's screen, so all of Find scrolls as one.
                 ScrollView {
-                    center
-                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                    VStack(spacing: 16) {
+                        header
+                        center
+                        buttons
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 9)
+                    .padding(.bottom, 10)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-            }
+            } else {
+                VStack(spacing: 0) {
+                    header
+                        .padding(.horizontal, 20)
+                        .padding(.top, 9)
 
-            buttons
-                .padding(.horizontal, 20)
-                .padding(.bottom, 10)
+                    GeometryReader { geo in
+                        ScrollView {
+                            center
+                                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                    }
+
+                    buttons
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 10)
+                }
+            }
         }
         .foregroundStyle(Theme.findInk)
         .background(Theme.findBackground.ignoresSafeArea())
@@ -88,11 +107,15 @@ struct FindView: View {
             CoverBirdDisc(palette: target.palette, diameter: 44,
                           center: CGPoint(x: 19, y: 27), scale: 0.13, well: Theme.card)
             VStack(alignment: .leading, spacing: 0) {
+                // Full height whatever the text size: the arrow's scroll view
+                // gives way, not these (AX5 on an SE cut them to "Findin...").
                 Text("Finding \(target.name)")
                     .font(.nunito(20, .black, relativeTo: .title3))
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(status)
                     .font(.nunito(14, .heavy, relativeTo: .subheadline))
                     .foregroundStyle(Theme.findSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
@@ -218,14 +241,17 @@ struct FindView: View {
                     Image(systemName: pinging ? "bell.and.waves.left.and.right" : "bell")
                         .font(.system(size: 18, weight: .bold))
                     Text(pinging ? "Chirping \(target.pronoun) phone" : "Make \(target.pronoun) phone chirp")
-                        .lineLimit(2)
                         .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.nunito(17, .black, relativeTo: .headline))
                 .foregroundStyle(Theme.findOnButton)
                 .padding(.horizontal, 16)
+                .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(Theme.findButton, in: Capsule())
+                // The capsule at 56 pt; taller (large text) it keeps its words
+                // clear of the rounded ends.
+                .background(Theme.findButton, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
             }
             .buttonStyle(.plain)
             .disabled(!canPing || pinging)

@@ -287,40 +287,68 @@ struct NearbyActionCard: View {
     var filled: Bool
     var action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 12) {
-            icon
-                .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2.2 * 28 / 24, lineCap: .round, lineJoin: .round))
-                .frame(width: 28, height: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(.nunito(16, .black, relativeTo: .headline))
-                    .foregroundStyle(Theme.ink)
-                Text(subtitle)
-                    .font(.nunito(14, .bold, relativeTo: .subheadline))
-                    .foregroundStyle(Theme.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            Button(action: action) {
-                Text(button)
-                    .font(.nunito(15, .black, relativeTo: .subheadline))
-                    .foregroundStyle(filled ? Theme.onSolid : Theme.ink)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .background(filled ? Theme.solid : Theme.card, in: Capsule())
-                    .overlay {
-                        if !filled { Capsule().strokeBorder(Theme.solid, lineWidth: 2) }
+        Group {
+            // At the accessibility sizes the button goes under the words, so
+            // they get the card's width (beside it they ran one word a line).
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
+                        glyph
+                        words
                     }
+                    actionButton
+                }
+            } else {
+                HStack(spacing: 12) {
+                    glyph
+                    words
+                    actionButton
+                }
             }
-            .buttonStyle(.plain)
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var glyph: some View {
+        icon
+            .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2.2 * 28 / 24, lineCap: .round, lineJoin: .round))
+            .frame(width: 28, height: 28)
+            .accessibilityHidden(true)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(.nunito(16, .black, relativeTo: .headline))
+                .foregroundStyle(Theme.ink)
+            Text(subtitle)
+                .font(.nunito(14, .bold, relativeTo: .subheadline))
+                .foregroundStyle(Theme.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var actionButton: some View {
+        Button(action: action) {
+            Text(button)
+                .font(.nunito(15, .black, relativeTo: .subheadline))
+                .foregroundStyle(filled ? Theme.onSolid : Theme.ink)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(filled ? Theme.solid : Theme.card, in: Capsule())
+                .overlay {
+                    if !filled { Capsule().strokeBorder(Theme.solid, lineWidth: 2) }
+                }
+        }
+        .buttonStyle(.plain)
     }
 }
 

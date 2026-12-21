@@ -74,6 +74,7 @@ struct ChatView: View {
             Text("\(birdhouse.displayName) · works with no signal")
                 .font(.meta)
                 .foregroundStyle(Theme.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
