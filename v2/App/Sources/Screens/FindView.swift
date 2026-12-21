@@ -35,7 +35,9 @@ struct FindView: View {
     private var status: String {
         guard let person else { return FindDemo.status }
         let asking = ranging.requested || person.peer.map { mesh.lookingForYou.contains($0) } == true
-        return asking ? "\(person.name) is looking for you" : "Works best when \(person.name) opens Find too"
+        let line = asking ? "\(person.name) is looking for you" : "Works best when \(person.name) opens Find too"
+        guard let b = mesh.battery(of: person) else { return line }
+        return "\(line) · Battery \(b.level.percent)%" + (b.level.charging ? ", charging" : "")
     }
 
     var body: some View {

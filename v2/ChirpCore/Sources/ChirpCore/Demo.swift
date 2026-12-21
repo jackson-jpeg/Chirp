@@ -83,6 +83,15 @@ public struct DemoBirdhouse: Sendable {
             out += perform(line, now: now)
         }
         played = max(played, elapsed)
+        if !batterySent, elapsed >= Self.batteryAt, let phone {
+            batterySent = true
+            for i in people.indices {
+                let ch = people[i].whisperChannel(to: phone)
+                if let b = try? people[i].make(.battery, on: ch, body: Self.batteries[i].encode(), now: now) {
+                    out.append(b)
+                }
+            }
+        }
         return out
     }
 
@@ -133,6 +142,18 @@ public struct DemoBirdhouse: Sendable {
         return out.compactMap { $0 }
     }
 
+    /// Maya, Jon (charging) and Priya (low), as each sends it to the phone.
+    static let batteries = [BatteryLevel(fraction: 0.8, charging: false),
+                            BatteryLevel(fraction: 0.6, charging: true),
+                            BatteryLevel(fraction: 0.15, charging: false)]
+    /// When the pretend friends send their battery (after their first membership).
+    static let batteryAt: TimeInterval = 5
+    private var batterySent = false
+
+    /// The phone, once its presence has come in (`receive`): battery goes to it
+    /// on the whisper channel, which needs its keys.
+    private var phone: PeerID?
+
     /// Who answers a roll call the real phone starts: everyone but Priya.
     static let answersRollCall = [0, 1]
 
@@ -140,6 +161,7 @@ public struct DemoBirdhouse: Sendable {
     /// air; what they answer (acks for its texts) goes back to the phone.
     public mutating func receive(_ packet: Packet, now: Date) -> [Packet] {
         var out: [Packet] = []
+        if packet.kind == .presence, !ids.contains(packet.origin) { phone = packet.origin }
         for i in people.indices {
             let o = people[i].receive(packet, from: packet.origin, now: now)
             out += o.broadcast

@@ -69,6 +69,19 @@ private final class DemoRun {
                           "Lift 4 in 10?", "Grabbing the boards first, 15 min"])
     }
 
+    @Test func thePretendFriendsSendTheirBatteryOnceAndPriyasIsLow() {
+        let run = DemoRun()
+        run.play(to: 20)
+        var got: [PeerID: BatteryLevel] = [:]
+        var count = 0
+        for case .battery(let b, let from) in run.events { got[from] = b; count += 1 }
+        #expect(count == 3)
+        #expect(Set(got.keys) == Set(run.demo.ids))
+        var board = BatteryBoard()
+        for (peer, b) in got { board.apply(b, from: peer, now: t0) }
+        #expect(run.demo.ids.filter { board.isLow($0, now: t0) } == [run.demo.ids[2]])   // Priya
+    }
+
     @Test func laterLoopsReplayOnlyMayaTalking() {
         let run = DemoRun()
         run.play(to: Int(DemoBirdhouse.cycle * 3) - 1)

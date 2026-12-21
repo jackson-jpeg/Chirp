@@ -1,6 +1,7 @@
 import ChirpCore
 import Foundation
 import Observation
+import UIKit
 
 /// The app's side of dispatch: one ChirpCore `Dispatch`, fed every packet
 /// the transport hands over, with what it returns sent back out and its
@@ -48,6 +49,10 @@ final class Mesh {
 
     /// The birdhouse's roll call and anyone asking for help. Memory only.
     private(set) var rollCalls = RollCallBoard()
+    /// Friends' battery levels, and who has had yours (ChirpCore `BatteryBoard`).
+    private(set) var batteries = BatteryBoard()
+    /// This phone's battery, rounded; nil when unknown (a simulator).
+    @ObservationIgnored var batteryNow: @MainActor () -> BatteryLevel? = Mesh.deviceBattery
     /// The last ping from a friend, for Talk's "Maya pinged you" line.
     private(set) var lastPing: (from: PeerID, at: Date)?
 
@@ -167,6 +172,8 @@ final class Mesh {
                 rollCalls.apply(r, from: from, channel: channel, now: .now)
             } else if case .help(let h, let from, _) = e {
                 rollCalls.apply(h, from: from)
+            } else if case .battery(let b, let from) = e {
+                batteries.apply(b, from: from, now: .now)
             } else if case .ping(let from) = e {
                 lastPing = (from, .now)
                 if !inBackground { ChirpPlayer.ping(dispatch.roster.person(from).map { Int($0.bird.chirp) } ?? 0) }
@@ -235,6 +242,7 @@ final class Mesh {
         if wanted != dispatch.blocked { dispatch.setBlocked(wanted) }
         for p in wanted where checkIns.entries[p] != nil { checkIns.forget(p) }
         for p in wanted where rollCalls.heardFrom.contains(p) || rollCalls.ask?.from == p { rollCalls.forget(p) }
+        for p in wanted where batteries.friends[p] != nil { batteries.forget(p) }
     }
 
     // MARK: Check-in
@@ -314,6 +322,40 @@ final class Mesh {
         emit(p)
     }
 
+    // MARK: Battery
+
+    /// Your battery to each friend who is due it: only friends, each on their
+    /// own whisper channel, rounded to 10% (no stranger on Nearby gets it).
+    private func sendBattery() {
+        let level = batteryNow()
+        // On a copy, stored back only when it changed: this runs every heartbeat,
+        // and every write to an observed property redraws the screens reading it.
+        var board = batteries
+        let due = board.due(level, to: dispatch.friends, now: .now)
+        if board != batteries { batteries = board }
+        for peer in due {
+            guard let level else { break }
+            send { try $0.toFriend(.battery, level.encode(), peer: peer, now: .now) }
+        }
+    }
+
+    /// A friend's battery, unless it is too old to trust.
+    func battery(of person: Person) -> BatteryBoard.Entry? {
+        person.peer.flatMap { batteries.level(of: $0, now: .now) }
+    }
+
+    func batteryIsLow(_ person: Person) -> Bool {
+        person.peer.map { batteries.isLow($0, now: .now) } ?? false
+    }
+
+    static func deviceBattery() -> BatteryLevel? {
+        let device = UIDevice.current
+        if !device.isBatteryMonitoringEnabled { device.isBatteryMonitoringEnabled = true }
+        guard device.batteryLevel >= 0 else { return nil }
+        let charging = device.batteryState == .charging || device.batteryState == .full
+        return BatteryLevel(fraction: Double(device.batteryLevel), charging: charging)
+    }
+
     // MARK: Presence
 
     /// Starts the presence heartbeat; called when the radio starts.
@@ -342,6 +384,7 @@ final class Mesh {
         }
         if !checkIns.entries.isEmpty { checkIns.expire(now: .now) }
         rollCalls.expire(now: .now)
+        sendBattery()
         // Checked here, so it starts only while the app is open and the radio is on.
         syncLiveCard()
     }
@@ -369,7 +412,11 @@ final class Mesh {
         guard demo == nil else { return }
         transport.sandboxed = true
         dispatch.join(DemoBirdhouse.channel)
-        demo = DemoBirdhouse(now: .now)
+        var d = DemoBirdhouse(now: .now)
+        // The pretend friends learn this phone's keys from its presence (straight
+        // to them: the radio may be off), so their battery can reach it.
+        if let p = try? dispatch.presence(now: .now) { _ = d.receive(p, now: .now) }
+        demo = d
         inDemo = true
         demoLoop = Task { [weak self] in
             while !Task.isCancelled {

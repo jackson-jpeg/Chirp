@@ -154,7 +154,7 @@ struct NearbyView: View {
         }
         let summarized = withMenu
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(e.accessibilitySummary)
+            .accessibilityLabel(e.accessibilitySummary + (mesh.batteryIsLow(e.person) ? ", low battery" : ""))
             .accessibilityHint("Shows Find, Block and Report")
             .accessibilityAddTraits(.isButton)
         return summarized
@@ -174,6 +174,11 @@ struct NearbyView: View {
                 Text(e.statusText)
                     .font(.nunito(14, .bold, relativeTo: .subheadline))
                     .foregroundStyle(e.isDirect ? Theme.signalText : Theme.inkSecondary)
+                if mesh.batteryIsLow(e.person) {
+                    Text("Low battery")
+                        .font(.nunito(13, .heavy, relativeTo: .footnote))
+                        .foregroundStyle(Theme.lateText)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if e.distance != nil || e.direction != nil {
