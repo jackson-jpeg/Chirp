@@ -36,7 +36,7 @@ enum Theme {
     static let signalSoft = dyn(0xDDF3E7, 0x163A2A)
     static let danger = dyn(0xB5402A, 0xFF8A70)           // help, block
     static let dangerSoft = dyn(0xFFE8E0, 0x45201A)
-    static let link = dyn(0x2F8ED6, 0x6CC0EC)
+    static let link = dyn(0x2272AE, 0x6CC0EC)          // text: 4.5:1 on morning and card (scripts/check_contrast.py)
 
     // The wire scene
     static let sceneTop = dyn(0x6CC0EC, 0x1B3463)
@@ -62,7 +62,7 @@ enum Theme {
     // Chat and Nearby (exact from `Chat.dc.html` and `Nearby.dc.html`)
     static let eventPill = dyn(0xD9EEF8, 0x1C2D47)        // "Priya joined the line · 9:41"
     static let field = dyn(0xEEF5F9, 0x22324C)            // the composer's text field
-    static let placeholder = dyn(0x7A8BA3, 0x7F93AE)
+    static let placeholder = dyn(0x5D6E87, 0x8A9CB5)   // 4.5:1 on field (scripts/check_contrast.py)
     static let waveRest = dyn(0xB9CBD8, 0x3E5272)         // unplayed waveform bars
     static let signalText = dyn(0x1F7A50, 0x5BD39A)       // "Direct · strong", heard ticks
 
