@@ -450,48 +450,22 @@ struct ChatVoicePlayer: View {
 
     @State private var playing = false
     @State private var played: Int?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var shownPlayed: Int { played ?? initiallyPlayed }
 
+    /// At the accessibility text sizes the length goes under the waveform
+    /// (beside it, "0:06" broke into "0:0" / "6"; SE and AX5 sweep).
     var body: some View {
-        HStack(spacing: 10) {
-            Button {
-                if !playing, shownPlayed >= bars.count { played = 0 }
-                playing.toggle()
-            } label: {
-                ZStack {
-                    Circle().fill(onSun ? Color.white : Theme.sun)
-                    if playing {
-                        HStack(spacing: 3) {
-                            RoundedRectangle(cornerRadius: 1).frame(width: 3.5, height: 11)
-                            RoundedRectangle(cornerRadius: 1).frame(width: 3.5, height: 11)
-                        }
-                        .foregroundStyle(Theme.navy)
-                    } else {
-                        ChatPlayTriangle()
-                            .fill(Theme.navy)
-                            .frame(width: 14, height: 14)
-                    }
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 10) { playButton; waveform }
+                    length
                 }
-                .frame(width: 36, height: 36)
+            } else {
+                HStack(spacing: 10) { playButton; waveform; length }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(playing ? "Pause \(owner) message" : "Play \(owner) message")
-
-            HStack(spacing: 4) {
-                ForEach(bars.indices, id: \.self) { i in
-                    Capsule()
-                        .fill(i < shownPlayed ? playedColor : restColor)
-                        .frame(width: 4, height: bars[i])
-                }
-            }
-            .frame(width: 150, height: 24, alignment: .leading)
-            .accessibilityHidden(true)
-
-            Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
-                .font(.nunito(13, .heavy, relativeTo: .footnote))
-                .foregroundStyle(onSun ? Theme.navy : Theme.inkSecondary)
-                .accessibilityLabel("\(seconds) seconds")
         }
         .task(id: playing) {
             guard playing else { return }
@@ -503,6 +477,50 @@ struct ChatVoicePlayer: View {
             }
             playing = false
         }
+    }
+
+    private var playButton: some View {
+        Button {
+            if !playing, shownPlayed >= bars.count { played = 0 }
+            playing.toggle()
+        } label: {
+            ZStack {
+                Circle().fill(onSun ? Color.white : Theme.sun)
+                if playing {
+                    HStack(spacing: 3) {
+                        RoundedRectangle(cornerRadius: 1).frame(width: 3.5, height: 11)
+                        RoundedRectangle(cornerRadius: 1).frame(width: 3.5, height: 11)
+                    }
+                    .foregroundStyle(Theme.navy)
+                } else {
+                    ChatPlayTriangle()
+                        .fill(Theme.navy)
+                        .frame(width: 14, height: 14)
+                }
+            }
+            .frame(width: 36, height: 36)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(playing ? "Pause \(owner) message" : "Play \(owner) message")
+    }
+
+    private var waveform: some View {
+        HStack(spacing: 4) {
+            ForEach(bars.indices, id: \.self) { i in
+                Capsule()
+                    .fill(i < shownPlayed ? playedColor : restColor)
+                    .frame(width: 4, height: bars[i])
+            }
+        }
+        .frame(width: 150, height: 24, alignment: .leading)
+        .accessibilityHidden(true)
+    }
+
+    private var length: some View {
+        Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
+            .font(.nunito(13, .heavy, relativeTo: .footnote))
+            .foregroundStyle(onSun ? Theme.navy : Theme.inkSecondary)
+            .accessibilityLabel("\(seconds) seconds")
     }
 
     private var playedColor: Color { onSun ? Theme.navy : Theme.ink }

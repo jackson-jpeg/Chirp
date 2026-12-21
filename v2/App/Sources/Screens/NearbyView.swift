@@ -6,6 +6,7 @@ import SwiftUI
 /// voice gets to them, then sharing where you are and Ping.
 /// Tap a person for Find, Block and Report (App Review 5.1.2(i), 1.2); long press works too.
 struct NearbyView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(Birdhouse.self) private var birdhouse
     @Environment(Router.self) private var router
     @Environment(Mesh.self) private var mesh
@@ -164,20 +165,42 @@ struct NearbyView: View {
             .accessibilityAction(named: "Report \(e.person.name)") { toReport = ReportTarget(person: e.person) }
     }
 
+    /// At the accessibility text sizes the distance and direction go under the
+    /// name (beside it, "140 m" broke into "140" / "m"; SE and AX5 sweep).
     private func personRowLabel(_ e: NearbyEntry) -> some View {
-        HStack(spacing: 14) {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 14) {
             ChatWellAvatar(palette: e.person.palette, size: 48, origin: CGPoint(x: 22, y: 28), scale: 0.13)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(e.person.name)
-                    .font(.nunito(17, .black, relativeTo: .headline))
-                    .foregroundStyle(Theme.ink)
-                Text(e.statusText)
-                    .font(.nunito(14, .bold, relativeTo: .subheadline))
-                    .foregroundStyle(e.isDirect ? Theme.signalText : Theme.inkSecondary)
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    personWords(e)
+                    personWhere(e, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                personWords(e)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                personWhere(e, alignment: .trailing)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+    }
+
+    private func personWords(_ e: NearbyEntry) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(e.person.name)
+                .font(.nunito(17, .black, relativeTo: .headline))
+                .foregroundStyle(Theme.ink)
+            Text(e.statusText)
+                .font(.nunito(14, .bold, relativeTo: .subheadline))
+                .foregroundStyle(e.isDirect ? Theme.signalText : Theme.inkSecondary)
+        }
+    }
+
+    @ViewBuilder
+    private func personWhere(_ e: NearbyEntry, alignment: HorizontalAlignment) -> some View {
             if e.distance != nil || e.direction != nil {
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: alignment, spacing: 2) {
                     if let d = e.distance {
                         Text(d)
                             .font(.nunito(17, .black, relativeTo: .headline))
@@ -196,9 +219,6 @@ struct NearbyView: View {
                     }
                 }
             }
-        }
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
     }
 
     private func block(_ e: NearbyEntry) {
