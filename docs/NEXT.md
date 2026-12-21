@@ -151,6 +151,7 @@ Inbox rule, 01:58 UTC: no new Approve items before then). Nothing here has shipp
 
 ## Needs Jackson
 
+- [ ] Friends' battery (built on `feature/battery` 386eb8e, all tests pass on the mini): your level, rounded to 10%, goes only to friends in your birdhouse; Find shows theirs, Nearby says Low battery at 20% or under. In his 2.0 scope list but never wired; his call whether it ships in 2.1 (word banned in store copy until then)
 - [ ] Meet-up (built on `feature/meetup` 96c9272, all tests pass on the mini): set a spot from Chat, answers On my way / Running late / Can't make it, Edit for whoever set it. Kept out of 2.0 by decision; his call whether it goes in 2.1 (the lead, 01:52 UTC: off 2.0.x and out of store copy until he decides)
 - [ ] 2.0.0 is WAITING_FOR_REVIEW (submission cbf39fc5, build 202612171549 plus Big Birdhouse, sent 2026-12-18 23:28 UTC on Jackson's 879358a5). On approval: docs/launch/2.0-approval-day.md (site `deploy.sh --released` and the launch email only with Jackson's OK). On rejection: read the message, fix on fix-2.0.0-review, nothing to Apple without his OK
 - [ ] Approval day kit (held on branches, nothing shipped): 2.0.1 on `release-2.0.1` (Report mail fallback, What's New; builds and passes the app tests on the mini since 2026-12-18); site on `site-2.0-launch`
