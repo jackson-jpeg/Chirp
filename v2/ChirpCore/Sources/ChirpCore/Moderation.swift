@@ -101,7 +101,11 @@ public struct AbuseReport: Equatable, Sendable {
         self.at = at
     }
 
-    public var mailURL: URL? {
+    public static let subject = "ChirpChirps report"
+
+    /// The report itself: what the email carries, and what Copy report copies
+    /// when this phone cannot send email.
+    public var body: String {
         var body = """
         Reported person: \(name)
         Their key: \(peer)
@@ -110,10 +114,14 @@ public struct AbuseReport: Equatable, Sendable {
         """
         if let message, !message.isEmpty { body += "\nTheir message:\n\(message.prefix(500))" }
         body += "\n\nAnything else we should know:\n"
+        return body
+    }
+
+    public var mailURL: URL? {
         var c = URLComponents()
         c.scheme = "mailto"
         c.path = Self.address
-        c.queryItems = [URLQueryItem(name: "subject", value: "ChirpChirps report"),
+        c.queryItems = [URLQueryItem(name: "subject", value: Self.subject),
                         URLQueryItem(name: "body", value: body)]
         return c.url
     }

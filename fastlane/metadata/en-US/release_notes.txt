@@ -1,1 +1,1 @@
-If your phone can't open an email for a report, Report now shows our support address with a Copy button, so you can still send it.
+Report now writes your report in Mail without leaving the app. If Mail isn't set up, you can copy the report and our address and send it from any email app.

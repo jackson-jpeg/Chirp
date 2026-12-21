@@ -46,4 +46,15 @@ import Testing
             .queryItems?.first { $0.name == "body" }?.value)
         #expect(!body.contains("Their message"))
     }
+
+    /// The in-app composer and Copy report use `body` and `subject`; the
+    /// mailto link must carry exactly the same report.
+    @Test func theComposerAndTheLinkCarryTheSameReport() throws {
+        let r = AbuseReport(name: "Mallory", peer: "abcdef0123", reason: .threats, message: "see you", at: t0)
+        let url = try #require(r.mailURL)
+        let c = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        #expect(c.queryItems?.first { $0.name == "body" }?.value == r.body)
+        #expect(c.queryItems?.first { $0.name == "subject" }?.value == AbuseReport.subject)
+        #expect(r.body.hasPrefix("Reported person: Mallory\nTheir key: abcdef0123\nReason: Threats or violence"))
+    }
 }
