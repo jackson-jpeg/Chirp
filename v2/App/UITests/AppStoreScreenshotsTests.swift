@@ -155,9 +155,13 @@ final class AppStoreScreenshotsTests: XCTestCase {
         app.buttons["talk.birdhouseMenu"].tap()
         let entry = app.buttons["Roll call: everyone OK?"]
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "Talk's birdhouse menu has no roll call")
-        entry.tap()
+        // Tap the item's words: on iOS 27 a tap on the menu button itself can land
+        // while the menu is still opening and do nothing (2026-12-21, the menu stayed open).
+        let words = app.staticTexts["Roll call: everyone OK?"].firstMatch
+        (words.waitForExistence(timeout: 2) ? words : entry).tap()
         let ask = app.buttons["rollCall.primary"]
-        XCTAssertTrue(ask.waitForExistence(timeout: 5))
+        if !ask.waitForExistence(timeout: 3), words.exists { words.tap() }
+        XCTAssertTrue(ask.waitForExistence(timeout: 5), "Roll call did not open from the menu")
         ask.tap()
         let mayaOK = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'Maya' AND label CONTAINS 'OK'")).firstMatch
