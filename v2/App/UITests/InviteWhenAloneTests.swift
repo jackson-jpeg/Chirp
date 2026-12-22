@@ -45,7 +45,19 @@ final class InviteWhenAloneTests: XCTestCase {
         app.buttons["birdhouse.next"].tap()
         app.agreeToTermsIfAsked()
         app.nameBirdIfEmpty("Sam")
-        app.buttons["Hop on the line"].tap()
+        // A fresh install typing its first name (no earlier test covered this path):
+        // note whether Hop on the line is enabled after typing, after return, and
+        // after the keyboard goes.
+        let hop = app.buttons["Hop on the line"]
+        var seen = ["typed: \(hop.isEnabled) field=\(app.makeBirdName.value as? String ?? "?")"]
+        app.makeBirdName.typeText("\n"); sleep(1)
+        seen.append("after return: \(hop.isEnabled)")
+        if app.keyboards.firstMatch.exists { app.staticTexts["Make your bird"].firstMatch.tap(); sleep(1) }
+        seen.append("keyboard gone: \(hop.isEnabled)")
+        let note = XCTAttachment(string: seen.joined(separator: "\n")); note.name = "hop enabled"; note.lifetime = .keepAlways; add(note)
+        shot(app, "0 Make your bird after typing")
+        XCTAssertTrue(hop.isEnabled, "Hop on the line stays disabled after typing a name: \(seen)")
+        hop.tap()
 
         let card = app.descendants(matching: .any)["talk.inviteCard"]
         XCTAssertTrue(card.waitForExistence(timeout: 5), "Talk shows no invite while you are alone")
