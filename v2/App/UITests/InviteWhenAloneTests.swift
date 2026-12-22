@@ -33,8 +33,8 @@ final class InviteWhenAloneTests: XCTestCase {
     @MainActor
     func test1StartingAloneShowsTheInvite() throws {
         let app = XCUIApplication()
-        // `-screen Welcome`: nothing is saved to this simulator's Keychain.
-        app.launchArguments = ["-screen", "Welcome", "-ChirpShowInviteLink", "YES"]
+        // A real launch: `-screen` runs always show the demo birdhouse's people.
+        app.launchArguments = ["-onboarded", "NO", "-freshTerms", "-ChirpShowInviteLink", "YES"]
         app.launch()
         let start = app.buttons["welcome.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 10), "No Welcome")
@@ -86,6 +86,9 @@ final class InviteWhenAloneTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["welcome.start"].waitForExistence(timeout: 10), "No Welcome on a fresh phone")
         app.open(url)
+        // A simulator that kept an old birdhouse asks before switching.
+        let ask = app.alerts.firstMatch
+        if ask.waitForExistence(timeout: 2), ask.buttons["Join"].exists { ask.buttons["Join"].tap() }
 
         app.agreeToTermsIfAsked()
         let joining = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'Joining Ski trip'")).firstMatch
