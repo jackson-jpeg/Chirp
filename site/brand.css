@@ -233,8 +233,10 @@ p { margin: 0; }
     max-width: 1080px; margin: 0 auto; padding: 20px 20px 0; border-top: 2px solid var(--hairline);
     display: flex; gap: 12px 24px; justify-content: space-between; flex-wrap: wrap; align-items: center;
 }
-.foot-links { display: flex; gap: 6px 18px; flex-wrap: wrap; }
-.foot-links a { color: var(--ink-2); text-decoration: none; font-weight: 800; font-size: 15px; }
+.foot-links { display: flex; gap: 0 18px; flex-wrap: wrap; }
+/* 44 px tall so each link is a full finger's tap on a phone (they were 23 px). */
+.foot-links a { color: var(--ink-2); text-decoration: none; font-weight: 800; font-size: 15px;
+    min-height: 44px; display: inline-flex; align-items: center; }
 .foot small { color: var(--ink-2); font-weight: 700; font-size: 14px; }
 
 /* ── Text pages (privacy, terms, support, credits, thanks) ── */
