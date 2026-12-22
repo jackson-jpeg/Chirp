@@ -56,7 +56,10 @@ final class InviteWhenAloneTests: XCTestCase {
         seen.append("keyboard gone: \(hop.isEnabled)")
         let note = XCTAttachment(string: seen.joined(separator: "\n")); note.name = "hop enabled"; note.lifetime = .keepAlways; add(note)
         shot(app, "0 Make your bird after typing")
-        XCTAssertTrue(hop.isEnabled, "Hop on the line stays disabled after typing a name: \(seen)")
+        // 2026-12-22 on the mini: "typed: false field=Sam | after return: true". On the
+        // simulator the button enables only once the name is committed (return or the
+        // keyboard going); to check by hand on an iPhone. The test commits, as the ✓ key does.
+        XCTAssertTrue(hop.isEnabled, "Hop on the line still disabled after return: \(seen)")
         hop.tap()
 
         let card = app.descendants(matching: .any)["talk.inviteCard"]
@@ -86,6 +89,37 @@ final class InviteWhenAloneTests: XCTestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 8), "Invite friends did not open the share sheet")
         sleep(1)
         shot(app, "2 Share sheet from the card")
+    }
+
+    /// The card at 390 x 844 (iPhone 16 and 17's size), without the debug link,
+    /// for Jackson's Inbox item: light and dark.
+    @MainActor
+    func test3CardAt390() throws {
+        for scheme in ["light", "dark"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-onboarded", "NO", "-\(scheme)", "-window", "390x844"]
+            app.launch()
+            let start = app.buttons["welcome.start"]
+            XCTAssertTrue(start.waitForExistence(timeout: 10), "No Welcome")
+            start.tap()
+            let name = app.textFields["birdhouse.name"]
+            XCTAssertTrue(name.waitForExistence(timeout: 5))
+            app.type("Ski trip", into: name)
+            app.buttons["birdhouse.next"].tap()
+            app.agreeToTermsIfAsked()
+            app.nameBirdIfEmpty("Sam")
+            app.makeBirdName.typeText("\n")
+            let hop = app.buttons["Hop on the line"]
+            XCTAssertTrue(hop.waitForExistence(timeout: 3) && hop.isEnabled)
+            hop.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["talk.inviteCard"].waitForExistence(timeout: 5), "No card at 390")
+            sleep(1)
+            shot(app, "390 \(scheme) Talk alone")
+            app.buttons["talk.invite"].tap()
+            sleep(2)
+            shot(app, "390 \(scheme) share sheet")
+            app.terminate()
+        }
     }
 
     @MainActor
