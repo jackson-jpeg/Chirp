@@ -12,7 +12,15 @@ struct Person: Identifiable, Hashable {
     /// Their key fingerprint, for people heard on the air (nil in the demo).
     var peer: PeerID? = nil
 
-    static func == (a: Person, b: Person) -> Bool { a.id == b.id }
+    /// Every field, not just the id: Observation skips telling views about a new
+    /// value that is `==` to the old one, so an id-only `==` hid every rename and
+    /// recolour (Make your bird's Hop on the line stayed off while you typed your
+    /// name, until the keyboard went; InviteWhenAloneTests test4). Hashing stays
+    /// on the id, which equal people always share.
+    static func == (a: Person, b: Person) -> Bool {
+        a.id == b.id && a.name == b.name && a.palette == b.palette && a.chirp == b.chirp
+            && a.isYou == b.isYou && a.peer == b.peer
+    }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
 

@@ -45,21 +45,11 @@ final class InviteWhenAloneTests: XCTestCase {
         app.buttons["birdhouse.next"].tap()
         app.agreeToTermsIfAsked()
         app.nameBirdIfEmpty("Sam")
-        // A fresh install typing its first name (no earlier test covered this path):
-        // note whether Hop on the line is enabled after typing, after return, and
-        // after the keyboard goes.
+        // No return: Hop on the line turns on as the name is typed (test4 holds that).
         let hop = app.buttons["Hop on the line"]
-        var seen = ["typed: \(hop.isEnabled) field=\(app.makeBirdName.value as? String ?? "?")"]
-        app.makeBirdName.typeText("\n"); sleep(1)
-        seen.append("after return: \(hop.isEnabled)")
-        if app.keyboards.firstMatch.exists { app.staticTexts["Make your bird"].firstMatch.tap(); sleep(1) }
-        seen.append("keyboard gone: \(hop.isEnabled)")
-        let note = XCTAttachment(string: seen.joined(separator: "\n")); note.name = "hop enabled"; note.lifetime = .keepAlways; add(note)
+        let on = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: hop)
+        wait(for: [on], timeout: 3)
         shot(app, "0 Make your bird after typing")
-        // 2026-12-22 on the mini: "typed: false field=Sam | after return: true". On the
-        // simulator the button enables only once the name is committed (return or the
-        // keyboard going); to check by hand on an iPhone. The test commits, as the ✓ key does.
-        XCTAssertTrue(hop.isEnabled, "Hop on the line still disabled after return: \(seen)")
         hop.tap()
 
         let card = app.descendants(matching: .any)["talk.inviteCard"]
@@ -120,6 +110,41 @@ final class InviteWhenAloneTests: XCTestCase {
             shot(app, "390 \(scheme) share sheet")
             app.terminate()
         }
+    }
+
+    /// The open question from test1 (its "typed" reading came the instant typing
+    /// ended, with no wait): does Hop on the line turn on while the keyboard is
+    /// still up, with no return? Empty field: off. One letter: on within 3 s.
+    @MainActor
+    func test4HopEnablesWhileTyping() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboarded", "NO", "-freshTerms"]
+        app.launch()
+        let start = app.buttons["welcome.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "No Welcome")
+        start.tap()
+        let house = app.textFields["birdhouse.name"]
+        XCTAssertTrue(house.waitForExistence(timeout: 5))
+        app.type("Ski trip", into: house)
+        app.buttons["birdhouse.next"].tap()
+        app.agreeToTermsIfAsked()
+        let field = app.makeBirdName
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "No name field")
+        field.tap()
+        let current = field.value as? String ?? ""
+        if !current.isEmpty && current != field.placeholderValue {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        }
+        let hop = app.buttons["Hop on the line"]
+        XCTAssertTrue(hop.waitForExistence(timeout: 3))
+        let off = expectation(for: NSPredicate(format: "isEnabled == false"), evaluatedWith: hop)
+        wait(for: [off], timeout: 3)
+        field.typeText("S")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went away; this must test with it up")
+        let on = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: hop)
+        let result = XCTWaiter().wait(for: [on], timeout: 3)
+        shot(app, "4 one letter typed, keyboard up")
+        XCTAssertEqual(result, .completed, "Hop on the line stayed off for 3 s after typing 'S' with the keyboard up")
     }
 
     @MainActor
