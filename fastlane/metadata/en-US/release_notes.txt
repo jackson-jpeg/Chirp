@@ -1,1 +1,6 @@
-Report now writes your report in Mail without leaving the app. If Mail isn't set up, you can copy the report and our address and send it from any email app.
+• Nobody else on the line yet? Talk now shows an Invite friends button, so you can send your birdhouse link right away.
+• Making your bird: the button to get on the line turns on as soon as you type a name.
+• If the microphone isn't working, holding Talk now tells you so. You can still hear everyone.
+• Every screen fits on smaller iPhones and at the largest text sizes.
+• Links and hints are easier to read.
+• Report opens Mail inside the app. If Mail isn't set up, copy the report and our address and send it from any email app.
