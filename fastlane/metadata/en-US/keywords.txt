@@ -1,1 +1,1 @@
-walkie talkie,push to talk,offline,no service,bluetooth,ski,festival,cruise,camping,group,intercom
+push to talk,ptt,offline,camping,ski,festival,cruise,hiking,concert,intercom,bluetooth,off grid
