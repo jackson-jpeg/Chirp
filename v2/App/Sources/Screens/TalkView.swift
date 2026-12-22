@@ -72,9 +72,11 @@ struct TalkView: View {
                     SceneCard { TalkScene(mode: sceneMode, birds: wireBirds) }
                         .padding(.top, 16)
                         .padding(.horizontal, 16)
-                    captionCard
-                        .padding(.top, 12)
-                        .padding(.horizontal, 16)
+                    Group {
+                        if let invite = aloneInvite { inviteCard(invite.channel, link: invite.link) } else { captionCard }
+                    }
+                    .padding(.top, 12)
+                    .padding(.horizontal, 16)
                     Spacer(minLength: 28)
                     talkArea
                     Spacer(minLength: 24)
@@ -299,6 +301,10 @@ struct TalkView: View {
                 TalkDot(fill: Theme.coralHot, ring: Theme.coralSoft)
                 Text("You have the line · \(n) hearing you")
                     .foregroundStyle(Theme.danger)
+            } else if n == 0 {
+                LineBars()
+                Text("Just you on the line")
+                    .foregroundStyle(Theme.inkSecondary)
             } else {
                 LineBars()
                 Text("You + \(n) on the line · all in range")
@@ -308,6 +314,54 @@ struct TalkView: View {
         .font(.label)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Invite while alone
+
+    /// Your own birdhouse with nobody else in it yet (2026-12-22): the quiet card
+    /// becomes the invite, since a birdhouse of one can't talk to anyone and the
+    /// only other way in was the menu under the name. Gone once anyone joins
+    /// (proved on the birdhouse, as Big Birdhouse counts them), and never in the demo.
+    private var aloneInvite: (channel: Channel, link: URL)? {
+        guard !mesh.inDemo, line == .quiet, mesh.birdhouseBirds <= 1,
+              let channel = mesh.birdhouseChannel, let link = BirdhouseInvite.link(for: channel) else { return nil }
+        return (channel, link)
+    }
+
+    private func inviteCard(_ channel: Channel, link: URL) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 6) {
+                // Started it: nobody has the link yet. Joined it: whoever sent the
+                // link just isn't close enough yet.
+                Text(mesh.startedBirdhouse ? "Nobody else is here yet" : "You're in \(channel.name)")
+                    .font(.nunito(17, .black, relativeTo: .headline))
+                    .accessibilityAddTraits(.isHeader)
+                Text(mesh.startedBirdhouse
+                     ? "Send your invite to the friends you're with. When they open it on their iPhone, they hop on the line with you."
+                     : "When your friends are close enough to hear you, they show up here. You can invite others too.")
+                    .font(.meta)
+                    .foregroundStyle(Theme.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                ShareLink(item: link,
+                          subject: Text("Join \(channel.name) on ChirpChirps"),
+                          message: Text("Join my birdhouse on ChirpChirps, so we can talk with no signal. Open this link on your iPhone.")) {
+                    Label("Invite friends", systemImage: "person.badge.plus")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 8)
+                .accessibilityIdentifier("talk.invite")
+                #if DEBUG
+                // InviteWhenAloneTests reads the link here to open it on a second
+                // simulator (a test can't read the pasteboard without iOS asking).
+                if UserDefaults.standard.bool(forKey: "ChirpShowInviteLink") {
+                    Text(link.absoluteString).font(.caption2).accessibilityIdentifier("talk.inviteLinkDebug")
+                }
+                #endif
+            }
+        }
+        .shadow(color: Color.hex(0x14233F, opacity: 0.05), radius: 0, y: 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("talk.inviteCard")
     }
 
     // MARK: Caption
