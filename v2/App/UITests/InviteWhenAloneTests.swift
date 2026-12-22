@@ -108,7 +108,7 @@ final class InviteWhenAloneTests: XCTestCase {
             app.buttons["birdhouse.next"].tap()
             app.agreeToTermsIfAsked()
             app.nameBirdIfEmpty("Sam")
-            app.makeBirdName.typeText("\n")
+            if app.keyboards.firstMatch.exists { app.makeBirdName.typeText("\n") }
             let hop = app.buttons["Hop on the line"]
             XCTAssertTrue(hop.waitForExistence(timeout: 3) && hop.isEnabled)
             hop.tap()
