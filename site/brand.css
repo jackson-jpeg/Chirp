@@ -258,3 +258,54 @@ p { margin: 0; }
 .tips li:last-child { margin-bottom: 0; }
 .more { margin-top: 18px; font-weight: 800; color: var(--ink-2); }
 .more a { color: var(--link, var(--ink)); margin-right: 12px; }
+
+/* The wire (site-wire): wire.js. Transform and opacity only, so it holds 60 fps. */
+.wire { --w-sky-top: #BFE3F7; --w-sky-bottom: #EAF6FC; --w-cloud: #8C9BB3; --w-rain: #6F8FB8;
+        --w-rock: #6E87A6; --w-lake: #8FCBEA; --w-wire: #14233F; --w-post: #7A5A3A; }
+@media (prefers-color-scheme: dark) {
+    .wire { --w-sky-top: #0E1A30; --w-sky-bottom: #1C2D47; --w-cloud: #4A5A75; --w-rain: #5D7BA3;
+            --w-rock: #3A4E6B; --w-lake: #24557A; --w-wire: #C7D5E6; --w-post: #9C7A55; }
+}
+.wire .section-head { text-align: center; }
+.wire-lede { max-width: 34em; margin: 10px auto 0; color: var(--ink-body); }
+.wire-scene { display: block; width: 100%; max-width: 460px; margin: 22px auto 0; overflow: visible;
+              -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.w-mountain { fill: var(--w-rock); }
+.w-snow { fill: #F4FAFF; }
+.w-lake { fill: var(--w-lake); }
+.w-tent path { fill: #F2A100; } .w-tent .w-door { fill: #8A5A00; }
+.w-fire path { fill: #FF7A45; transform-box: fill-box; transform-origin: 50% 100%; animation: w-flicker .9s ease-in-out infinite alternate; }
+@keyframes w-flicker { to { transform: scaleY(.82) scaleX(1.06); } }
+.w-rain { animation: w-rain .7s linear infinite; }
+@keyframes w-rain { from { transform: translate(0, -6px); opacity: .9; } to { transform: translate(-4px, 10px); opacity: .5; } }
+.w-wires path { stroke: var(--w-wire); transition: opacity .5s; }
+.w-wires path.slack { opacity: .22; }
+.w-posts path { stroke: var(--w-post); }
+.w-posts [data-post] { cursor: pointer; }
+.w-names text { font-weight: 800; font-size: 15px; fill: var(--ink); text-anchor: middle; }
+.w-bird { cursor: pointer; outline: none; transition: transform .8s cubic-bezier(.5,-0.3,.6,1), opacity .8s; }
+.w-bird.gone { transform: translate(60px, -320px); opacity: 0; pointer-events: none; }
+.w-bird[data-bird="priya"] { cursor: default; }
+.w-hop { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .15s; }
+.w-you { touch-action: none; }
+.w-you.held .w-hop { transform: scale(1.1); }
+.w-bird.pass .w-hop { animation: w-hop .38s ease-out; }
+@keyframes w-hop { 40% { transform: translateY(-8px); } }
+.w-bird .bk-o { display: none; } .w-bird.open .bk-o { display: inline; } .w-bird.open .bk-c { display: none; }
+.w-bird:focus-visible .w-hop { filter: drop-shadow(0 0 4px var(--sun-deep)); }
+.wire-meter { transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: .75; transition: transform .08s linear; }
+.wire-pulse { will-change: transform; pointer-events: none; transition: opacity .25s; }
+.wire-bubble { opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.wire-bubble.show { opacity: 1; transform: none; }
+.wire-bubble rect { fill: var(--card); stroke: var(--sun-deep); stroke-width: 2; }
+.wire-bubble text { font-weight: 800; font-size: 14px; fill: var(--ink); text-anchor: middle; }
+.wire-gap { opacity: 0; transition: opacity .3s; }
+.wire-gap.show { opacity: 1; }
+.wire-gap text { font-weight: 800; font-size: 13px; fill: #C4502A; }
+.wire-status { min-height: 3em; margin: 14px auto 0; max-width: 30em; text-align: center; font-weight: 800; color: var(--ink); }
+.wire-actions { text-align: center; margin-top: 4px; }
+.wire-note { max-width: 30em; margin: 10px auto 0; text-align: center; font-size: .9rem; color: var(--ink-body); }
+@media (prefers-reduced-motion: reduce) {
+    .w-rain, .w-fire path, .w-bird.pass .w-hop { animation: none; }
+    .w-bird, .wire-bubble, .wire-meter { transition: none; }
+}
