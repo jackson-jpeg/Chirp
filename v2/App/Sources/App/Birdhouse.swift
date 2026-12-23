@@ -104,7 +104,10 @@ final class Birdhouse {
             guard !isBlocked(id) else { return true }
             let person = Person(id: id, name: p.name, palette: BirdPalette[p.bird], chirp: Int(p.bird.chirp), peer: p.id,
                                 appClosed: p.awaySince != nil, hops: Int(p.hops), via: p.via)
-            if let i = others.firstIndex(where: { $0.id == id }) { others[i] = person } else {
+            if let i = others.firstIndex(where: { $0.id == id }) {
+                if person.appClosed && !others[i].appClosed { note(.closedApp, person) }
+                others[i] = person
+            } else {
                 others.append(person)
                 note(.joined, person)
             }
@@ -176,7 +179,7 @@ final class Birdhouse {
 
 /// A friend coming onto the line or going out of range, for Chat's pills.
 struct LineEvent: Equatable {
-    enum Kind { case joined, outOfRange }
+    enum Kind { case joined, outOfRange, closedApp }
     let id = UUID()
     var kind: Kind
     var personID: String
@@ -189,7 +192,11 @@ struct LineEvent: Equatable {
         f.calendar = calendar
         f.timeZone = calendar.timeZone
         f.dateFormat = "h:mm"
-        let what = kind == .joined ? "joined the line" : "went out of range"
+        let what = switch kind {
+        case .joined: "joined the line"
+        case .outOfRange: "went out of range"
+        case .closedApp: "closed the app"
+        }
         return "\(name) \(what) · \(f.string(from: at))"
     }
 }

@@ -16,6 +16,8 @@ struct ChatLineEventTests {
         #expect(j.words(calendar: utc) == "Priya joined the line · 9:41")
         let o = LineEvent(kind: .outOfRange, personID: "j", name: "Jon", at: nine41.addingTimeInterval(21 * 60))
         #expect(o.words(calendar: utc) == "Jon went out of range · 10:02")
+        let c = LineEvent(kind: .closedApp, personID: "m", name: "Maya", at: nine41)
+        #expect(c.words(calendar: utc) == "Maya closed the app · 9:41")
     }
 
     func texts(_ said: [(String, Date)], channel: ChannelID) -> [StoredText] {
