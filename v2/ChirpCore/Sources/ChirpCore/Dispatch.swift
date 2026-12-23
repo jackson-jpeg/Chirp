@@ -151,7 +151,8 @@ public struct Dispatch: Sendable {
             let before = roster.person(p.peer)
             roster.update(with: p, hops: packet.hops, now: now)
             if let after = roster.person(p.peer),
-               before == nil || before?.name != after.name || before?.bird != after.bird || before?.hops != after.hops {
+               before == nil || before?.name != after.name || before?.bird != after.bird || before?.hops != after.hops
+                || before?.awaySince != nil {
                 out.events.append(.presence(after))
             }
             return
@@ -222,6 +223,12 @@ public struct Dispatch: Sendable {
             // channels and whispers never carry a position.
             if channels[packet.channel]?.isLocked == true, let m = CheckInMessage.decode(body) {
                 out.events.append(.checkIn(m, from: packet.origin, channel: packet.channel))
+            }
+        case .away:
+            // Nearby only, like the presence it pauses.
+            if packet.channel.isNearby, let at = Away.sentAt(body, now: now), roster.markAway(packet.origin, sentAt: at, now: now),
+               let p = roster.person(packet.origin) {
+                out.events.append(.presence(p))
             }
         case .member, .audio, .text, .presence, .catchUp:
             break
@@ -302,6 +309,11 @@ public struct Dispatch: Sendable {
     public mutating func presence(now: Date) throws -> Packet {
         let body = try Presence(identity: identity, name: name, bird: bird, at: now).signedPayload(by: identity)
         return try make(.presence, on: .nearby, body: body, now: now)
+    }
+
+    /// "I closed the app", once, as the app leaves the screen (`PacketKind.away`).
+    public mutating func away(now: Date) throws -> Packet {
+        try make(.away, on: .nearby, body: Away.body(at: now), now: now)
     }
 
     /// A text, recorded with one tick. Its signature covers the body and the

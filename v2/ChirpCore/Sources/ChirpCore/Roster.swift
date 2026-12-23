@@ -83,10 +83,17 @@ public struct Roster: Sendable {
         public var lastSeen: Date
         /// Links the newest presence crossed: 0 is direct, 1 is through one relay.
         public var hops: UInt8
+        /// When this person said they closed the app (`Away`, their clock): they
+        /// cannot hear anyone talk until a presence sent after it, which clears it.
+        public var awaySince: Date? = nil
     }
 
     /// Gone after this long without a presence or any packet.
     public static let staleAfter: TimeInterval = 15
+    /// Someone who said they closed the app stays on the list, marked, this
+    /// long after the last thing heard from them, so the others see why they
+    /// cannot hear (their phone may still get texts over Bluetooth).
+    public static let awayKept: TimeInterval = 120
 
     private var people: [PeerID: Person] = [:]
     public init() {}
@@ -95,9 +102,22 @@ public struct Roster: Sendable {
     @discardableResult
     public mutating func update(with presence: Presence, hops: UInt8, now: Date) -> Bool {
         let isNew = people[presence.peer] == nil
+        // A presence sent before they closed the app (a late relay copy) does
+        // not bring them back; only a newer one does.
+        if let away = people[presence.peer]?.awaySince, presence.sentAt <= away { return false }
         people[presence.peer] = Person(id: presence.peer, name: presence.name, bird: presence.bird, signingKey: presence.signingKey,
                                        agreementKey: presence.agreementKey, lastSeen: now, hops: hops)
         return isNew
+    }
+
+    /// They closed the app. Returns false for someone not on the list, or
+    /// already marked.
+    @discardableResult
+    public mutating func markAway(_ peer: PeerID, sentAt: Date, now: Date) -> Bool {
+        guard people[peer] != nil, people[peer]?.awaySince == nil else { return false }
+        people[peer]?.awaySince = sentAt
+        people[peer]?.lastSeen = now
+        return true
     }
 
     /// Any verified traffic from a known person keeps them on the list.
@@ -107,7 +127,9 @@ public struct Roster: Sendable {
 
     /// Removes and returns the people not heard from in `staleAfter`.
     public mutating func prune(now: Date) -> [PeerID] {
-        let gone = people.values.filter { now.timeIntervalSince($0.lastSeen) > Self.staleAfter }.map(\.id)
+        let gone = people.values.filter {
+            now.timeIntervalSince($0.lastSeen) > ($0.awaySince == nil ? Self.staleAfter : Self.awayKept)
+        }.map(\.id)
         for id in gone { people.removeValue(forKey: id) }
         return gone
     }
@@ -119,5 +141,27 @@ public struct Roster: Sendable {
         people.values
             .filter { !blocked.contains($0.id) }
             .sorted { ($0.hops, $0.name.lowercased(), $0.id) < ($1.hops, $1.name.lowercased(), $1.id) }
+    }
+}
+
+/// The body of an `away` packet: when it was sent, in milliseconds. Signed
+/// with the rest of the packet (`Signed`); the time keeps an old copy, played
+/// again later, from marking someone away who is back.
+public enum Away {
+    /// How old an away may be when it arrives (relays and Bluetooth included).
+    public static let maxAge: TimeInterval = 60
+
+    public static func body(at: Date) -> Data {
+        var out = Data()
+        out.appendBigEndian(UInt64(max(0, at.timeIntervalSince1970 * 1000)))
+        return out
+    }
+
+    /// Nil unless well formed and sent within `maxAge` of `now` (either way).
+    public static func sentAt(_ body: Data, now: Date) -> Date? {
+        var r = ByteReader(body)
+        guard let ms = r.u64(), r.isAtEnd else { return nil }
+        let at = Date(timeIntervalSince1970: Double(ms) / 1000)
+        return abs(at.timeIntervalSince(now)) <= maxAge ? at : nil
     }
 }

@@ -39,9 +39,9 @@ struct TalkView: View {
         return .quiet
     }
 
-    /// Who sits on the wire: the others, whoever had the line first.
+    /// Who sits on the wire: the others who can hear you, whoever had the line first.
     private var wireBirds: [Person] {
-        var list = birdhouse.others
+        var list = birdhouse.hearing
         if let t = birdhouse.talker, let i = list.firstIndex(of: t) {
             list.remove(at: i)
             list.insert(t, at: 0)
@@ -295,7 +295,8 @@ struct TalkView: View {
     }
 
     private var statusRow: some View {
-        let n = birdhouse.others.count
+        let n = birdhouse.hearing.count
+        let closed = Self.closedWords(birdhouse.appClosed)
         return HStack(spacing: 8) {
             if line == .you {
                 TalkDot(fill: Theme.coralHot, ring: Theme.coralSoft)
@@ -303,11 +304,11 @@ struct TalkView: View {
                     .foregroundStyle(Theme.danger)
             } else if n == 0 {
                 LineBars()
-                Text("Just you on the line")
+                Text(closed.map { "Just you on the line · \($0)" } ?? "Just you on the line")
                     .foregroundStyle(Theme.inkSecondary)
             } else {
                 LineBars()
-                Text("You + \(n) on the line · all in range")
+                Text("You + \(n) on the line · \(closed ?? "all in range")")
                     .foregroundStyle(Theme.inkSecondary)
             }
         }
@@ -322,6 +323,15 @@ struct TalkView: View {
     /// becomes the invite, since a birdhouse of one can't talk to anyone and the
     /// only other way in was the menu under the name. Gone once anyone joins
     /// (proved on the birdhouse, as Big Birdhouse counts them), and never in the demo.
+    /// "Jon closed the app", "2 closed the app", or nil when nobody did.
+    static func closedWords(_ people: [Person]) -> String? {
+        switch people.count {
+        case 0: nil
+        case 1: "\(people[0].name) closed the app"
+        default: "\(people.count) closed the app"
+        }
+    }
+
     private var aloneInvite: (channel: Channel, link: URL)? {
         guard !mesh.inDemo, line == .quiet, mesh.birdhouseBirds <= 1,
               let channel = mesh.birdhouseChannel, let link = BirdhouseInvite.link(for: channel) else { return nil }

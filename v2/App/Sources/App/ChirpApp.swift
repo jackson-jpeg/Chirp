@@ -113,7 +113,10 @@ struct ChirpApp: App {
             // Off the screen, the turn ends (the session closes with it).
             if phase != .active { voice.release() }
             audio.follow(phase)
+            // Said while the radio is still on; `follow` turns it off.
+            if phase == .background { mesh.sayAway() }
             transport.follow(phase)
+            if phase == .active { mesh.sayBack() }
             mesh.inBackground = phase == .background
             checkIn.follow(phase)
             if phase == .active { captions.refresh() }

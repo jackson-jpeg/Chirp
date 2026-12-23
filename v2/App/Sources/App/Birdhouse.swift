@@ -11,6 +11,9 @@ struct Person: Identifiable, Hashable {
     var isYou = false
     /// Their key fingerprint, for people heard on the air (nil in the demo).
     var peer: PeerID? = nil
+    /// They closed ChirpChirps (their phone said so): they cannot hear anyone
+    /// talk until they open it again. Texts may still reach them over Bluetooth.
+    var appClosed = false
 
     /// Every field, not just the id: Observation skips telling views about a new
     /// value that is `==` to the old one, so an id-only `==` hid every rename and
@@ -19,7 +22,7 @@ struct Person: Identifiable, Hashable {
     /// on the id, which equal people always share.
     static func == (a: Person, b: Person) -> Bool {
         a.id == b.id && a.name == b.name && a.palette == b.palette && a.chirp == b.chirp
-            && a.isYou == b.isYou && a.peer == b.peer
+            && a.isYou == b.isYou && a.peer == b.peer && a.appClosed == b.appClosed
     }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
@@ -93,7 +96,8 @@ final class Birdhouse {
         case .presence(let p):
             let id = p.id.hex
             guard !isBlocked(id) else { return true }
-            let person = Person(id: id, name: p.name, palette: BirdPalette[p.bird], chirp: Int(p.bird.chirp), peer: p.id)
+            let person = Person(id: id, name: p.name, palette: BirdPalette[p.bird], chirp: Int(p.bird.chirp), peer: p.id,
+                                appClosed: p.awaySince != nil)
             if let i = others.firstIndex(where: { $0.id == id }) { others[i] = person } else { others.append(person) }
             return true
         case .text(let t):
@@ -113,6 +117,11 @@ final class Birdhouse {
         others.removeAll { $0.peer == peer }
         if let t = talkerID, person(t)?.peer == peer { talkerID = nil }
     }
+
+    /// The others who can hear you talk: not the ones who closed the app.
+    var hearing: [Person] { others.filter { !$0.appClosed } }
+    /// The others who closed the app, still on the list so you know why.
+    var appClosed: [Person] { others.filter(\.appClosed) }
 
     var everyone: [Person] { [you] + others }
     func person(_ id: String) -> Person? { everyone.first { $0.id == id } }

@@ -30,7 +30,7 @@ public enum Bluetooth {
     /// What goes over Bluetooth. Presence and member, so a phone that wakes
     /// knows whose signature it is checking and who its friends are; the rest
     /// is what a locked phone should hear about.
-    public static let carried: Set<PacketKind> = [.presence, .member, .text, .ack, .rollCall, .help, .meetup, .ping, .floor]
+    public static let carried: Set<PacketKind> = [.presence, .away, .member, .text, .ack, .rollCall, .help, .meetup, .ping, .floor]
     /// The largest packet sent over Bluetooth, header included.
     public static let maxPacket = 1024
 

@@ -410,6 +410,21 @@ final class Mesh {
         for b in back { receive(b, from: b.origin) }
     }
 
+    /// The app is leaving the screen: tell the others once, before the radio
+    /// goes off, so they stop counting this phone as hearing them (ChirpCore
+    /// `Away`). Bluetooth, which stays on, carries it too. Never in Demo Mode.
+    func sayAway() {
+        guard !inDemo, transport.running else { return }
+        send { try $0.away(now: .now) }
+    }
+
+    /// Back on the screen: a presence now, not at the next beat, so the
+    /// others see this phone hearing them again at once.
+    func sayBack() {
+        guard heartbeat != nil else { return }
+        beat()
+    }
+
     func stopHeartbeat() {
         heartbeat?.cancel()
         heartbeat = nil

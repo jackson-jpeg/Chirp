@@ -193,7 +193,7 @@ struct NearbyView: View {
                 .foregroundStyle(Theme.ink)
             Text(e.statusText)
                 .font(.nunito(14, .bold, relativeTo: .subheadline))
-                .foregroundStyle(e.isDirect ? Theme.signalText : Theme.inkSecondary)
+                .foregroundStyle(e.isDirect && !e.person.appClosed ? Theme.signalText : Theme.inkSecondary)
         }
     }
 

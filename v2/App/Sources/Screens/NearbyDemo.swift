@@ -31,6 +31,7 @@ struct NearbyEntry: Identifiable {
         case .direct(let strength): "Direct · \(strength)"
         case .through(let p): "Through \(p.name)'s phone"
         }
+        if person.appClosed { return "App closed · can't hear you talk" }
         return checkedIn ? how + " · sharing where they are" : how
     }
 

@@ -69,13 +69,18 @@ public enum PacketKind: UInt8, Sendable, CaseIterable {
     /// channel I am on (the birdhouse), never Nearby, an open channel or a
     /// whisper; never held for catch up and never sent over Bluetooth.
     case checkIn = 15
+    /// "I closed the app": sent once as the app leaves the screen, on Nearby,
+    /// signed, so the others stop counting this phone as hearing them at once
+    /// instead of after `Roster.staleAfter`. Its next presence takes it back.
+    /// Builds before 2.0.1 do not know the kind and drop it.
+    case away = 16
 
     /// How many links a new packet of this kind may cross. Floor control has
     /// the same reach as audio on purpose: a device that cannot hear a speaker
     /// must not be told the floor is taken.
     public var initialTTL: UInt8 {
         switch self {
-        case .audio, .floor, .presence, .photo: return 2   // at most one relay
+        case .audio, .floor, .presence, .away, .photo: return 2   // at most one relay
         case .text, .ack, .rollCall, .help, .meetup, .ping, .battery, .find, .member, .checkIn: return 4
         case .catchUp: return 1   // between two phones in range, never relayed
         }
@@ -99,7 +104,7 @@ public enum PacketKind: UInt8, Sendable, CaseIterable {
         case .audio: return 2
         case .rollCall, .ping, .find: return 3
         case .text, .ack, .meetup, .checkIn: return 4
-        case .presence, .battery, .catchUp, .member: return 5
+        case .presence, .away, .battery, .catchUp, .member: return 5
         case .photo: return 6
         }
     }
