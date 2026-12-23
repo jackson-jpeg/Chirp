@@ -36,7 +36,7 @@
 </head>
 <body>
 
-<header class="hero">
+<header class="hero hero-slim">
     <nav class="nav">
         <div class="nav-in">
             <a href="/" class="nav-brand"><span class="pip" aria-hidden="true"></span>ChirpChirps</a>
@@ -49,11 +49,18 @@
         </div>
     </nav>
 
-    <!-- The bird and beaks are the app icon's own drawing (v2/design/icon/AppIcon.svg). -->
-    <svg class="scene" viewBox="0 0 1600 560" preserveAspectRatio="xMidYMax slice" role="img"
-         aria-label="Two birds on a wire at sunrise, one chirping to the other">
-        <defs>
-            <symbol id="bird" viewBox="-180 -120 340 260" overflow="visible">
+
+</header>
+
+<main>
+<!-- The wire (site-wire): Priya calls from over the mountain; hold your bird and answer. wire.js. -->
+<section class="wire" id="wire" aria-label="Try it: send your voice over the mountain">
+    <p class="wire-dare" hidden></p>
+    <div class="wire-stage">
+        <svg class="wire-scene" viewBox="0 0 390 560" aria-labelledby="wire-title">
+            <title id="wire-title">A campsite, a stormy mountain and a lake. Your bird at the campsite, Jon on the peak, Maya by the lake, Priya on the far side.</title>
+            <defs>
+                <symbol id="bird" viewBox="-180 -120 340 260" overflow="visible">
                 <path d="M-92 18 C-120 30 -150 52 -172 78 C-160 84 -140 82 -122 72 C-110 64 -96 48 -84 36 Z" fill="var(--tail)"/>
                 <path d="M-100 22 C-102 -24 -62 -56 -12 -60 C2 -96 36 -112 66 -106 C100 -100 120 -72 116 -42 C112 -14 96 6 92 24 C88 70 46 100 -6 100 C-58 100 -98 70 -100 22 Z" fill="var(--body)"/>
                 <path d="M40 -98 C30 -120 38 -140 50 -138 C54 -124 54 -110 52 -98 Z M56 -102 C54 -126 66 -142 78 -136 C76 -122 70 -110 64 -100 Z" fill="var(--tuft, transparent)"/>
@@ -68,28 +75,88 @@
             </symbol>
             <symbol id="beakClosed" viewBox="0 0 60 40" overflow="visible"><path d="M0 4 C16 6 34 12 44 20 C34 26 16 30 0 30 Z" fill="#FF7A45"/><path d="M0 18 C16 18 30 20 42 20" stroke="#C4502A" stroke-width="2.5" fill="none"/></symbol>
             <symbol id="beakOpen" viewBox="0 0 60 40" overflow="visible"><path d="M0 2 C16 0 34 -6 46 -12 C38 0 18 12 0 16 Z" fill="#FF7A45"/><path d="M0 20 C14 24 30 32 42 40 C30 38 12 34 0 32 Z" fill="#E9632F"/><path d="M0 16 C10 18 18 20 24 22 L0 22 Z" fill="#B23A2A"/></symbol>
-        </defs>
-        <g class="cloud-back">
-            <circle cx="80" cy="520" r="70"/><circle cx="230" cy="500" r="64"/><circle cx="380" cy="530" r="70"/>
-            <circle cx="560" cy="505" r="66"/><circle cx="740" cy="530" r="70"/><circle cx="920" cy="505" r="64"/>
-            <circle cx="1090" cy="530" r="70"/><circle cx="1260" cy="500" r="66"/><circle cx="1420" cy="525" r="70"/><circle cx="1570" cy="505" r="64"/>
-        </g>
-        <path class="wire" d="M-20 450 Q800 520 1620 440" stroke-width="12" fill="none" stroke-linecap="round"/>
-        <g transform="translate(800 329) scale(.83) translate(-518 -521)">
-            <g style="--body:#FFC531;--belly:#FFE596;--cap:#FFB81C;--tuft:#F2A100;--wing:#F2A100;--tail:#D98A00" transform="translate(264 521) scale(1.45)"><use href="#bird" x="-180" y="-120" width="340" height="260"/><use href="#beakOpen" x="112" y="-52" width="60" height="40"/></g>
-            <g class="arcs" stroke-width="17" fill="none" stroke-linecap="round"><path d="M504 404 C520 388 520 366 504 350"/><path d="M544 424 C576 388 576 346 544 310"/></g>
-            <g style="--body:#FF8C69;--belly:#FFD6C4;--cap:#E2603F;--wing:#E86A4A;--tail:#C9533A" transform="translate(772 514) scale(-1.45 1.45)"><use href="#bird" x="-180" y="-120" width="340" height="260"/><use href="#beakClosed" x="112" y="-52" width="60" height="40"/></g>
-        </g>
-        <g class="cloud-front">
-            <circle cx="20" cy="600" r="80"/><circle cx="190" cy="585" r="72"/><circle cx="350" cy="610" r="80"/>
-            <circle cx="520" cy="590" r="72"/><circle cx="690" cy="612" r="80"/><circle cx="860" cy="588" r="72"/>
-            <circle cx="1030" cy="610" r="80"/><circle cx="1200" cy="590" r="72"/><circle cx="1370" cy="612" r="80"/><circle cx="1540" cy="590" r="72"/>
-            <rect x="-20" y="600" width="1640" height="40"/>
-        </g>
-    </svg>
-</header>
+                <linearGradient id="w-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--w-sky-top)"/><stop offset="1" stop-color="var(--w-sky-bottom)"/></linearGradient>
+                <radialGradient id="w-glow"><stop offset="0" stop-color="#FFF6D6"/><stop offset=".4" stop-color="#FFC531" stop-opacity=".95"/><stop offset="1" stop-color="#FFC531" stop-opacity="0"/></radialGradient>
+            </defs>
+            <rect width="390" height="560" rx="28" fill="url(#w-sky)"/>
+            <rect class="w-flash" width="390" height="560" rx="28" fill="#FFFFFF"/>
+            <g class="w-storm">
+                <g class="w-rain" stroke="var(--w-rain)" stroke-width="2.4" stroke-linecap="round">
+                    <path d="M130 108 l-6 16 M152 112 l-6 16 M174 106 l-6 16 M196 112 l-6 16 M218 106 l-6 16 M240 112 l-6 16 M141 132 l-6 16 M163 136 l-6 16 M185 130 l-6 16 M207 136 l-6 16 M229 130 l-6 16"/>
+                </g>
+                <g class="w-cloud" fill="var(--w-cloud)"><circle cx="150" cy="82" r="26"/><circle cx="182" cy="70" r="32"/><circle cx="218" cy="80" r="26"/><circle cx="245" cy="90" r="18"/><rect x="128" y="84" width="130" height="24" rx="12"/></g>
+                <path class="w-bolt" d="M206 104 L190 132 L202 132 L186 162" fill="none" stroke="#FFD43B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+            </g>
+            <path class="w-mountain" d="M58 525 L170 205 Q195 160 220 205 L332 525 Z"/>
+            <path class="w-snow" d="M170 205 Q195 160 220 205 L210 222 L198 210 L186 226 L177 214 Z"/>
+            <ellipse class="w-lake" cx="195" cy="535" rx="130" ry="22"/>
+            <g class="w-tent"><path d="M76 502 L108 454 L140 502 Z"/><path class="w-door" d="M108 466 L99 502 L117 502 Z"/></g>
+            <g class="w-fire"><path d="M150 502 q8 -18 2 -30 q12 10 10 22 q6 -6 4 -14 q10 12 2 22 Z"/></g>
 
-<main>
+            <g class="w-wires" fill="none" stroke-width="3.2" stroke-linecap="round">
+                <path id="w-you-jon" data-wire="jon" d="M60 404 Q132 330 195 142"/>
+                <path id="w-jon-priya" data-wire="jon" d="M195 142 Q258 330 330 404"/>
+                <path id="w-you-maya" data-wire="maya" d="M60 404 Q120 500 195 488"/>
+                <path id="w-maya-priya" data-wire="maya" d="M195 488 Q270 500 330 404"/>
+            </g>
+            <path id="w-you-reach" d="M60 404 Q96 420 132 414" fill="none" stroke="none"/>
+            <path class="wire-trail" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+            <g class="w-posts" stroke-width="5" stroke-linecap="round">
+                <path d="M60 404 V500"/><path d="M330 404 V500"/><path d="M195 142 V196"/><path d="M195 488 V528"/>
+            </g>
+
+            <circle class="wire-meter" cx="60" cy="384" r="40" fill="var(--sun-soft)"/>
+            <circle class="w-ring" cx="60" cy="384" r="34" fill="none" stroke="var(--sun-deep)" stroke-width="3"/>
+
+            <g data-bird="you" class="w-bird w-you" role="button" tabindex="0" aria-label="Your bird. Press and hold to talk, let go to send.">
+                <circle cx="60" cy="384" r="46" fill="transparent"/>
+                <g class="w-bob"><g class="w-hop"><g class="w-you-colors" style="--body:#FFC531;--belly:#FFE596;--cap:#FFB81C;--tuft:#F2A100;--wing:#F2A100;--tail:#D98A00" transform="translate(60 383) scale(.19)">
+                    <use href="#bird" x="-180" y="-120" width="340" height="260"/><use class="bk-c" href="#beakClosed" x="112" y="-52" width="60" height="40"/><use class="bk-o" href="#beakOpen" x="112" y="-52" width="60" height="40"/></g></g></g>
+            </g>
+            <g data-bird="jon" class="w-bird" role="button" tabindex="0" aria-label="Jon, on the peak">
+                <g class="w-bob"><g class="w-hop"><g style="--body:#5BC48A;--belly:#D4F2DF;--cap:#3FA56C;--wing:#3FA56C;--tail:#2E8A57" transform="translate(195 124) scale(.15)">
+                    <use href="#bird" x="-180" y="-120" width="340" height="260"/><use class="bk-c" href="#beakClosed" x="112" y="-52" width="60" height="40"/><use class="bk-o" href="#beakOpen" x="112" y="-52" width="60" height="40"/></g></g></g>
+            </g>
+            <g data-bird="maya" class="w-bird" role="button" tabindex="0" aria-label="Maya, by the lake">
+                <g class="w-bob"><g class="w-hop"><g style="--body:#FF8C69;--belly:#FFD6C4;--cap:#E2603F;--wing:#E86A4A;--tail:#C9533A" transform="translate(195 470) scale(.15)">
+                    <use href="#bird" x="-180" y="-120" width="340" height="260"/><use class="bk-c" href="#beakClosed" x="112" y="-52" width="60" height="40"/><use class="bk-o" href="#beakOpen" x="112" y="-52" width="60" height="40"/></g></g></g>
+            </g>
+            <g data-bird="priya" class="w-bird" role="button" tabindex="0" aria-label="Priya, on the far side">
+                <g class="w-bob"><g class="w-hop"><g style="--body:#B79CF0;--belly:#E9DFFF;--cap:#9B7BE3;--wing:#9B7BE3;--tail:#7E5FC9" transform="translate(330 386) scale(-.17 .17)">
+                    <use href="#bird" x="-180" y="-120" width="340" height="260"/><use class="bk-c" href="#beakClosed" x="112" y="-52" width="60" height="40"/><use class="bk-o" href="#beakOpen" x="112" y="-52" width="60" height="40"/></g></g></g>
+            </g>
+
+            <g class="w-names"><text class="w-you-name" x="60" y="520">You</text><text x="236" y="172">Jon</text><text x="250" y="470">Maya</text><text x="330" y="520">Priya</text></g>
+
+            <g class="wire-bubble" data-at="priya" aria-hidden="true"><rect x="182" y="304" width="204" height="40" rx="20"/><text x="284" y="329"></text></g>
+            <g class="wire-bubble" data-at="you" aria-hidden="true"><rect x="8" y="300" width="214" height="40" rx="20"/><text x="115" y="325"></text></g>
+            <g class="wire-pulse" style="opacity:0"><circle r="30" fill="url(#w-glow)"/><circle r="9" fill="#FFF6D6"/></g>
+        </svg>
+
+        <div class="wire-end" hidden>
+            <img class="wire-card" alt="">
+            <div class="wire-end-actions">
+                <button class="btn btn-sun wire-share" type="button">Dare a friend</button>
+                <button class="btn btn-ghost wire-again" type="button">Again</button>
+            </div>
+            <p class="wire-end-note" role="status"></p>
+        </div>
+    </div>
+
+    <p class="wire-status" role="status" aria-live="polite"></p>
+
+    <div class="wire-you">
+        <label class="wire-name"><span>Your bird's name</span><input type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="You" enterkeyhint="done"></label>
+        <div class="wire-colors" role="radiogroup" aria-label="Your bird's colors">
+            <button type="button" role="radio" aria-checked="true" aria-label="Sunny" data-c="sun" style="--sw:#FFC531"></button>
+            <button type="button" role="radio" aria-checked="false" aria-label="Sky" data-c="sky" style="--sw:#5BB8F0"></button>
+            <button type="button" role="radio" aria-checked="false" aria-label="Berry" data-c="berry" style="--sw:#FF8FC0"></button>
+            <button type="button" role="radio" aria-checked="false" aria-label="Ember" data-c="ember" style="--sw:#FFA94D"></button>
+        </div>
+    </div>
+    <p class="wire-note">Your microphone is asked for only when you hold your bird. What you say stays on this page and is gone when you leave. <button type="button" class="wire-sample">No microphone? Send a sample</button></p>
+</section>
+
 <section class="intro">
     <h1>Talk to your friends, even with no signal.</h1>
     <p class="lede">Hold to talk to friends nearby. Phones pass your voice along, so it works on the mountain, at the festival and out at sea.</p>
@@ -110,79 +177,7 @@
     <!-- store:live <div class="notify" id="notify"><p class="soon">Out now on iPhone</p><p><a class="store-badge" href="https://apps.apple.com/app/id6761436901"><picture><source srcset="/img/app-store-badge-white.svg" media="(prefers-color-scheme: dark)"><img src="/img/app-store-badge-black.svg" alt="Download on the App Store" width="156" height="52"></picture></a></p></div> -->
 </section>
 
-<!-- The wire (site-wire): hold the yellow bird, talk, let go. wire.js. -->
-<section class="section wire" id="wire">
-    <div class="wrap">
-        <div class="section-head">
-            <p class="eyebrow">Try it right here</p>
-            <h2>Hold the yellow bird and say something.</h2>
-            <p class="wire-lede">Let go, and see your voice get to Priya on the far side of the mountain. No signal needed: it goes through a friend's phone on the way.</p>
-        </div>
-        <svg class="wire-scene" viewBox="0 0 390 560" aria-labelledby="wire-title">
-            <title id="wire-title">A campsite, a mountain and a lake. Four birds on wires: you at the campsite, Jon on the peak, Maya by the lake, Priya on the far side.</title>
-            <defs>
-                <linearGradient id="w-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--w-sky-top)"/><stop offset="1" stop-color="var(--w-sky-bottom)"/></linearGradient>
-                <radialGradient id="w-glow"><stop offset="0" stop-color="#FFE596"/><stop offset=".45" stop-color="#FFC531" stop-opacity=".9"/><stop offset="1" stop-color="#FFC531" stop-opacity="0"/></radialGradient>
-            </defs>
-            <rect width="390" height="560" rx="28" fill="url(#w-sky)"/>
-            <g class="w-storm">
-                <g class="w-rain" stroke="var(--w-rain)" stroke-width="2.4" stroke-linecap="round">
-                    <path d="M130 108 l-6 16 M152 112 l-6 16 M174 106 l-6 16 M196 112 l-6 16 M218 106 l-6 16 M240 112 l-6 16 M141 132 l-6 16 M163 136 l-6 16 M185 130 l-6 16 M207 136 l-6 16 M229 130 l-6 16"/>
-                </g>
-                <g fill="var(--w-cloud)"><circle cx="150" cy="82" r="26"/><circle cx="182" cy="70" r="32"/><circle cx="218" cy="80" r="26"/><circle cx="245" cy="90" r="18"/><rect x="128" y="84" width="130" height="24" rx="12"/></g>
-            </g>
-            <path class="w-mountain" d="M58 525 L170 205 Q195 160 220 205 L332 525 Z"/>
-            <path class="w-snow" d="M170 205 Q195 160 220 205 L210 222 L198 210 L186 226 L177 214 Z"/>
-            <ellipse class="w-lake" cx="195" cy="535" rx="130" ry="22"/>
-            <g class="w-tent"><path d="M76 502 L108 454 L140 502 Z"/><path class="w-door" d="M108 466 L99 502 L117 502 Z"/></g>
-            <g class="w-fire"><path d="M150 502 q8 -18 2 -30 q12 10 10 22 q6 -6 4 -14 q10 12 2 22 Z"/></g>
 
-            <!-- wires: post top to post top -->
-            <g class="w-wires" fill="none" stroke-width="3.2" stroke-linecap="round">
-                <path id="w-you-jon" data-wire="jon" d="M60 404 Q132 330 195 142"/>
-                <path id="w-jon-priya" data-wire="jon" d="M195 142 Q258 330 330 404"/>
-                <path id="w-you-maya" data-wire="maya" d="M60 404 Q120 500 195 488"/>
-                <path id="w-maya-priya" data-wire="maya" d="M195 488 Q270 500 330 404"/>
-            </g>
-            <path id="w-you-reach" d="M60 404 Q96 420 132 414" fill="none" stroke="none"/>
-            <g class="w-posts" stroke-width="5" stroke-linecap="round">
-                <path d="M60 404 V500"/><path d="M330 404 V500"/>
-                <path data-post="jon" role="button" tabindex="0" aria-label="Jon's post: tap to bring Jon back or send him home" d="M195 142 V196"/>
-                <path data-post="maya" role="button" tabindex="0" aria-label="Maya's post: tap to bring Maya back or send her home" d="M195 488 V528"/>
-            </g>
-
-            <g class="wire-gap" aria-hidden="true"><text x="146" y="400">out of reach</text></g>
-
-            <circle class="wire-meter" cx="60" cy="384" r="40" fill="var(--sun-soft)"/>
-
-            <g data-bird="you" class="w-bird w-you" role="button" tabindex="0" aria-label="Your bird. Press and hold to talk, let go to send.">
-                <circle cx="60" cy="384" r="44" fill="transparent"/>
-                <g class="w-hop"><g style="--body:#FFC531;--belly:#FFE596;--cap:#FFB81C;--tuft:#F2A100;--wing:#F2A100;--tail:#D98A00" transform="translate(60 383) scale(.19)">
-                    <use href="#bird" x="-180" y="-120" width="340" height="260"/><use class="bk-c" href="#beakClosed" x="112" y="-52" width="60" height="40"/><use class="bk-o" href="#beakOpen" x="112" y="-52" width="60" height="40"/></g></g>
-            </g>
-            <g data-bird="jon" class="w-bird" role="button" tabindex="0" aria-label="Jon, on the peak. Tap to send him home.">
-                <g class="w-hop"><g style="--body:#5BC48A;--belly:#D4F2DF;--cap:#3FA56C;--wing:#3FA56C;--tail:#2E8A57" transform="translate(195 124) scale(.15)">
-                    <use href="#bird" x="-180" y="-120" width="340" height="260"/><use class="bk-c" href="#beakClosed" x="112" y="-52" width="60" height="40"/><use class="bk-o" href="#beakOpen" x="112" y="-52" width="60" height="40"/></g></g>
-            </g>
-            <g data-bird="maya" class="w-bird" role="button" tabindex="0" aria-label="Maya, by the lake. Tap to send her home.">
-                <g class="w-hop"><g style="--body:#FF8C69;--belly:#FFD6C4;--cap:#E2603F;--wing:#E86A4A;--tail:#C9533A" transform="translate(195 470) scale(.15)">
-                    <use href="#bird" x="-180" y="-120" width="340" height="260"/><use class="bk-c" href="#beakClosed" x="112" y="-52" width="60" height="40"/><use class="bk-o" href="#beakOpen" x="112" y="-52" width="60" height="40"/></g></g>
-            </g>
-            <g data-bird="priya" class="w-bird">
-                <g class="w-hop"><g style="--body:#B79CF0;--belly:#E9DFFF;--cap:#9B7BE3;--wing:#9B7BE3;--tail:#7E5FC9" transform="translate(330 386) scale(-.17 .17)">
-                    <use href="#bird" x="-180" y="-120" width="340" height="260"/><use class="bk-c" href="#beakClosed" x="112" y="-52" width="60" height="40"/><use class="bk-o" href="#beakOpen" x="112" y="-52" width="60" height="40"/></g></g>
-            </g>
-
-            <g class="w-names"><text x="60" y="520">You</text><text x="236" y="172">Jon</text><text x="250" y="470">Maya</text><text x="330" y="520">Priya</text></g>
-
-            <g class="wire-bubble" aria-hidden="true"><rect x="196" y="310" width="186" height="38" rx="19"/><text x="289" y="334">Priya hears you</text></g>
-            <g class="wire-pulse" style="opacity:0"><circle r="30" fill="url(#w-glow)"/><circle r="9" fill="#FFF6D6"/></g>
-        </svg>
-        <p class="wire-status" role="status" aria-live="polite"></p>
-        <p class="wire-actions"><button class="btn btn-ghost wire-sample" type="button">No microphone? Play a sample</button></p>
-        <p class="wire-note">Your microphone is asked for only when you press the bird. What you say stays on this page and is gone when you leave it.</p>
-    </div>
-</section>
 
 <!-- ChirpChirps 2.0 launch section. Release day: deploy.sh with the released flag swaps
      the eyebrow below (site-deploy/release.py); no hand edit. -->
@@ -403,6 +398,6 @@
 })();
 </script>
 
-<script src="/wire.js?v=1" defer></script>
+<script src="/wire.js?v=2" defer></script>
 </body>
 </html>
