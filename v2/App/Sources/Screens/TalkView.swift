@@ -390,7 +390,11 @@ struct TalkView: View {
                             Text(TalkDemo.listenElapsed)
                         }
                     } meter: {
-                        VoiceMeter()
+                        if router.screenshotRun || talker.peer == nil {
+                            VoiceMeter()   // the design's drawing; the demo's birds have no voice
+                        } else {
+                            LiveVoiceMeter(level: { [engine = voice.engine] in engine.heardLevel }, color: Theme.sunDeep)
+                        }
                     }
                     captionLine(listenCaption(talker))
                 case .you:

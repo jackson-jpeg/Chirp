@@ -30,7 +30,7 @@ final class VoiceEngine: @unchecked Sendable {
     /// A speaker's stream went quiet, on the playback queue.
     var onStreamEnded: (@Sendable (JitterBuffer.Speaker) -> Void)?
 
-    private struct Flags { var capturing = false; var playsAudio = true; var level: Float = 0 }
+    private struct Flags { var capturing = false; var playsAudio = true; var level: Float = 0; var heardLevel: Float = 0 }
     private let flags = OSAllocatedUnfairLock(initialState: Flags())
 
     /// False in "captions only": frames are decoded and captioned, not played.
@@ -40,6 +40,22 @@ final class VoiceEngine: @unchecked Sendable {
     }
     /// The microphone level, 0...1, while capturing.
     var level: Float { flags.withLock { $0.level } }
+    /// The level of the voice being played, 0...1; 0 once the line is quiet.
+    var heardLevel: Float { flags.withLock { $0.heardLevel } }
+
+    /// RMS of 16-bit samples, scaled like `CapturedFrames.level`.
+    static func level(int16 pcm: Data) -> Float {
+        let count = pcm.count / MemoryLayout<Int16>.size
+        guard count > 0 else { return 0 }
+        // Unaligned loads: a Data slice need not start on a 2-byte boundary.
+        let squares: Float = pcm.withUnsafeBytes { raw in
+            (0..<count).reduce(0) { sum, i in
+                let x = Float(Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self))) / Float(Int16.max)
+                return sum + x * x
+            }
+        }
+        return min(1, (squares / Float(count)).squareRoot() * 5)
+    }
     private var capturing: Bool {
         get { flags.withLock { $0.capturing } }
         set { flags.withLock { $0.capturing = newValue } }
@@ -265,6 +281,8 @@ final class VoiceEngine: @unchecked Sendable {
             if quietFrames >= Self.quietLimit { endStream() }
             return
         }
+        let heard = Self.level(int16: pcm)
+        flags.withLock { $0.heardLevel = heard }
         guard let buffer = Self.floatBuffer(pcm) else { return }
         onPlayed?(speaker, buffer)
         if playsAudio, let player {
@@ -279,6 +297,7 @@ final class VoiceEngine: @unchecked Sendable {
         timer = nil
         concealed = 0
         quietFrames = 0
+        flags.withLock { $0.heardLevel = 0 }
         if let speaker = jitter.speaker { onStreamEnded?(speaker) }
         jitter.reset()
     }
