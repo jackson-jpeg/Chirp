@@ -142,7 +142,7 @@ Note (2026-11-17, fifth session): every open item below is app code that is prov
 - [x] DONE 2026-11-26 (Jackson approved, Inbox 93bb1c80; dated November 26). chirpchirps.com privacy page: drop the whisper wording (Duet fix 5, privacy half) once Jackson okays the wording (unpossible-studio's Inbox item on the Duet legal texts). Fixes 1 to 4, 6, 7 and 9 to 11 are live (2026-11-26)
 
 - [ ] ROCKET (the lead, 15:58 and 16:15 UTC Dec 23; bar in /var/lib/sanger/hub-messages/claude-chirp-1-2026-12-23T16-15-06-814Z.md): chirpchirps.com "the wire" on branch `site-wire` (worktree /root/scratch/chirp/wt-wire, 8635244, pushed; play notes docs/rocket.md). First cut works in WebKit (3 routes). Next: meet the bar (first 3 s moving, your name/bird changes it, second run differs, shareable ending card with a ?dare link, 375/390/430), drop pictures + rocket.json in /var/lib/sanger/rockets/chirpchirps/, file lead note "ROCKET: ChirpChirps, play it". No heavy picture runs while building. Voice honest: one friend's phone in between at most.
-- [ ] TestFlight bb3c9a8f APPROVED by Jackson: `ios ship chirp` from nearby-real-route started 16:16 UTC (log /root/scratch/chirp/ship-nrr.log); read back (VALID, Homies only), one line to the lead, never retry.
+- [x] TestFlight bb3c9a8f (Jackson's yes): SHIPPED 2026-12-23 as build 202612231116 from nearby-real-route, read back VALID, Homies IN_BETA_TESTING, no external. Next: the two-iPhone bird-call test.
 
 ## Ready for Jackson's tap
 
