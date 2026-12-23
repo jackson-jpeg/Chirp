@@ -490,19 +490,28 @@ struct TalkView: View {
     }
 
     private var captionAccessibilityLabel: String {
-        let who: String
-        let said: String
         switch line {
-        case .listening(let t): who = t.name; said = listenCaption(t)
-        case .you: who = "You"; said = TalkDemo.holdCaption
+        case .listening(let t): return Self.spokenCaption(who: t.name, said: listenCaption(t), card: card)
+        case .you:
+            // Your own words as the phone heard them: the design's sentence only
+            // on screenshot runs, never read out to someone actually talking.
+            let said = router.screenshotRun || router.forceTalking ? TalkDemo.holdCaption : voice.myCaption
+            return Self.spokenCaption(who: "You", said: said, card: card)
         case .quiet: return "The line is quiet."
         }
+    }
+
+    /// What VoiceOver says for the caption card. No words yet (nil, empty or
+    /// the "…" placeholder) reads as "Maya is talking.", not as a caption.
+    static func spokenCaption(who: String, said: String?, card: CaptionCard) -> String {
+        let words = said?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let talking = who == "You" ? "You are talking." : "\(who) is talking."
         switch card {
-        case .captioning: return "Live caption. \(who): \(said)"
-        case .hidden: return "\(who) is talking."
-        case .offer: return "\(who) is talking. Captions are not on yet."
-        case .denied: return "\(who) is talking. Captions are off in Settings."
-        case .unavailable: return "\(who) is talking. Captions are not available for your language yet."
+        case .captioning: return words.isEmpty || words == "\u{2026}" ? talking : "Live caption. \(who): \(words)"
+        case .hidden: return talking
+        case .offer: return "\(talking) Captions are not on yet."
+        case .denied: return "\(talking) Captions are off in Settings."
+        case .unavailable: return "\(talking) Captions are not available for your language yet."
         }
     }
 
