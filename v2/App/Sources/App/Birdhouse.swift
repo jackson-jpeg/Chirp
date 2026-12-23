@@ -64,6 +64,7 @@ final class Birdhouse {
     func block(_ id: String) {
         blockedIDs.insert(id)
         others.removeAll { $0.id == id }
+        lineEvents.removeAll { $0.personID == id }
         if talkerID == id { talkerID = nil }
         UserDefaults.standard.set(Array(blockedIDs), forKey: "blockedIDs")
     }
@@ -103,7 +104,10 @@ final class Birdhouse {
             guard !isBlocked(id) else { return true }
             let person = Person(id: id, name: p.name, palette: BirdPalette[p.bird], chirp: Int(p.bird.chirp), peer: p.id,
                                 appClosed: p.awaySince != nil, hops: Int(p.hops), via: p.via)
-            if let i = others.firstIndex(where: { $0.id == id }) { others[i] = person } else { others.append(person) }
+            if let i = others.firstIndex(where: { $0.id == id }) { others[i] = person } else {
+                others.append(person)
+                note(.joined, person)
+            }
             return true
         case .text(let t):
             guard !isBlocked(t.sender), !texts.contains(where: { $0.id == t.id }) else { return true }
@@ -119,8 +123,19 @@ final class Birdhouse {
 
     /// Someone not heard for a while has gone out of range.
     func left(_ peer: PeerID) {
+        for p in others where p.peer == peer { note(.outOfRange, p) }
         others.removeAll { $0.peer == peer }
         if let t = talkerID, person(t)?.peer == peer { talkerID = nil }
+    }
+
+    /// Who came onto the line and who went out of range, this launch only,
+    /// newest last; Chat shows them as pills between the texts.
+    private(set) var lineEvents: [LineEvent] = []
+    static let lineEventsKept = 50
+
+    func note(_ kind: LineEvent.Kind, _ person: Person, at: Date = .now) {
+        lineEvents.append(LineEvent(kind: kind, personID: person.id, name: person.name, at: at))
+        if lineEvents.count > Self.lineEventsKept { lineEvents.removeFirst(lineEvents.count - Self.lineEventsKept) }
     }
 
     /// The others who can hear you talk: not the ones who closed the app.
@@ -156,5 +171,25 @@ final class Birdhouse {
               you: loadYou(over: Person(id: "you", name: "Jackson", palette: .blue, isYou: true)),
               others: [maya, jon, priya],
               talkerID: "maya")
+    }
+}
+
+/// A friend coming onto the line or going out of range, for Chat's pills.
+struct LineEvent: Equatable {
+    enum Kind { case joined, outOfRange }
+    let id = UUID()
+    var kind: Kind
+    var personID: String
+    var name: String
+    var at: Date
+
+    /// "Priya joined the line · 9:41", "Jon went out of range · 10:02".
+    func words(calendar: Calendar = .current) -> String {
+        let f = DateFormatter()
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
+        f.dateFormat = "h:mm"
+        let what = kind == .joined ? "joined the line" : "went out of range"
+        return "\(name) \(what) · \(f.string(from: at))"
     }
 }

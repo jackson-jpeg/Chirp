@@ -18,7 +18,7 @@ struct ChatView: View {
     @State private var demoItems: [ChatItem] = ChatItem.demo()
 
     private var items: [ChatItem] {
-        router.screenshotRun ? demoItems : ChatItem.from(birdhouse.texts, channel: voice.channel, birdhouse: birdhouse)
+        router.screenshotRun ? demoItems : ChatItem.from(birdhouse.texts, events: birdhouse.lineEvents, channel: voice.channel, birdhouse: birdhouse)
     }
 
     /// Messages from people you blocked are never shown (App Review 5.1.2(i)).

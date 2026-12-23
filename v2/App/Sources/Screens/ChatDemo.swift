@@ -66,6 +66,26 @@ extension ChatItem {
     /// The sender is the person on the line with that key, else a bird made
     /// from the name the text carried (they may have gone out of range).
     /// Your texts say "Sent" until someone acks, then who heard them.
+    /// The texts with the line's events between them, by time. Events from
+    /// before the first text are left out, so opening Chat shows the empty
+    /// state, not a pill for everyone already here.
+    static func from(_ texts: [StoredText], events: [LineEvent], channel: ChannelID, birdhouse: Birdhouse) -> [ChatItem] {
+        let rows = from(texts, channel: channel, birdhouse: birdhouse)
+        let times = texts.filter { $0.channel == channel.uuid }.map(\.sentAt).sorted()
+        guard let first = times.first else { return rows }
+        var out: [ChatItem] = []
+        var pending = events.filter { $0.at >= first }.sorted { $0.at < $1.at }[...]
+        for (row, at) in zip(rows, times) {
+            while let e = pending.first, e.at < at {
+                out.append(.event(id: e.id, text: e.words()))
+                pending = pending.dropFirst()
+            }
+            out.append(row)
+        }
+        out += pending.map { .event(id: $0.id, text: $0.words()) }
+        return out
+    }
+
     static func from(_ texts: [StoredText], channel: ChannelID, birdhouse: Birdhouse) -> [ChatItem] {
         func person(_ hex: String, name: String) -> Person {
             birdhouse.others.first { $0.peer?.hex == hex }
