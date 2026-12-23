@@ -59,6 +59,37 @@ extension NearbyEntry {
         NearbyEntry(person: person, route: person.hops == 0 ? .direct(strength: nil) : .through(via))
     }
 
+    /// Seats on the sky card for people heard on the air (the fixture's seats
+    /// are the design's): the direct ones along the solid wire, the relayed ones
+    /// on the dotted one beyond. Nobody who closed the app (they cannot hear),
+    /// and at most three direct and two relayed; the list below has everyone.
+    /// Spread by how many sit on the solid wire, so one or two friends are not
+    /// bunched at its start.
+    static func directSeats(_ n: Int) -> [CGFloat] {
+        switch n {
+        case 1: [128]
+        case 2: [108, 176]
+        default: [96, 146, 196]
+        }
+    }
+    static let relayedSeats: [CGFloat] = [266, 322]
+    static func seated(_ entries: [NearbyEntry]) -> [NearbyEntry] {
+        let directCount = entries.filter { $0.person.peer != nil && $0.sceneCenter == nil && !$0.person.appClosed && $0.isDirect }.count
+        var direct = directSeats(directCount)[...], relayed = relayedSeats[...]
+        return entries.map { e in
+            guard e.person.peer != nil, e.sceneCenter == nil, !e.person.appClosed else { return e }
+            var e = e
+            if e.isDirect, let x = direct.popFirst() {
+                e.sceneCenter = CGPoint(x: x, y: 80)
+                e.labelBaseline = 134
+            } else if !e.isDirect, let x = relayed.popFirst() {
+                e.sceneCenter = CGPoint(x: x, y: 76)
+                e.labelBaseline = 130
+            }
+            return e
+        }
+    }
+
     /// The rows of `Nearby.dc.html`, keyed by person.
     static func demo(for person: Person) -> NearbyEntry {
         switch person.id {

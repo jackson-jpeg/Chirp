@@ -42,7 +42,7 @@ struct NearbyView: View {
         ScrollView {
             VStack(spacing: 0) {
                 header
-                NearbyScene(you: birdhouse.you, entries: entries)
+                NearbyScene(you: birdhouse.you, entries: NearbyEntry.seated(entries))
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .shadow(color: Color.hex(0x14233F, opacity: 0.06), radius: 0, y: 1)
                     .shadow(color: Theme.shadow, radius: 15, y: 10)
@@ -441,7 +441,7 @@ struct NearbyScene: View {
             for e in placed {
                 guard let c = e.sceneCenter else { continue }
                 BirdRenderer.draw(&ctx, palette: e.person.palette, beakOpen: false, center: c, scale: 0.17, facingLeft: true)
-                Self.label(&ctx, e.person.name, x: c.x, baseline: e.labelBaseline)
+                Self.label(&ctx, Self.short(e.person.name), x: c.x, baseline: e.labelBaseline)
             }
 
             if placed.contains(where: \.isDirect) {
@@ -450,8 +450,9 @@ struct NearbyScene: View {
                 line.move(to: CGPoint(x: 14, y: 46)); line.addLine(to: CGPoint(x: 198, y: 46))
                 ctx.stroke(line, with: .color(Theme.signalText.opacity(0.5)), lineWidth: 2)
             }
-            if hasRelay, let relay = placed.first(where: { !$0.isDirect }), case .through(let via?) = relay.route {
-                Self.chip(&ctx, CGRect(x: 216, y: 16, width: 100, height: 24), "Through \(via.name)", Theme.inkSecondary)
+            if hasRelay, let relay = placed.first(where: { !$0.isDirect }), case .through(let via) = relay.route {
+                Self.chip(&ctx, CGRect(x: 216, y: 16, width: 100, height: 24), via.map { "Through \($0.name)" } ?? "Through others",
+                          Theme.inkSecondary)
                 var line = Path()
                 line.move(to: CGPoint(x: 206, y: 46)); line.addLine(to: CGPoint(x: 344, y: 46))
                 ctx.stroke(line, with: .color(Theme.inkSecondary.opacity(0.5)),
@@ -469,6 +470,11 @@ struct NearbyScene: View {
                  at: CGPoint(x: x, y: baseline - 4), anchor: .center)
     }
 
+    /// Seats are 46 points apart: a long name is cut so labels never overlap.
+    nonisolated static func short(_ name: String) -> String {
+        name.count > 7 ? String(name.prefix(6)) + "…" : name
+    }
+
     nonisolated private static func chip(_ ctx: inout GraphicsContext, _ r: CGRect, _ text: String, _ color: Color) {
         ctx.fill(Path(roundedRect: r, cornerRadius: 12), with: .color(Theme.chipOnScene))
         ctx.draw(Text(text).font(.custom("Nunito", fixedSize: 12).weight(.black)).foregroundStyle(color),
@@ -477,10 +483,11 @@ struct NearbyScene: View {
 
     /// "Your voice goes straight to Maya and Jon. It reaches Priya through Jon's phone."
     private var accessibilityText: String {
-        let direct = entries.filter(\.isDirect).map(\.person)
+        let hearing = entries.filter { !$0.person.appClosed }
+        let direct = hearing.filter(\.isDirect).map(\.person)
         var parts: [String] = []
         if !direct.isEmpty { parts.append("Your voice goes straight to \(TalkText.list(direct.map(\.name))).") }
-        for e in entries {
+        for e in hearing {
             if case .through(let via) = e.route {
                 parts.append("It reaches \(e.person.name) through \(via.map { "\($0.name)'s phone" } ?? "another phone").")
             }

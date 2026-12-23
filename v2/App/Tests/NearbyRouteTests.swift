@@ -46,3 +46,42 @@ struct NearbyRouteTests {
         #expect(NearbyEntry.live(for: p, via: nil).statusText == "Through another phone")
     }
 }
+
+@Suite("Nearby's sky card seats people heard on the air")
+struct NearbySeatTests {
+    private func live(_ name: String, hops: Int = 0, closed: Bool = false) -> NearbyEntry {
+        var p = Person(id: name, name: name, palette: .green, peer: PeerID(signingPublicKey: Data(name.utf8)))
+        p.hops = hops
+        p.appClosed = closed
+        return NearbyEntry.live(for: p, via: nil)
+    }
+
+    @Test("Direct on the wire, relayed beyond, closed apps and extras off the card")
+    func seats() {
+        let seated = NearbyEntry.seated([live("Maya"), live("Priya", hops: 1), live("Jon", closed: true),
+                                         live("Ana"), live("Bo"), live("Cy")])
+        let x = Dictionary(uniqueKeysWithValues: seated.map { ($0.person.name, $0.sceneCenter?.x) })
+        #expect(x["Maya"] == 96 && x["Ana"] == 146 && x["Bo"] == 196)
+        #expect(x["Priya"] == 266)
+        #expect(x["Jon"]! == nil)   // closed the app
+        #expect(x["Cy"]! == nil)    // three direct seats only; the list has them
+    }
+
+    @Test("One or two friends spread along the wire")
+    func spread() {
+        #expect(NearbyEntry.seated([live("Maya")]).first?.sceneCenter?.x == 128)
+        #expect(NearbyEntry.seated([live("Maya"), live("Jon")]).map { $0.sceneCenter?.x } == [108, 176])
+    }
+
+    @Test("The design's own seats stay as drawn")
+    func fixtureUntouched() {
+        let maya = NearbyEntry.demo(for: Birdhouse.maya)
+        #expect(NearbyEntry.seated([maya]).first?.sceneCenter == maya.sceneCenter)
+    }
+
+    @Test("Long names are cut on the card")
+    func shortNames() {
+        #expect(NearbyScene.short("Maya") == "Maya")
+        #expect(NearbyScene.short("Alexandra") == "Alexan…")
+    }
+}
