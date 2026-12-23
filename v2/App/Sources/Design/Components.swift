@@ -263,6 +263,33 @@ struct VoiceMeter: View {
     }
 }
 
+/// The last `bars` microphone levels, newest on the right, as bar heights
+/// from 4 (silence) to 20 points (VoiceEngine `level`, 0...1).
+struct MeterHistory: Equatable {
+    static let bars = 11
+    private(set) var levels: [Float] = Array(repeating: 0, count: MeterHistory.bars)
+    mutating func push(_ level: Float) {
+        levels.removeFirst()
+        levels.append(level.isFinite ? min(1, max(0, level)) : 0)
+    }
+    var heights: [CGFloat] { levels.map { 4 + CGFloat($0) * 16 } }
+}
+
+/// The meter while you talk, moving with your microphone, so you can see the
+/// phone hears you. `VoiceMeter` with fixed bars is the design's drawing.
+struct LiveVoiceMeter: View {
+    var level: () -> Float
+    var color: Color = Theme.coralHot
+    @State private var history = MeterHistory()
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.08)) { tl in
+            VoiceMeter(heights: history.heights, played: MeterHistory.bars, color: color)
+                .onChange(of: tl.date) { _, _ in history.push(level()) }
+        }
+    }
+}
+
 extension View {
     /// The files' screen padding and background.
     func screenBackground() -> some View {

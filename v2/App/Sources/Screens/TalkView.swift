@@ -403,7 +403,11 @@ struct TalkView: View {
                             }
                         }
                     } meter: {
-                        VoiceMeter(heights: TalkDemo.holdMeter, played: TalkDemo.holdMeter.count, color: Theme.coralHot)
+                        if router.screenshotRun || router.forceTalking {
+                            VoiceMeter(heights: TalkDemo.holdMeter, played: TalkDemo.holdMeter.count, color: Theme.coralHot)
+                        } else {
+                            LiveVoiceMeter(level: { [engine = voice.engine] in engine.level })
+                        }
                     }
                     captionLine(router.screenshotRun || router.forceTalking
                                 ? TalkDemo.holdCaption : (voice.myCaption ?? "\u{2026}"))
