@@ -1,11 +1,7 @@
 # ROCKET: ChirpChirps, the wire
 
-Run: `cd site && python3 -m http.server 8793 --bind 127.0.0.1`, then open http://127.0.0.1:8793/ on a phone-sized window.
-It opens on the wire: Priya calls over the stormy mountain. Type your bird's name, pick a color.
-Hold your bird, answer her out loud, let go: your voice's shape runs the wire, Jon passes it on, Priya plays it.
-Lightning sends Jon down the mountain. Hold again: it goes round the lake through Maya, Priya sends it back in bird.
-The ending card (drawn on the phone) has your name, bird call score and route. Dare a friend shares it with a link.
-Dare link: /?from=Sam&s=87#wire. No microphone: "Send a sample". Reduced motion and sound off both work.
-Honest to 2.0: a voice goes through one friend's phone at most (ChirpCore audio TTL 2).
-Files: site/wire.js, the #wire section at the top of site/index.html, the wire block at the end of site/brand.css.
-Nothing is live and pushing deploys nothing: deploy.sh only, on Jackson's tap.
+Run: `cd site && python3 -m http.server 8793 --bind 127.0.0.1`, open http://127.0.0.1:8793/ (phone size). A friend's link: try one you make yourself (Send it in bird, then open the link).
+New since your last look: the mountain is the whole first screen (no card, page locks while a voice travels). Your voice is tracked for pitch while you hold; it runs the wire as ribbons shaped like what you said, and each bird puffs up, tips its head back and sings your rhythm and pitch as birdsong. Rain in front of the mountain, wind in the wires, lightning flashes the whole page, Jon is soaked and shakes it off, lake reflection, glowing tent. After the storm Maya waves from the lake ("Over here! Try me"). The far bird sings it back to you. Ending: card plus "What did you say?", then Send it in bird shares the card, a short birdsong sound (wav made in the page) and a link carrying only rhythm and pitch (about 100 characters, never the recording). The friend's page: Hear it, your bird sings over the mountain, they guess from three choices, then answer you.
+Press: hold your bird (left, at the campsite), talk, let go. Twice. No mic: "No mic? Send a sample".
+Honest to 2.0: every route goes through exactly one friend's phone (ChirpCore audio TTL 2).
+Files: site/wire.js, the #wire section at the top of site/index.html, the wire block at the end of site/brand.css. Nothing is live: deploy.sh only, on Jackson's tap.
