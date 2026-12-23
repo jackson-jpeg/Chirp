@@ -578,10 +578,15 @@ struct TalkView: View {
     private var subtitle: String {
         switch line {
         case .you: "Slide away to cancel"
-        case .listening(let t): "\(t.name) has the line. You're up next."
+        case .listening(let t): Self.listeningHint(t.name)
         case .quiet: "The line is quiet."
         }
     }
+
+    /// While a friend talks. The design said "You're up next", but nothing
+    /// queues you: a press is refused while the line is taken, and whoever
+    /// presses first once it is free gets it (ChirpCore `FloorMachine`).
+    static func listeningHint(_ name: String) -> String { "\(name) has the line. Talk when it's free." }
 
     /// Press and hold to talk; let go to send; slide 120 pt away to cancel.
     private var holdGesture: some Gesture {
