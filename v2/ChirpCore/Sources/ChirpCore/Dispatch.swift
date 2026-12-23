@@ -149,10 +149,10 @@ public struct Dispatch: Sendable {
         if packet.kind == .presence {
             guard packet.channel.isNearby, let p = Presence.verify(packet.payload, origin: packet.origin, now: now) else { return }
             let before = roster.person(p.peer)
-            roster.update(with: p, hops: packet.hops, now: now)
+            roster.update(with: p, hops: packet.hops, via: link, now: now)
             if let after = roster.person(p.peer),
                before == nil || before?.name != after.name || before?.bird != after.bird || before?.hops != after.hops
-                || before?.awaySince != nil {
+                || before?.via != after.via || before?.awaySince != nil {
                 out.events.append(.presence(after))
             }
             return

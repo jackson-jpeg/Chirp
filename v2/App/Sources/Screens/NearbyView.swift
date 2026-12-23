@@ -20,7 +20,10 @@ struct NearbyView: View {
 
     private var entries: [NearbyEntry] {
         birdhouse.others
-            .map(NearbyEntry.demo(for:))
+            .map { p in
+                p.peer == nil ? NearbyEntry.demo(for: p)
+                    : NearbyEntry.live(for: p, via: p.via.flatMap { v in birdhouse.others.first { $0.peer == v } })
+            }
             .map { e in
                 // A friend's check-in: what it says replaces the fixture's.
                 guard let c = mesh.checkIn(of: e.person) else { return e }
@@ -447,7 +450,7 @@ struct NearbyScene: View {
                 line.move(to: CGPoint(x: 14, y: 46)); line.addLine(to: CGPoint(x: 198, y: 46))
                 ctx.stroke(line, with: .color(Theme.signalText.opacity(0.5)), lineWidth: 2)
             }
-            if hasRelay, let relay = placed.first(where: { !$0.isDirect }), case .through(let via) = relay.route {
+            if hasRelay, let relay = placed.first(where: { !$0.isDirect }), case .through(let via?) = relay.route {
                 Self.chip(&ctx, CGRect(x: 216, y: 16, width: 100, height: 24), "Through \(via.name)", Theme.inkSecondary)
                 var line = Path()
                 line.move(to: CGPoint(x: 206, y: 46)); line.addLine(to: CGPoint(x: 344, y: 46))
@@ -479,7 +482,7 @@ struct NearbyScene: View {
         if !direct.isEmpty { parts.append("Your voice goes straight to \(TalkText.list(direct.map(\.name))).") }
         for e in entries {
             if case .through(let via) = e.route {
-                parts.append("It reaches \(e.person.name) through \(via.name)'s phone.")
+                parts.append("It reaches \(e.person.name) through \(via.map { "\($0.name)'s phone" } ?? "another phone").")
             }
         }
         return parts.isEmpty ? "Nobody can hear you right now." : parts.joined(separator: " ")

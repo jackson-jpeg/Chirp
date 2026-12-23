@@ -14,6 +14,10 @@ struct Person: Identifiable, Hashable {
     /// They closed ChirpChirps (their phone said so): they cannot hear anyone
     /// talk until they open it again. Texts may still reach them over Bluetooth.
     var appClosed = false
+    /// How their presence reached you: 0 straight from their phone, 1 through
+    /// another phone (`via`, when it is someone you know).
+    var hops = 0
+    var via: PeerID? = nil
 
     /// Every field, not just the id: Observation skips telling views about a new
     /// value that is `==` to the old one, so an id-only `==` hid every rename and
@@ -23,6 +27,7 @@ struct Person: Identifiable, Hashable {
     static func == (a: Person, b: Person) -> Bool {
         a.id == b.id && a.name == b.name && a.palette == b.palette && a.chirp == b.chirp
             && a.isYou == b.isYou && a.peer == b.peer && a.appClosed == b.appClosed
+            && a.hops == b.hops && a.via == b.via
     }
     func hash(into h: inout Hasher) { h.combine(id) }
 }
@@ -97,7 +102,7 @@ final class Birdhouse {
             let id = p.id.hex
             guard !isBlocked(id) else { return true }
             let person = Person(id: id, name: p.name, palette: BirdPalette[p.bird], chirp: Int(p.bird.chirp), peer: p.id,
-                                appClosed: p.awaySince != nil)
+                                appClosed: p.awaySince != nil, hops: Int(p.hops), via: p.via)
             if let i = others.firstIndex(where: { $0.id == id }) { others[i] = person } else { others.append(person) }
             return true
         case .text(let t):

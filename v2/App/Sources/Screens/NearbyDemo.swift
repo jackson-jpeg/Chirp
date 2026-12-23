@@ -3,8 +3,10 @@ import SwiftUI
 /// How one person is reached, as Nearby shows them.
 struct NearbyEntry: Identifiable {
     enum Route: Equatable {
-        case direct(strength: String)
-        case through(Person)
+        /// The strength only in the design's fixture; the app measures none.
+        case direct(strength: String?)
+        /// Nil when the phone in between is nobody on your list.
+        case through(Person?)
     }
 
     var person: Person
@@ -28,8 +30,10 @@ struct NearbyEntry: Identifiable {
 
     var statusText: String {
         let how: String = switch route {
-        case .direct(let strength): "Direct · \(strength)"
-        case .through(let p): "Through \(p.name)'s phone"
+        case .direct(let strength?): "Direct · \(strength)"
+        case .direct(nil): "Direct"
+        case .through(let p?): "Through \(p.name)'s phone"
+        case .through(nil): "Through another phone"
         }
         if person.appClosed { return "App closed · can't hear you talk" }
         return checkedIn ? how + " · sharing where they are" : how
@@ -49,6 +53,12 @@ struct NearbyEntry: Identifiable {
 }
 
 extension NearbyEntry {
+    /// Someone heard on the air: the route their presence took (ChirpCore
+    /// `Roster.Person.hops` and `via`), with no made-up strength or distance.
+    static func live(for person: Person, via: Person?) -> NearbyEntry {
+        NearbyEntry(person: person, route: person.hops == 0 ? .direct(strength: nil) : .through(via))
+    }
+
     /// The rows of `Nearby.dc.html`, keyed by person.
     static func demo(for person: Person) -> NearbyEntry {
         switch person.id {

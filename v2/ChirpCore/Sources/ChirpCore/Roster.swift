@@ -86,6 +86,9 @@ public struct Roster: Sendable {
         /// When this person said they closed the app (`Away`, their clock): they
         /// cannot hear anyone talk until a presence sent after it, which clears it.
         public var awaySince: Date? = nil
+        /// The phone the newest presence came in on, when it was relayed
+        /// (`hops` > 0): "Through Jon's phone". Nil when direct.
+        public var via: PeerID? = nil
     }
 
     /// Gone after this long without a presence or any packet.
@@ -100,13 +103,14 @@ public struct Roster: Sendable {
 
     /// Returns true when this person is new to the list.
     @discardableResult
-    public mutating func update(with presence: Presence, hops: UInt8, now: Date) -> Bool {
+    public mutating func update(with presence: Presence, hops: UInt8, via link: PeerID? = nil, now: Date) -> Bool {
         let isNew = people[presence.peer] == nil
         // A presence sent before they closed the app (a late relay copy) does
         // not bring them back; only a newer one does.
         if let away = people[presence.peer]?.awaySince, presence.sentAt <= away { return false }
         people[presence.peer] = Person(id: presence.peer, name: presence.name, bird: presence.bird, signingKey: presence.signingKey,
-                                       agreementKey: presence.agreementKey, lastSeen: now, hops: hops)
+                                       agreementKey: presence.agreementKey, lastSeen: now, hops: hops,
+                                       via: hops > 0 && link != presence.peer ? link : nil)
         return isNew
     }
 
