@@ -264,19 +264,19 @@ p { margin: 0; }
 .hero-slim { position: absolute; left: 0; right: 0; top: 0; z-index: 6; background: transparent; }
 @media (max-width: 560px) { .hero-slim .nav-links { display: none; } }
 .wire { --w-sky-top: #8FCBEA; --w-sky-mid: #BFE3F7; --w-sky-bottom: #EAF6FC; --w-cloud: #7D8CA6; --w-rain: #6F8FB8;
-        --w-rain-front: rgba(111,143,184,.55); --w-rock: #6E87A6; --w-lake: #8FCBEA; --w-ground: #9CCB8E;
+        --w-rain-front: rgba(111,143,184,.55); --w-rock: #6E87A6; --w-rock-shade: #56708F; --w-range: #A7BDD3; --w-lake: #8FCBEA; --w-ground: #9CCB8E;
         --w-wire: #14233F; --w-post: #7A5A3A;
         position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden;
         background: linear-gradient(var(--w-sky-top), var(--w-sky-mid) 55%, var(--w-sky-bottom)); }
 @media (prefers-color-scheme: dark) {
     .wire { --w-sky-top: #0A1426; --w-sky-mid: #13223B; --w-sky-bottom: #1C2D47; --w-cloud: #4A5A75; --w-rain: #5D7BA3;
-            --w-rain-front: rgba(93,123,163,.5); --w-rock: #3A4E6B; --w-lake: #24557A; --w-ground: #2D4A3A;
+            --w-rain-front: rgba(93,123,163,.5); --w-rock: #3A4E6B; --w-rock-shade: #2C3D57; --w-range: #1F2E47; --w-lake: #24557A; --w-ground: #2D4A3A;
             --w-wire: #C7D5E6; --w-post: #9C7A55; }
 }
 .wire-stage { position: absolute; inset: 0; }
 .wire-scene { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.w-lock, html.w-lock body { overflow: hidden; overscroll-behavior: none; }
-.w-mountain { fill: var(--w-rock); } .w-snow { fill: #F4FAFF; } .w-lake { fill: var(--w-lake); } .w-ground { fill: var(--w-ground); }
+.w-mountain { fill: var(--w-rock); } .w-shade { fill: var(--w-rock-shade); } .w-range { fill: var(--w-range); } .w-range-snow { fill: #F4FAFF; opacity: .8; } .w-snowline { stroke: #F4FAFF; opacity: .75; } .w-snow { fill: #F4FAFF; } .w-lake { fill: var(--w-lake); } .w-ground { fill: var(--w-ground); }
 .w-tent path { fill: #F2A100; } .w-tent .w-door { fill: #8A5A00; }
 .w-tentglow { animation: w-glowf 1.3s ease-in-out infinite alternate; }
 @keyframes w-glowf { from { opacity: .55; } to { opacity: 1; } }
@@ -345,12 +345,12 @@ html.w-lock, html.w-lock body { overflow: hidden; overscroll-behavior: none; }
 .wire-you { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 14px; border-radius: 999px;
             background: color-mix(in srgb, var(--card) 88%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
             box-shadow: 0 6px 18px rgba(20,35,63,.14); max-width: 100%; }
-.wire-name { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 14px; color: var(--ink-body); white-space: nowrap; }
-.wire-name input { width: 7.4em; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--sky-chip);
+.wire-name { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 14px; color: var(--ink-body); white-space: nowrap; }
+.wire-name input { width: 6.6em; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--sky-chip);
                    font: inherit; font-size: 16px; font-weight: 900; color: var(--ink); }
 .wire-name input::placeholder { color: var(--ink-body); opacity: .65; }
 .wire-colors { display: flex; gap: 4px; }
-.wire-colors button { width: 36px; height: 36px; margin: 2px; border-radius: 50%; border: 3px solid var(--card); background: var(--sw); padding: 0;
+.wire-colors button { width: 34px; height: 34px; margin: 1px; border-radius: 50%; border: 3px solid var(--card); background: var(--sw); padding: 0;
                       cursor: pointer; transition: transform .15s cubic-bezier(.3,1.6,.5,1), box-shadow .15s; }
 .wire-colors button[aria-checked="true"] { box-shadow: 0 0 0 2.5px var(--ink); transform: scale(1.1); }
 .wire-note { margin: 0; max-width: 26em; padding: 6px 12px; border-radius: 14px; text-align: center; font-size: 12.5px; line-height: 1.4; color: var(--ink-body);
@@ -380,6 +380,7 @@ html.w-lock, html.w-lock body { overflow: hidden; overscroll-behavior: none; }
 .wire-end-actions { display: flex; gap: 10px; }
 .wire-end-note { margin: 0; color: #FFFFFF; font-weight: 800; font-size: 14px; text-align: center; min-height: 1.4em; max-width: 24em; }
 @media (min-width: 900px) { .wire-status { top: 84px; } }
+@media (max-width: 440px) { .wire-name span { display: none; } .wire-you { padding-left: 6px; } }
 @media (prefers-reduced-motion: reduce) {
     .w-rain, .w-front-rain, .w-fire path, .w-cloud, .w-bob, [data-bird="jon"] .w-bob, .w-drips circle, .w-shimmer, .w-tentglow,
     .w-bird.pass .w-hop, .wire.ask .w-ring, .wire.maya-ask .w-ring-maya, .wire.maya-ask .w-wave, .wire.strike .w-bolt, .w-pageflash.on,

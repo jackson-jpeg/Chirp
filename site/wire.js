@@ -608,21 +608,28 @@
     try { await Promise.all([document.fonts.load('900 64px Nunito'), document.fonts.load('800 30px Nunito')]); } catch (_) {}
     var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d'), font = '"Nunito", ui-rounded, system-ui, sans-serif';
-    var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#8FCBEA'); sky.addColorStop(.6, '#CDEAF8'); sky.addColorStop(1, '#F4FAFE');
+    var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#060D1C'); sky.addColorStop(.55, '#13223B'); sky.addColorStop(1, '#1C2D47');
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
-    var k = 1.9, ox = (W - 390 * k) / 2, oy = 300 - 60 * k;
+    var k = 1.6, ox = (W - 390 * k) / 2, oy = 392;
+    g.strokeStyle = 'rgba(140,170,210,.35)'; g.lineWidth = 3; g.lineCap = 'round';
+    for (var ri = 0; ri < 90; ri++) { var rx = (ri * 137) % W, ry = (ri * 293) % H; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 8, ry + 28); g.stroke(); }
     g.save(); g.translate(ox, oy); g.scale(k, k);
-    g.fillStyle = '#7D8CA6'; [[150, 82, 26], [182, 70, 32], [218, 80, 26], [245, 90, 18]].forEach(function (a) { g.beginPath(); g.arc(a[0], a[1], a[2], 0, Math.PI * 2); g.fill(); }); g.fillRect(128, 84, 130, 24);
+    g.fillStyle = '#4A5A75'; [[150, 82, 26], [182, 70, 32], [218, 80, 26], [245, 90, 18]].forEach(function (a) { g.beginPath(); g.arc(a[0], a[1], a[2], 0, Math.PI * 2); g.fill(); }); g.fillRect(128, 84, 130, 24);
     if (!friends.jon.here) { g.strokeStyle = '#FFD43B'; g.lineWidth = 5; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(new Path2D('M206 104 L190 132 L202 132 L186 162')); }
-    g.fillStyle = '#6E87A6'; g.fill(new Path2D('M58 525 L170 205 Q195 160 220 205 L332 525 Z'));
-    g.fillStyle = '#F4FAFF'; g.fill(new Path2D('M170 205 Q195 160 220 205 L210 222 L198 210 L186 226 L177 214 Z'));
-    g.fillStyle = '#9CCB8E'; g.fill(new Path2D('M-200 522 Q20 500 120 518 Q200 532 270 518 Q340 504 590 520 V710 H-200 Z'));
-    g.fillStyle = '#8FCBEA'; g.beginPath(); g.ellipse(195, 537, 130, 24, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1F2E47'; g.fill(new Path2D('M-900 525 L-300 420 L-200 380 L-120 360 L-60 410 L10 300 L70 380 L120 330 L195 300 L270 330 L320 290 L380 370 L440 310 L520 400 L600 380 L700 430 L1290 525 Z'));
+    g.fillStyle = 'rgba(244,250,255,.8)'; g.fill(new Path2D('M10 300 L-2 322 L10 316 L22 324 Z M320 290 L308 312 L320 306 L333 314 Z M440 310 L430 328 L441 323 L452 330 Z'));
+    g.fillStyle = '#3A4E6B'; g.fill(new Path2D('M58 525 L104 392 L122 402 L170 205 Q195 160 220 205 L258 318 L274 310 L332 525 Z'));
+    g.fillStyle = '#2C3D57'; g.fill(new Path2D('M197 170 Q210 182 220 205 L258 318 L274 310 L332 525 L214 525 L236 420 L206 300 Z'));
+    g.fillStyle = '#F4FAFF'; g.fill(new Path2D('M170 205 Q195 160 220 205 L213 225 L201 213 L190 231 L180 217 L172 228 Z'));
+    g.strokeStyle = 'rgba(244,250,255,.75)'; g.lineWidth = 3; g.lineCap = 'round'; g.stroke(new Path2D('M182 236 l-10 30 M205 232 l9 28 M195 244 l-2 22 M118 404 l-6 16 M264 322 l6 16'));
+    g.fillStyle = '#2D4A3A'; g.fill(new Path2D('M-900 516 Q-300 498 20 506 Q100 512 120 518 Q200 532 270 518 Q340 504 600 512 Q900 520 1290 506 V710 H-900 Z'));
+    g.fillStyle = '#24557A'; g.beginPath(); g.ellipse(195, 537, 130, 24, 0, 0, Math.PI * 2); g.fill();
+    var tg = g.createRadialGradient(108, 486, 0, 108, 486, 50); tg.addColorStop(0, 'rgba(255,179,71,.85)'); tg.addColorStop(1, 'rgba(255,179,71,0)'); g.fillStyle = tg; g.beginPath(); g.arc(108, 486, 50, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#F2A100'; g.fill(new Path2D('M76 502 L108 454 L140 502 Z')); g.fillStyle = '#8A5A00'; g.fill(new Path2D('M108 466 L99 502 L117 502 Z'));
     g.fillStyle = '#FF7A45'; g.fill(new Path2D('M150 502 q8 -18 2 -30 q12 10 10 22 q6 -6 4 -14 q10 12 2 22 Z'));
     var v = lastRoute ? lastRoute.via : friends.maya;
     ['M60 404 Q132 330 195 142', 'M195 142 Q258 330 330 404', 'M60 404 Q120 500 195 488', 'M195 488 Q270 500 330 404'].forEach(function (d, i) {
-      g.strokeStyle = 'rgba(20,35,63,' + ((v === friends.jon) === (i < 2) ? '.9' : '.2') + ')'; g.lineWidth = 3.2; g.stroke(new Path2D(d));
+      g.strokeStyle = 'rgba(199,213,230,' + ((v === friends.jon) === (i < 2) ? '.9' : '.2') + ')'; g.lineWidth = 3.2; g.stroke(new Path2D(d));
     });
     if (lastRoute) {
       g.fillStyle = 'rgba(255,197,49,.4)'; g.fill(new Path2D(ribbonPath(lastRoute.route.pts, lastSong, 14)));
@@ -633,22 +640,23 @@
     if (friends.jon.here) drawBird(g, 195, 124, 0.15, JON, false);
     drawBird(g, 195, 470, 0.15, MAYA, false, v === friends.maya);
     drawBird(g, 330, 386, 0.18, other.palette, true, true);
-    g.font = '900 15px ' + font; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#E3F3FB'; g.fillStyle = '#14233F';
+    g.font = '900 15px ' + font; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#13223B'; g.fillStyle = '#F2F8FC';
     [[me.name || 'Me', 60, 520], ['Maya', 250, 470], [other.name, 330, 520]].concat(friends.jon.here ? [['Jon', 236, 172]] : []).forEach(function (t) { g.strokeText(t[0], t[1], t[2]); g.fillText(t[0], t[1], t[2]); });
     g.restore();
-    g.textAlign = 'left'; g.fillStyle = '#14233F'; g.font = '900 30px ' + font; g.fillText('CHIRPCHIRPS', 64, 92);
+    g.textAlign = 'left'; g.fillStyle = '#FFC531'; g.font = '900 30px ' + font; g.fillText('CHIRPCHIRPS', 64, 92);
+    g.fillStyle = '#F2F8FC';
     g.font = '900 74px ' + font;
     var who = me.name || 'I';
     var head = replying ? who + ' answered ' + other.name + ' in bird.' : (usedSample ? who + ' sent a bird over the storm.' : who + ' said it in bird, over a mountain.');
     var y = wrap(g, head, 64, 178, best ? 700 : 950, 80);
-    g.fillStyle = '#2B3D5C'; g.font = '800 32px ' + font;
+    g.fillStyle = '#C7D5E6'; g.font = '800 32px ' + font;
     wrap(g, v.where.charAt(0).toUpperCase() + v.where.slice(1) + ' through ' + v.name + '\u2019s phone. No signal.', 64, y + 12, best ? 700 : 950, 42);
     if (best) {
       g.fillStyle = '#FFC531'; g.beginPath(); g.arc(940, 190, 100, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#F2A100'; g.lineWidth = 8; g.stroke();
       g.fillStyle = '#14233F'; g.textAlign = 'center'; g.font = '900 92px ' + font; g.fillText(String(best), 940, 218);
       g.font = '900 24px ' + font; g.fillText('BIRD CALL', 940, 258);
     }
-    g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; roundRect(g, 150, 1236, 780, 76, 38); g.fill();
+    g.textAlign = 'center'; g.fillStyle = '#FFC531'; roundRect(g, 150, 1236, 780, 76, 38); g.fill();
     g.fillStyle = '#14233F'; g.font = '900 38px ' + font; g.fillText('Guess what I said: chirpchirps.com', W / 2, 1287);
     return new Promise(function (r) { c.toBlob(r, 'image/png'); });
   }
