@@ -115,7 +115,7 @@ struct ChatView: View {
         case .message(let m):
             switch m.sender {
             case .person(let p): ChatIncomingRow(message: m, person: p)
-            case .you: ChatOutgoingRow(message: m, othersCount: birdhouse.others.count)
+            case .you: ChatOutgoingRow(message: m, others: birdhouse.others.map(\.id))
             }
         }
     }
@@ -350,7 +350,14 @@ struct ChatIncomingRow: View {
 /// and under it who has heard it.
 struct ChatOutgoingRow: View {
     var message: ChatMessage
-    var othersCount: Int
+    /// Who is in the birdhouse now: "all" only when every one of them heard it.
+    var others: [String]
+
+    /// "Heard by all N" only when everyone here now is among those who heard
+    /// it (not just as many people: someone may have left and someone new come).
+    static func heardByAll(_ heard: [String], others: [String]) -> Bool {
+        others.count > 1 && Set(others).isSubset(of: Set(heard))
+    }
 
     private static let bubble = UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20,
                                                        bottomTrailingRadius: 6, topTrailingRadius: 20,
@@ -408,12 +415,12 @@ struct ChatOutgoingRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Sent, not heard yet")
         case .heardBy(let people):
-            let all = people.count == othersCount && people.count > 1
+            let all = Self.heardByAll(people.map(\.id), others: others)
             HStack(spacing: 4) {
                 ChatTicks(double: true)
                     .stroke(Theme.signalText, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     .frame(width: 16, height: 12)
-                Text(all ? "Heard by all \(people.count)" : "Heard by \(TalkText.list(people.map(\.name)))")
+                Text(all ? "Heard by all \(others.count)" : "Heard by \(TalkText.list(people.map(\.name)))")
             }
             .font(.nunito(12, .heavy, relativeTo: .caption))
             .foregroundStyle(Theme.inkSecondary)
