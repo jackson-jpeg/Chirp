@@ -55,7 +55,7 @@
     if (from && s >= 1 && s <= 99) {
       dare = { from: from, score: s };
       var el = $('.wire-dare');
-      el.textContent = from + '\u2019s bird call made it over the mountain with a ' + s + '. Hold your bird and beat it.';
+      el.textContent = from + '\u2019s bird call scored ' + s + ' over the mountain. Hold your bird and beat it.';
       el.hidden = false;
     }
   })();
@@ -475,7 +475,7 @@
     // Headline
     g.fillStyle = '#6A4BD6'; g.font = '900 30px ' + font; g.fillText('CHIRPCHIRPS', 72, 104);
     g.fillStyle = '#14233F'; g.font = '900 72px ' + font;
-    var head = usedSample ? 'A voice beat the storm.' : (name ? name + '\u2019s voice beat the storm.' : 'My voice beat the storm.');
+    var head = usedSample ? (name ? name + '\u2019s bird beat the storm.' : 'My bird beat the storm.') : (name ? name + '\u2019s voice beat the storm.' : 'My voice beat the storm.');
     var y = wrap(g, head, 72, 186, sc ? 700 : 936, 80);
     g.fillStyle = '#2B3D5C'; g.font = '800 32px ' + font;
     var via = lastRoute ? lastRoute.via : friends.maya;
@@ -492,10 +492,10 @@
       g.font = '900 26px ' + font; g.fillText('BIRD CALL', 912, 284); g.textAlign = 'left';
     }
     // The scene, redrawn
-    var k = 1.62, ox = (W - 390 * k) / 2, oy = 420;
+    var k = 1.46, ox = (W - 390 * k) / 2, oy = 380;
     g.save(); g.translate(ox, oy); g.scale(k, k);
-    g.save(); g.beginPath(); g.roundRect ? g.roundRect(0, 0, 390, 520, 26) : g.rect(0, 0, 390, 520); g.clip();
-    var s2 = g.createLinearGradient(0, 0, 0, 520); s2.addColorStop(0, '#9FD3F1'); s2.addColorStop(1, '#E3F3FB'); g.fillStyle = s2; g.fillRect(0, 0, 390, 520);
+    g.save(); g.beginPath(); g.roundRect ? g.roundRect(0, 0, 390, 560, 26) : g.rect(0, 0, 390, 560); g.clip();
+    var s2 = g.createLinearGradient(0, 0, 0, 560); s2.addColorStop(0, '#9FD3F1'); s2.addColorStop(1, '#E3F3FB'); g.fillStyle = s2; g.fillRect(0, 0, 390, 560);
     g.fillStyle = '#8C9BB3'; [[150, 82, 26], [182, 70, 32], [218, 80, 26], [245, 90, 18]].forEach(function (a) { g.beginPath(); g.arc(a[0], a[1], a[2], 0, Math.PI * 2); g.fill(); });
     g.fillRect(128, 84, 130, 24);
     g.strokeStyle = '#FFD43B'; g.lineWidth = 5; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(new Path2D('M206 104 L190 132 L202 132 L186 162'));
@@ -522,7 +522,7 @@
     g.restore(); g.restore();
     // Footer: the site and the dare
     g.textAlign = 'center'; g.fillStyle = '#14233F'; g.font = '900 44px ' + font;
-    g.fillText(sc ? 'Beat my ' + sc + ' at chirpchirps.com' : 'Try yours at chirpchirps.com', W / 2, 1300);
+    g.fillText(sc ? 'Beat my ' + sc + ' at chirpchirps.com' : 'Try yours at chirpchirps.com', W / 2, 1296);
     return new Promise(function (r) { c.toBlob(r, 'image/png'); });
   }
 
