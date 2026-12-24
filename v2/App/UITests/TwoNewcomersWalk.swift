@@ -23,7 +23,7 @@ final class TwoNewcomersWalk: XCTestCase {
     private var dir = URL(fileURLWithPath: "/tmp")
     private var t0 = Date()
     private var prompts: [String] = []
-    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
     private func log(_ s: String) { print(String(format: "WALK %@ %6.1f %@", role, Date().timeIntervalSince(t0), s)) }
 
