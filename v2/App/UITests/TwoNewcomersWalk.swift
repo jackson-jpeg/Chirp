@@ -23,11 +23,11 @@ final class TwoNewcomersWalk: XCTestCase {
     private var dir = URL(fileURLWithPath: "/tmp")
     private var t0 = Date()
     private var prompts: [String] = []
-    private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
+    @MainActor private var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
     private func log(_ s: String) { print(String(format: "WALK %@ %6.1f %@", role, Date().timeIntervalSince(t0), s)) }
 
-    private func shot(_ app: XCUIApplication, _ name: String) {
+    @MainActor private func shot(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot())
         a.name = "\(role) \(String(format: "%05.1f", Date().timeIntervalSince(t0))) \(name)"
         a.lifetime = .keepAlways
@@ -48,7 +48,7 @@ final class TwoNewcomersWalk: XCTestCase {
     }
 
     /// Answers iOS's prompts as a newcomer would (Allow), and remembers each one.
-    private func answerPrompts(_ seconds: TimeInterval) {
+    @MainActor private func answerPrompts(_ seconds: TimeInterval) {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             let alert = springboard.alerts.firstMatch
@@ -61,19 +61,19 @@ final class TwoNewcomersWalk: XCTestCase {
         }
     }
 
-    private func labels(_ app: XCUIApplication, containing s: String) -> [String] {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", s)).allElementsBoundByIndex.map(\.label)
+    @MainActor private func labels(_ app: XCUIApplication, containing s: String) -> [String] {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", s)).allElementsBoundByIndex.map { $0.label }
     }
 
     /// Talk's status line, as the person reads it.
-    private func status(_ app: XCUIApplication) -> String {
+    @MainActor private func status(_ app: XCUIApplication) -> String {
         for key in ["on the line", "hearing you", "the line", "Local Network"] { if let s = labels(app, containing: key).first { return s } }
         return "(no status line)"
     }
 
     /// Watches the status for `seconds`, logging each change; true once it says `want`.
     @discardableResult
-    private func watch(_ app: XCUIApplication, _ seconds: TimeInterval, until want: String? = nil) -> Bool {
+    @MainActor private func watch(_ app: XCUIApplication, _ seconds: TimeInterval, until want: String? = nil) -> Bool {
         var last = ""
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
@@ -85,7 +85,7 @@ final class TwoNewcomersWalk: XCTestCase {
         return false
     }
 
-    private func hold(_ app: XCUIApplication, seconds: TimeInterval) {
+    @MainActor private func hold(_ app: XCUIApplication, seconds: TimeInterval) {
         let talk = app.buttons["Hold to talk"]
         guard talk.waitForExistence(timeout: 5) else { log("NO Hold to talk button"); return }
         log("HOLD start")
