@@ -2,8 +2,9 @@
 # The two-newcomer walk (v2/App/UITests/TwoNewcomersWalk.swift) as ONE job holding both of the
 # mini's simulator lanes (the lead, 2026-12-24): build once, then start Priya on Shared iPhone
 # Pro Max A and Sam on B together. Run it only as:
-#   heavy --label chirp-two-walk -- hub-lock mac-sim-mini -- hub-lock mac-sim-mini-2 -- \
+#   hub-lock mac-sim-mini -- hub-lock mac-sim-mini-2 -- heavy --label chirp-two-walk -- \
 #     bash scripts/walk/two-newcomers.sh <out dir on the VPS>
+# Lanes first, heavy last (the lead, 2026-12-24): waiting for the simulators never holds a heavy place.
 # Both lanes are held by the callers above; the nested `ios test`s run inside them.
 set -euo pipefail
 OUT=${1:?out dir}; mkdir -p "$OUT"
