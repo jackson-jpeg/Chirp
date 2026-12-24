@@ -184,4 +184,51 @@ final class TwoNewcomersWalk: XCTestCase {
         shot(app, "End")
         put("done-\(role)")
     }
+
+    /// One newcomer alone (the lead, 2026-12-24): what most people see first, with nobody else
+    /// there yet. `WALK_SOLO=1` on one lane; no other runner, no files. Every iOS prompt is
+    /// answered and logged where it appears, with a screenshot at each step.
+    @MainActor
+    func testOneNewcomerAlone() throws {
+        guard env["WALK_SOLO"] == "1" else { throw XCTSkip("WALK_SOLO not set") }
+        role = "S"
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboarded", "NO", "-freshTerms", "-ChirpSineMic", "YES"]
+        t0 = Date()
+        app.launch()
+        log("OPEN")
+        let start = app.buttons["welcome.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 15), "No Welcome")
+        shot(app, "Welcome"); log("SEE Welcome")
+        start.tap(); log("TAP Start a birdhouse")
+        let name = app.textFields["birdhouse.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        shot(app, "Name your birdhouse")
+        app.type("Parking lot", into: name); log("TYPE birdhouse name")
+        app.buttons["birdhouse.next"].tap(); log("TAP Next")
+        answerPrompts(2)
+        shot(app, "Terms"); app.agreeToTermsIfAsked(); log("TAP Agree (Terms)")
+        answerPrompts(2)
+        app.nameBirdIfEmpty("Priya"); log("TYPE bird name Priya")
+        let hop = app.buttons["Hop on the line"]
+        XCTAssertTrue(hop.waitForExistence(timeout: 5))
+        shot(app, "Make your bird")
+        hop.tap(); log("TAP Hop on the line")
+        XCTAssertTrue(app.buttons["Hold to talk"].waitForExistence(timeout: 10), "Never reached Talk")
+        log("SEE Talk")
+        shot(app, "Talk, first second")
+        answerPrompts(8)
+        if !prompts.isEmpty { log("PROMPTS on arriving at Talk: \(prompts.count)"); shot(app, "Talk after the prompts") }
+        log("WATCH 45 s alone, nothing pressed")
+        _ = watch(app, 45)
+        shot(app, "Talk, 45 s alone")
+        log("IS IT WORKING? alone 45 s, status=\(status(app))")
+        let before = prompts.count
+        hold(app, seconds: 4); answerPrompts(20)
+        if prompts.count > before { log("HOLD again after \(prompts.count - before) prompt(s) on the first hold"); shot(app, "After the first-hold prompts"); hold(app, seconds: 4) }
+        shot(app, "After the first talk, alone")
+        _ = watch(app, 10)
+        log("END prompts=\(prompts.count) [\(prompts.joined(separator: " | "))] status=\(status(app))")
+        shot(app, "End")
+    }
 }
