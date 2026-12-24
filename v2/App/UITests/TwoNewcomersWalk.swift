@@ -232,6 +232,14 @@ final class TwoNewcomersWalk: XCTestCase {
         hold(app, seconds: 4); answerPrompts(20)
         if prompts.count > before { log("HOLD again after \(prompts.count - before) prompt(s) on the first hold"); shot(app, "After the first-hold prompts"); hold(app, seconds: 4) }
         shot(app, "After the first talk, alone")
+        // The mini's simulator has no microphone, so its alert covers the card; close it to see what a real phone shows.
+        let micAlert = app.alerts["The microphone isn't working"]
+        if micAlert.exists {
+            micAlert.buttons["OK"].tap(); log("TAP OK (simulator has no microphone)")
+            shot(app, "After the first talk, alert closed")
+            let card = app.staticTexts["talk.spokeToNobody"]
+            log("SEE warm line \(card.exists ? card.label : "missing"), invite=\(app.buttons["talk.inviteAfterTalk"].exists)")
+        }
         _ = watch(app, 10)
         log("END prompts=\(prompts.count) [\(prompts.joined(separator: " | "))] status=\(status(app))")
         shot(app, "End")
