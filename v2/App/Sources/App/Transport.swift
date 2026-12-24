@@ -97,8 +97,13 @@ final class Transport {
     }
 
     /// Set by the first `start()`: the user has asked for other phones, so
-    /// the radio comes back each time the app does.
-    @ObservationIgnored private var wanted = false
+    /// the radio comes back each time the app does. Kept across launches
+    /// (the two-newcomer walk, 2026-12-24): a friend who reopens the app to
+    /// listen is found again without having to talk first.
+    @ObservationIgnored private var wanted: Bool {
+        get { RadioWish.wanted() }
+        set { RadioWish.set(newValue) }
+    }
 
     /// Off in the background (foreground only, 2.5.4); back on return, once wanted.
     func follow(_ phase: ScenePhase) {
@@ -270,4 +275,15 @@ private final class LinkConnection {
         closed = true
         onClose?()
     }
+}
+
+/// Whether this phone has asked for other phones, kept across launches.
+enum RadioWish {
+    static let key = "ChirpRadioWanted"
+    static func wanted(_ d: UserDefaults = .standard) -> Bool { d.bool(forKey: key) }
+    static func set(_ on: Bool, _ d: UserDefaults = .standard) { d.set(on, forKey: key) }
+    /// Talk brings the radio up as you arrive on a real birdhouse, so the
+    /// friends you are with find you before anyone talks. Never in Demo Mode
+    /// (sandboxed) or a screenshot run.
+    static func startsOnTalk(sandboxed: Bool, screenshotRun: Bool) -> Bool { !sandboxed && !screenshotRun }
 }

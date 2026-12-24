@@ -52,6 +52,11 @@ struct TalkView: View {
     var body: some View {
         @Bindable var voice = voice
         content
+            .onAppear {
+                // Hop on the line is the tap that asks for other phones: Local Network asks now,
+                // and the friends you are with can find you before anyone talks.
+                if RadioWish.startsOnTalk(sandboxed: transport.sandboxed, screenshotRun: router.screenshotRun) { transport.start() }
+            }
             .alert("The microphone isn't working", isPresented: $voice.microphoneUnavailable) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -614,7 +619,7 @@ struct TalkView: View {
     private func start() {
         holding = true
         holdStart = .now
-        // The first hold is the tap that needs other phones: Local Network asks now.
+        // Usually already up since Talk appeared; a no-op then.
         transport.start()
         // Asks for the line; the microphone opens only if it is free.
         voice.press()
