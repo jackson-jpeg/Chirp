@@ -52,7 +52,7 @@ Missing any one: do not submit; file it with needs-you and move on. The foreman 
 
 ## Queue
 
-- [ ] First five minutes (the lead, 2026-12-24): before-walk blocked on hub-lock giving a two-lane job only lane 2's device (lead item b0857021, fix proposed). Fixes on `first-five-fixes` (wt-five): 1 radio up on Talk, 2 open (pick from the walk), 3 Talk says looking / Local Network off. Then before and after walks, one lead note, Jackson's two-iPhone list for the 28th (AirDrop invite opens Safari in TestFlight)
+- [ ] First five minutes (the lead, 2026-12-24): solo walk before/after sent to the lead with pictures. `first-five-fixes` (wt-five) has fixes 1 and 3, app tests pass. Waiting on the lead to pick fix 2 (default the birdhouse name, or keep the colours above the keyboard). Two-person walk impossible today (heavy: one job per session). Jackson's two-iPhone list for the 28th is in the lead note
 - [x] App Review video (part 2) MET 2026-12-07: recorded on Jackson's iPhone, trimmed, Jackson approved (1060eb88), live at chirpchirps.com/review/ (link in 2.0.0.md parts 1 and 2)
 - [x] Big Birdhouse in all 175 territories + new ones, 2.0.0 copyright '2026 Unpossible Studio LLC' (Jackson 90ace811; the lead relayed his yes to the repo script, 17:42 UTC). DONE 2026-12-07 with scripts/asc/set-iap-availability-copyright.rb; read back: 175 territories, new ones on, IAP READY_TO_SUBMIT, copyright set. Attach the IAP to 2.0.0 at submission
 - [x] Upload the 7 App Store screenshots to 2.0.0's 6.9" set: done 2026-12-08 with `scripts/asc/upload-screenshots.rb` (Jackson: 465ab195 the shots, b482c68e the upload, 766a1ee5 replacing the six 1.0 shots). Read back 7 COMPLETE 1320x2868 in order; VPS and Mac copies deleted; part 3 MET
