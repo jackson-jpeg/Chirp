@@ -82,7 +82,8 @@ struct TalkView: View {
                         .padding(.top, 16)
                         .padding(.horizontal, 16)
                     Group {
-                        if let invite = aloneInvite { inviteCard(invite.channel, link: invite.link) } else { captionCard }
+                        if let words = spokeToNobodyWords { spokeToNobodyCard(words) }
+                        else if let invite = aloneInvite { inviteCard(invite.channel, link: invite.link) } else { captionCard }
                     }
                     .padding(.top, 12)
                     .padding(.horizontal, 16)
@@ -361,6 +362,35 @@ struct TalkView: View {
         return (channel, link)
     }
 
+    private var spokeToNobodyWords: String? {
+        line == .quiet ? Self.afterTalkingAlone(spokeToNobody: spokeToNobody, hearing: birdhouse.hearing.count, inDemo: mesh.inDemo) : nil
+    }
+
+    /// Right after a hold with nobody there (the lead, 2026-12-24): one warm line and
+    /// Invite someone, in the card just above the button, where the eyes are when you let go.
+    private func spokeToNobodyCard(_ words: String) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(words)
+                    .font(.nunito(17, .black, relativeTo: .headline))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("talk.spokeToNobody")
+                if let channel = mesh.birdhouseChannel, let link = BirdhouseInvite.link(for: channel) {
+                    ShareLink(item: link,
+                              subject: Text("Join \(channel.name) on ChirpChirps"),
+                              message: Text("Join my birdhouse on ChirpChirps, so we can talk with no signal. Open this link on your iPhone.")) {
+                        Label("Invite someone", systemImage: "person.badge.plus")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .accessibilityIdentifier("talk.inviteAfterTalk")
+                }
+            }
+        }
+        .transition(.opacity)
+        .accessibilityElement(children: .contain)
+    }
+
     private func inviteCard(_ channel: Channel, link: URL) -> some View {
         Card {
             VStack(alignment: .leading, spacing: 6) {
@@ -596,28 +626,9 @@ struct TalkView: View {
                 .font(.nunito(21, .black, relativeTo: .title3))
                 .padding(.top, talking ? 6 : 0)
                 .accessibilityHidden(true)
-            if line == .quiet, let words = Self.afterTalkingAlone(spokeToNobody: spokeToNobody, hearing: birdhouse.hearing.count, inDemo: mesh.inDemo) {
-                VStack(spacing: 8) {
-                    Text(words)
-                        .font(.meta)
-                        .foregroundStyle(Theme.ink)
-                        .accessibilityIdentifier("talk.spokeToNobody")
-                    if let channel = mesh.birdhouseChannel, let link = BirdhouseInvite.link(for: channel) {
-                        ShareLink(item: link,
-                                  subject: Text("Join \(channel.name) on ChirpChirps"),
-                                  message: Text("Join my birdhouse on ChirpChirps, so we can talk with no signal. Open this link on your iPhone.")) {
-                            Label("Invite someone", systemImage: "person.badge.plus")
-                                .font(.label)
-                        }
-                        .accessibilityIdentifier("talk.inviteAfterTalk")
-                    }
-                }
-                .transition(.opacity)
-            } else {
-                Text(subtitle)
-                    .font(.meta)
-                    .foregroundStyle(Theme.inkSecondary)
-            }
+            Text(subtitle)
+                .font(.meta)
+                .foregroundStyle(Theme.inkSecondary)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)

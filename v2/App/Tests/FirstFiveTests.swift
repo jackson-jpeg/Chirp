@@ -30,3 +30,14 @@ struct FirstFiveTests {
         #expect(TalkView.afterTalkingAlone(spokeToNobody: true, hearing: 0, inDemo: true) == nil)
     }
 }
+
+@Suite("Typing over the suggested birdhouse name")
+struct SuggestedNameEditTests {
+    typealias V = NameBirdhouseView
+    @Test("Letters typed after the untouched suggestion replace it")
+    func replaces() { #expect(V.firstEdit(from: V.suggestedName, to: V.suggestedName + "Camp") == "Camp") }
+    @Test("Deleting from the suggestion keeps what is left")
+    func deleting() { #expect(V.firstEdit(from: V.suggestedName, to: "Our bird") == "Our bird") }
+    @Test("A name already changed is never touched")
+    func later() { #expect(V.firstEdit(from: "Camp", to: "Camps") == "Camps") }
+}

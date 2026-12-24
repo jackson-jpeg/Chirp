@@ -19,6 +19,16 @@ struct NameBirdhouseView: View {
     static let suggestedName = "Our birdhouse"
     @State private var name = NameBirdhouseView.suggestedName
     @State private var selection: TextSelection?
+    /// Set by the first change to the name; after it the field is plain.
+    @State private var touched = false
+
+    /// The first keystrokes into the untouched suggestion replace it, even when the
+    /// selection did not hold (a tap moved the caret; the suite's "Camp" became
+    /// "Our birdhouseCamp", 2026-12-24). Deleting or editing inside it is left alone.
+    static func firstEdit(from old: String, to new: String) -> String {
+        guard old == suggestedName, new.count > old.count, new.hasPrefix(old) else { return new }
+        return String(new.dropFirst(old.count))
+    }
     @FocusState private var focused: Bool
 
     private var clean: String { BirdhouseInvite.cleanName(name) }
@@ -47,7 +57,15 @@ struct NameBirdhouseView: View {
             focused = true
             if name == Self.suggestedName { selection = TextSelection(range: name.startIndex..<name.endIndex) }
         }
-        .onChange(of: name) { _, new in
+        .onChange(of: focused) { _, f in
+            if f, !touched, name == Self.suggestedName { selection = TextSelection(range: name.startIndex..<name.endIndex) }
+        }
+        .onChange(of: name) { old, new in
+            if !touched {
+                touched = true
+                let first = Self.firstEdit(from: old, to: new)
+                if first != new { name = first; return }
+            }
             if new.count > BirdhouseInvite.maxNameLength { name = String(new.prefix(BirdhouseInvite.maxNameLength)) }
         }
     }
