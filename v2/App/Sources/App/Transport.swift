@@ -21,6 +21,10 @@ final class Transport {
     /// Phones with a working link right now.
     private(set) var linked: Set<PeerID> = []
     private(set) var running = false
+    /// iOS said no to Local Network for this app (the browser waits with the
+    /// DNS-SD policy-denied error). Until it is turned on in Settings nobody is
+    /// ever found, so Talk says so (the two-newcomer walk, 2026-12-24).
+    private(set) var localNetworkBlocked = false
     /// Demo Mode: nothing leaves or enters, on either radio.
     var sandboxed = false {
         didSet {
@@ -91,6 +95,9 @@ final class Transport {
                 return (peer, r.endpoint)
             }
             MainActor.assumeIsolated { self?.found(found) }
+        }
+        b.stateUpdateHandler = { [weak self] state in
+            MainActor.assumeIsolated { self?.localNetworkBlocked = RadioWish.blocked(by: state) }
         }
         b.start(queue: .main)
         browser = b
@@ -286,4 +293,12 @@ enum RadioWish {
     /// friends you are with find you before anyone talks. Never in Demo Mode
     /// (sandboxed) or a screenshot run.
     static func startsOnTalk(sandboxed: Bool, screenshotRun: Bool) -> Bool { !sandboxed && !screenshotRun }
+    /// kDNSServiceErr_PolicyDenied: the user turned Local Network off for us.
+    static let policyDenied: DNSServiceErrorType = -65570
+    static func blocked(by state: NWBrowser.State) -> Bool {
+        switch state {
+        case .waiting(.dns(let code)), .failed(.dns(let code)): code == policyDenied
+        default: false
+        }
+    }
 }

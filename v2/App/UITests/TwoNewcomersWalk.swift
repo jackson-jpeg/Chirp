@@ -67,7 +67,7 @@ final class TwoNewcomersWalk: XCTestCase {
 
     /// Talk's status line, as the person reads it.
     private func status(_ app: XCUIApplication) -> String {
-        for key in ["on the line", "hearing you"] { if let s = labels(app, containing: key).first { return s } }
+        for key in ["on the line", "hearing you", "the line", "Local Network"] { if let s = labels(app, containing: key).first { return s } }
         return "(no status line)"
     }
 

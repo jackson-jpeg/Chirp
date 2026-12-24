@@ -301,34 +301,48 @@ struct TalkView: View {
 
     private var statusRow: some View {
         let n = birdhouse.hearing.count
-        let closed = Self.closedWords(birdhouse.appClosed)
-        return HStack(spacing: 8) {
-            if line == .you {
-                TalkDot(fill: Theme.coralHot, ring: Theme.coralSoft)
-                Text("You have the line · \(n) hearing you")
-                    .foregroundStyle(Theme.danger)
-            } else if n == 0 {
-                LineBars()
-                Text(closed.map { "Just you on the line · \($0)" } ?? "Just you on the line")
-                    .foregroundStyle(Theme.inkSecondary)
-            } else {
-                LineBars()
-                Text("You + \(n) on the line · \(closed ?? "all in range")")
-                    .foregroundStyle(Theme.inkSecondary)
+        let radio: LineRadio = transport.localNetworkBlocked ? .blocked : transport.running ? .looking : .off
+        let words = Self.statusWords(hearing: n, closed: Self.closedWords(birdhouse.appClosed),
+                                     holding: line == .you, radio: radio)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                if line == .you {
+                    TalkDot(fill: Theme.coralHot, ring: Theme.coralSoft)
+                    Text(words).foregroundStyle(Theme.danger)
+                } else {
+                    LineBars()
+                    Text(words).foregroundStyle(radio == .blocked ? Theme.danger : Theme.inkSecondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("talk.status")
+            if radio == .blocked {
+                Button("Turn on Local Network in Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                .accessibilityIdentifier("talk.localNetworkSettings")
             }
         }
         .font(.label)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
-    // MARK: Invite while alone
+    enum LineRadio { case off, looking, blocked }
 
-    /// Your own birdhouse with nobody else in it yet (2026-12-22): the quiet card
-    /// becomes the invite, since a birdhouse of one can't talk to anyone and the
-    /// only other way in was the menu under the name. Gone once anyone joins
-    /// (proved on the birdhouse, as Big Birdhouse counts them), and never in the demo.
-    /// "Jon closed the app", "2 closed the app", or nil when nobody did.
+    /// Talk's one status line (the two-newcomer walk, 2026-12-24): alone with
+    /// the radio up it says it is looking, so nobody wonders if it works; with
+    /// Local Network off it says why nobody will ever show up; holding alone
+    /// it no longer says "0 hearing you".
+    static func statusWords(hearing n: Int, closed: String?, holding: Bool, radio: LineRadio) -> String {
+        if radio == .blocked { return "Can't find anyone: Local Network is off" }
+        if holding { return n == 0 ? "You have the line · nobody nearby yet" : "You have the line · \(n) hearing you" }
+        if n == 0 {
+            if let closed { return "Just you on the line · \(closed)" }
+            return radio == .looking ? "Just you on the line · looking for friends nearby" : "Just you on the line"
+        }
+        return "You + \(n) on the line · \(closed ?? "all in range")"
+    }
+
     static func closedWords(_ people: [Person]) -> String? {
         switch people.count {
         case 0: nil
