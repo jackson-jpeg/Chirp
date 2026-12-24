@@ -7,6 +7,6 @@ OUT=$1; mkdir -p "$OUT"; cd "$(dirname "$0")/../../v2"
 export MAC_HOST=mini IOS_KEEP_RUN_DIR=${IOS_KEEP_RUN_DIR:-/Users/sanger/agent-scratch/chirp-1/small-2} HUB_LOCK_SIM_PAIR=1
 hub-lock mac-sim --label "chirp one newcomer $(git rev-parse --short HEAD)" -- \
   heavy --label chirp-one-newcomer -- \
-  ios test chirp --keep-attachments --only ChirpUITests/TwoNewcomersWalk/testOneNewcomerAlone --env WALK_SOLO=1 \
+  ios test chirp --keep-attachments --only ChirpUITests/TwoNewcomersWalk/testOneNewcomerAlone --env WALK_SOLO=1 ${WALK_EXTRA_ENV:-} \
   > "$OUT/run.log" 2>&1 || echo "ios test exit $?" >> "$OUT/run.log"
 grep -h "WALK S " "$OUT/run.log" > "$OUT/walk.txt" || true

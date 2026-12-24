@@ -194,6 +194,8 @@ final class TwoNewcomersWalk: XCTestCase {
         role = "S"
         let app = XCUIApplication()
         app.launchArguments = ["-onboarded", "NO", "-freshTerms", "-ChirpSineMic", "YES"]
+        // WALK_AX5=1: the same walk at the largest text size.
+        if env["WALK_AX5"] == "1" { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         t0 = Date()
         app.launch()
         log("OPEN")
