@@ -30,9 +30,15 @@ struct MakeBirdView: View {
                     .padding(.horizontal, 20)
                     .padding(.top, 9)   // 56 from the top of the screen, under a 47 pt status bar
 
-                SceneCard(cornerRadius: 26) { scene }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 14)
+                // While the keyboard is up the picture steps aside, so the name and
+                // every colour sit above the keyboard (the lead, 2026-12-24: the
+                // keyboard hid the colours and Hop on the line rode on it).
+                if !nameFocused {
+                    SceneCard(cornerRadius: 26) { scene }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 14)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
 
                 Card(padding: EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)) {
                     VStack(alignment: .leading, spacing: 14) {
@@ -59,6 +65,10 @@ struct MakeBirdView: View {
                 .padding(.bottom, 6)  // 40 from the screen edge with the 34 pt home indicator
                 .background(Theme.morning.ignoresSafeArea())
         }
+        // Hop on the line stays at the bottom of the screen and never rides on
+        // the keyboard; Done on the keyboard brings it back in view.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .animation(.snappy(duration: 0.25), value: nameFocused)
         .screenBackground()
         .sheet(item: $bigBirdhouseSheet) { reason in
             BigBirdhouseView(reason: reason).presentationDetents([.medium, .large])
@@ -169,6 +179,7 @@ struct MakeBirdView: View {
                 .contentShape(Circle().inset(by: -5))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("makeBird.swatch")
         .accessibilityLabel(locked ? "\(palette.name), comes with Big Birdhouse" : palette.name)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

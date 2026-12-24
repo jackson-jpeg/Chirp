@@ -19,6 +19,18 @@ extension XCUIApplication {
         if value.isEmpty || value == field.placeholderValue {
             type(name, into: field, file: file, line: line)
         }
+        doneTyping()
+    }
+
+    /// Closes the keyboard with its Done key, as a person would. Make your bird keeps Hop on the
+    /// line off the keyboard (the lead, 2026-12-24), so it is in view only once the keyboard goes.
+    @MainActor
+    func doneTyping() {
+        let kb = keyboards.firstMatch
+        guard kb.exists else { return }
+        let done = kb.buttons.matching(NSPredicate(format: "label ==[c] 'done'")).firstMatch
+        if done.exists { done.tap() } else { typeText("\n") }
+        _ = kb.waitForNonExistence(timeout: 3)
     }
 
     /// The Terms come up once, over Make your bird, before the first
@@ -38,6 +50,13 @@ extension XCUIApplication {
         for attempt in 1...2 {
             field.tap()
             _ = keyboards.firstMatch.waitForExistence(timeout: 5)
+            // A field that arrives filled in (Name your birdhouse, 2026-12-24): clear it first, as a
+            // person would, so the words replace the suggestion. An empty field reports its placeholder.
+            let held = field.value as? String ?? ""
+            if !held.isEmpty, held != field.placeholderValue {
+                field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()   // caret to the end
+                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count))
+            }
             field.typeText(text)
             let value = field.value as? String ?? ""
             if value.contains(text.suffix(8)) { return }

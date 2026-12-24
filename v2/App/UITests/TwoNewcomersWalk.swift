@@ -204,12 +204,17 @@ final class TwoNewcomersWalk: XCTestCase {
         let name = app.textFields["birdhouse.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         shot(app, "Name your birdhouse")
-        app.type("Parking lot", into: name); log("TYPE birdhouse name")
-        app.buttons["birdhouse.next"].tap(); log("TAP Next")
+        log("SEE birdhouse name already \(name.value as? String ?? "")")
+        app.buttons["birdhouse.next"].tap(); log("TAP Next (no typing)")
         answerPrompts(2)
         shot(app, "Terms"); app.agreeToTermsIfAsked(); log("TAP Agree (Terms)")
         answerPrompts(2)
-        app.nameBirdIfEmpty("Priya"); log("TYPE bird name Priya")
+        let bird = app.makeBirdName
+        XCTAssertTrue(bird.waitForExistence(timeout: 5))
+        log("SEE Make your bird")
+        app.type("Priya", into: bird); log("TYPE bird name Priya")
+        shot(app, "Make your bird, typing")
+        app.doneTyping(); log("TAP Done (keyboard)")
         let hop = app.buttons["Hop on the line"]
         XCTAssertTrue(hop.waitForExistence(timeout: 5))
         shot(app, "Make your bird")

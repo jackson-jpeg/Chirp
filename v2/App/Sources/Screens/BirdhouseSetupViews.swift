@@ -14,7 +14,11 @@ struct NameBirdhouseView: View {
 
     init(back: @escaping () -> Void) { self.back = back }
 
-    @State private var name = ""
+    /// Already named, so Next works at once and typing is a choice (the lead,
+    /// 2026-12-24). Selected on arrival, so the first letter typed replaces it.
+    static let suggestedName = "Our birdhouse"
+    @State private var name = NameBirdhouseView.suggestedName
+    @State private var selection: TextSelection?
     @FocusState private var focused: Bool
 
     private var clean: String { BirdhouseInvite.cleanName(name) }
@@ -22,7 +26,7 @@ struct NameBirdhouseView: View {
     var body: some View {
         BirdhouseSetupPage(eyebrow: "Start a birdhouse", title: "Name your birdhouse", back: back) {
             VStack(alignment: .leading, spacing: 6) {
-                SetupField(label: "Birdhouse name", prompt: "Ski trip", text: $name, focused: $focused)
+                SetupField(label: "Birdhouse name", prompt: "Ski trip", text: $name, focused: $focused, selection: $selection)
                     .textInputAutocapitalization(.words)
                     .submitLabel(.next)
                     .onSubmit(next)
@@ -39,7 +43,10 @@ struct NameBirdhouseView: View {
                 .opacity(clean.isEmpty ? 0.4 : 1)
                 .accessibilityIdentifier("birdhouse.next")
         }
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            if name == Self.suggestedName { selection = TextSelection(range: name.startIndex..<name.endIndex) }
+        }
         .onChange(of: name) { _, new in
             if new.count > BirdhouseInvite.maxNameLength { name = String(new.prefix(BirdhouseInvite.maxNameLength)) }
         }
@@ -177,6 +184,16 @@ private struct SetupField: View {
     let prompt: String
     @Binding var text: String
     var focused: FocusState<Bool>.Binding
+    /// Set by a field that arrives filled in, so its text can start selected.
+    var selection: Binding<TextSelection?>? = nil
+
+    @ViewBuilder private var field: some View {
+        if let selection {
+            TextField(label, text: $text, selection: selection, prompt: Text(prompt).foregroundStyle(Theme.inkSecondary))
+        } else {
+            TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(Theme.inkSecondary))
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -184,7 +201,7 @@ private struct SetupField: View {
                 .font(.nunito(14, .black, relativeTo: .subheadline))
                 .foregroundStyle(Theme.inkSecondary)
                 .accessibilityHidden(true)
-            TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(Theme.inkSecondary))
+            field
                 .font(.bodyHeavy)
                 .foregroundStyle(Theme.ink)
                 .autocorrectionDisabled()

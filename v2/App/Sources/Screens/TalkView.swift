@@ -18,6 +18,9 @@ struct TalkView: View {
     @Environment(\.openURL) private var openURL
 
     @State private var holding = false
+    /// Let go with nobody there to hear it (the lead, 2026-12-24): Talk says so
+    /// under the button, with Invite someone, until someone shows up or the next hold.
+    @State private var spokeToNobody = false
     @State private var confirmLeave = false
     @State private var holdStart: Date?
     /// Set when a hold slid away; stays set until the finger lifts.
@@ -57,6 +60,7 @@ struct TalkView: View {
                 // and the friends you are with can find you before anyone talks.
                 if RadioWish.startsOnTalk(sandboxed: transport.sandboxed, screenshotRun: router.screenshotRun) { transport.start() }
             }
+            .onChange(of: birdhouse.hearing.count) { _, n in if n > 0 { spokeToNobody = false } }
             .alert("The microphone isn't working", isPresented: $voice.microphoneUnavailable) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -592,9 +596,28 @@ struct TalkView: View {
                 .font(.nunito(21, .black, relativeTo: .title3))
                 .padding(.top, talking ? 6 : 0)
                 .accessibilityHidden(true)
-            Text(subtitle)
-                .font(.meta)
-                .foregroundStyle(Theme.inkSecondary)
+            if line == .quiet, let words = Self.afterTalkingAlone(spokeToNobody: spokeToNobody, hearing: birdhouse.hearing.count, inDemo: mesh.inDemo) {
+                VStack(spacing: 8) {
+                    Text(words)
+                        .font(.meta)
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityIdentifier("talk.spokeToNobody")
+                    if let channel = mesh.birdhouseChannel, let link = BirdhouseInvite.link(for: channel) {
+                        ShareLink(item: link,
+                                  subject: Text("Join \(channel.name) on ChirpChirps"),
+                                  message: Text("Join my birdhouse on ChirpChirps, so we can talk with no signal. Open this link on your iPhone.")) {
+                            Label("Invite someone", systemImage: "person.badge.plus")
+                                .font(.label)
+                        }
+                        .accessibilityIdentifier("talk.inviteAfterTalk")
+                    }
+                }
+                .transition(.opacity)
+            } else {
+                Text(subtitle)
+                    .font(.meta)
+                    .foregroundStyle(Theme.inkSecondary)
+            }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -615,6 +638,12 @@ struct TalkView: View {
     /// presses first once it is free gets it (ChirpCore `FloorMachine`).
     static func listeningHint(_ name: String) -> String { "\(name) has the line. Talk when it's free." }
 
+    /// The one warm line after talking to nobody; nil when someone heard, in the demo, or before any hold.
+    static func afterTalkingAlone(spokeToNobody: Bool, hearing: Int, inDemo: Bool) -> String? {
+        guard spokeToNobody, hearing == 0, !inDemo else { return nil }
+        return "Nobody heard that one yet. Invite a friend and say it again."
+    }
+
     /// Press and hold to talk; let go to send; slide 120 pt away to cancel.
     private var holdGesture: some Gesture {
         DragGesture(minimumDistance: 0)
@@ -632,6 +661,7 @@ struct TalkView: View {
 
     private func start() {
         holding = true
+        spokeToNobody = false
         holdStart = .now
         // Usually already up since Talk appeared; a no-op then.
         transport.start()
@@ -643,6 +673,7 @@ struct TalkView: View {
         holding = false
         holdStart = nil
         voice.release()
+        if birdhouse.hearing.isEmpty, !mesh.inDemo { withAnimation(.snappy(duration: 0.2)) { spokeToNobody = true } }
     }
 
     private func cancel() {
