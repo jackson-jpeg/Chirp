@@ -5,12 +5,16 @@ import Testing
 @Suite struct FindTests {
     @Test func messagesRoundTripAndRejectJunk() {
         let token = Data((0..<300).map { UInt8($0 % 256) })
-        for m in [Find.Message.offer(token: token), .answer(token: token), .stop] {
+        for m in [Find.Message.offer(token: token), .answer(token: token), .stop, .ask, .accept,
+                  .decline(busy: true), .decline(busy: false), .landed] {
             #expect(Find.Message.decode(m.encode()) == m)
         }
         #expect(Find.Message.decode(Data([1, 0, 0])) == nil)
         #expect(Find.Message.decode(Find.Message.offer(token: Data(count: Find.maxTokenBytes + 1)).encode()) == nil)
         #expect(Find.Message.decode(Data([3, 0])) == nil)
+        #expect(Find.Message.decode(Data([6, 2])) == nil)
+        #expect(Find.Message.decode(Data([6])) == nil)
+        #expect(Find.Message.decode(Data([9])) == nil)
     }
 
     @Test func tokensAreFriendsOnlyOnTheWire() {

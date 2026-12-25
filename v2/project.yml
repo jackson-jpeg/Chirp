@@ -126,7 +126,7 @@ targets:
         UIBackgroundModes:
         - bluetooth-central
         - bluetooth-peripheral
-        NSNearbyInteractionUsageDescription: Find shows which way a friend is and how far, only while you have Find open.
+        NSNearbyInteractionUsageDescription: Find shows which way a friend is and how close, only while you both keep Find on.
   # The Lock Screen and Dynamic Island card (item 7): a widget extension with
   # only the Live Activity. Shares the bird drawing and tokens with the app.
   ChirpLive:

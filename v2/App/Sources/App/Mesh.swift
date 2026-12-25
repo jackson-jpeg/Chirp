@@ -33,14 +33,8 @@ final class Mesh {
     /// The Lock Screen and Dynamic Island card (item 7).
     @ObservationIgnored let liveCard = LiveCardController()
 
-    /// Friends whose Find is open on you ("Maya is looking for you").
-    private(set) var lookingForYou: Set<PeerID> = []
-    /// The Find screen that is open, and on whom. Find packets from that
-    /// friend go to it; an offer from anyone else waits in `pendingFind`
-    /// until you open Find on them.
-    @ObservationIgnored private weak var finding: FindRanging?
-    @ObservationIgnored private var findingPeer: PeerID?
-    @ObservationIgnored private var pendingFind: [PeerID: Find.Message] = [:]
+    /// Find 2.1: asks, accepts, the find that is on, and its ranging.
+    let find = FindCenter()
 
     /// Friends' check-ins: where each one is, until they stop or it runs out.
     /// Memory only.
@@ -141,6 +135,12 @@ final class Mesh {
         }
         transport.onPacket = { [weak self] packet, link in self?.receive(packet, from: link) }
         syncBlocked()
+        find.send = { [weak self] m, peer in
+            self?.send { try $0.toFriend(.find, m.encode(), peer: peer, now: .now) }
+        }
+        find.chirpOf = { [weak self] peer in self?.dispatch.roster.person(peer).map { Int($0.bird.chirp) } ?? 0 }
+        find.inDemo = { [weak self] in self?.inDemo ?? false }
+        find.fallbackOf = { [weak self] peer in self?.fallback(for: peer) ?? .outOfRange(lastSeen: nil) }
     }
 
     // MARK: In
@@ -160,7 +160,7 @@ final class Mesh {
                 Notifier.post(alert)
             }
             if case .find(let m, let from) = e {
-                routeFind(m, from: from)
+                find.received(m, from: from)
             } else if case .checkIn(let m, let from, let channel) = e {
                 checkIns.apply(m, from: from, channel: channel, now: .now)
             } else if case .rollCall(let r, let from, let channel) = e {
@@ -177,42 +177,6 @@ final class Mesh {
     }
 
     // MARK: Find
-
-    /// Find opened on `peer`: its exchange goes out on the whisper channel,
-    /// and an offer that came while it was closed is handed over first, so
-    /// opening answers it.
-    func attach(_ ranging: FindRanging, to peer: PeerID) {
-        finding = ranging
-        findingPeer = peer
-        lookingForYou.remove(peer)
-        ranging.send = { [weak self] m in
-            self?.send { try $0.toFriend(.find, m.encode(), peer: peer, now: .now) }
-        }
-        if let waiting = pendingFind.removeValue(forKey: peer) { ranging.received(waiting) }
-    }
-
-    func detach(_ ranging: FindRanging) {
-        guard finding === ranging else { return }
-        finding = nil
-        findingPeer = nil
-    }
-
-    private func routeFind(_ m: Find.Message, from peer: PeerID) {
-        if peer == findingPeer, let finding {
-            finding.received(m)
-            return
-        }
-        switch m {
-        case .offer:
-            pendingFind[peer] = m
-            lookingForYou.insert(peer)
-        case .stop:
-            pendingFind[peer] = nil
-            lookingForYou.remove(peer)
-        case .answer:
-            break   // an answer to a Find this phone no longer has open
-        }
-    }
 
     /// What the line knows about `peer`, for Find without a precision fix.
     func fallback(for peer: PeerID?) -> Find.Fallback {
@@ -380,6 +344,8 @@ final class Mesh {
     }
 
     func stopDemo() {
+        if find.line.peer.map({ demo?.ids.contains($0) == true }) == true { find.stop() }
+        demoLoopFindAsked = false
         demoLoop?.cancel()
         demoLoop = nil
         demo = nil
@@ -389,12 +355,28 @@ final class Mesh {
         syncLiveCard()
     }
 
+    /// The film's third friend (`-FindJonAsks YES`): Jon asks to find you a
+    /// few seconds into a find with Maya, and is told you are busy.
+    @ObservationIgnored private var demoLoopFindAsked = false
+
     private func demoBeat() {
         guard var d = demo else { return }
         let now = Date.now
-        let packets = d.tick(now: now)
+        var packets = d.tick(now: now)
+        if UserDefaults.standard.bool(forKey: "FindJonAsks"), !demoLoopFindAsked,
+           case .on(let peer, let since, _, _) = find.line.phase, peer == d.ids.first,
+           now.timeIntervalSince(since) >= 6,
+           let ask = d.askToFind(who: 1, me: dispatch.me, now: now) {
+            demoLoopFindAsked = true
+            packets.append(ask)
+        }
         // They learn my keys from my presence, as a real phone would.
         if let mine = try? dispatch.presence(now: now) { _ = d.receive(mine, now: now) }
+        // And that I am on the demo birdhouse: friends are members (Dispatch.friends),
+        // so without it their whispers (Find, pings) to me and mine to them are dropped.
+        if let member = try? dispatch.make(.member, on: DemoBirdhouse.channel.id, body: Data(), now: now) {
+            _ = d.receive(member, now: now)
+        }
         demo = d
         syncLiveCard()
         for p in packets { receive(p, from: p.origin) }

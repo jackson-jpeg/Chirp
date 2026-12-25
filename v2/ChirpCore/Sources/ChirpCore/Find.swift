@@ -8,8 +8,9 @@ import Foundation
 /// packet on the whisper channel (sealed pairwise, admitted only from a
 /// friend, see `Admission`). The token is opaque bytes here; the app archives
 /// and unarchives `NIDiscoveryToken`. The ranging itself, and the Nearby
-/// Interaction permission prompt (asked on the first Find tap, never at
-/// launch), live in the app.
+/// Interaction permission prompt (asked when a find goes on, after a tap,
+/// never at launch), live in the app. The rules of asking, accepting and
+/// stopping are `FindLine` (FindLine.swift).
 ///
 /// Without UWB on either phone, or before ranging starts, the app shows the
 /// plain fallback below, which claims no more than the mesh knows. 1.0 showed
@@ -18,28 +19,51 @@ public enum Find {
     public static let maxTokenBytes = 2048
 
     public enum Message: Equatable, Sendable {
-        /// "Here is my token; send me yours."
+        /// "Here is my token; find with me?" (2.0 sends it when it opens Find.)
         case offer(token: Data)
-        /// "Here is mine back."
+        /// "Here is mine back": the ask was accepted on a phone that ranges.
         case answer(token: Data)
-        /// Stop ranging.
+        /// Stop: closed, timed out or withdrawn.
         case stop
+        /// 2.1: "find with me?" from a phone that cannot range (near or far only).
+        case ask
+        /// 2.1: the ask was accepted on a phone that cannot range.
+        case accept
+        /// 2.1: not now. `busy`: they are already finding someone else.
+        case decline(busy: Bool)
+        /// 2.1: within arm's reach; both phones land together.
+        case landed
 
         public func encode() -> Data {
             switch self {
             case .offer(let t): var d = Data([1]); d.appendBigEndian(UInt16(t.count)); d.append(t); return d
             case .answer(let t): var d = Data([2]); d.appendBigEndian(UInt16(t.count)); d.append(t); return d
             case .stop: return Data([3])
+            case .ask: return Data([4])
+            case .accept: return Data([5])
+            case .decline(let busy): return Data([6, busy ? 1 : 0])
+            case .landed: return Data([7])
             }
         }
 
         public static func decode(_ data: Data) -> Message? {
             var r = ByteReader(data)
             guard let tag = r.u8() else { return nil }
-            if tag == 3 { return r.isAtEnd ? .stop : nil }
-            guard tag == 1 || tag == 2, let n = r.u16(), n > 0, Int(n) <= maxTokenBytes,
-                  let t = r.bytes(Int(n)), r.isAtEnd else { return nil }
-            return tag == 1 ? .offer(token: t) : .answer(token: t)
+            switch tag {
+            case 3: return r.isAtEnd ? .stop : nil
+            case 4: return r.isAtEnd ? .ask : nil
+            case 5: return r.isAtEnd ? .accept : nil
+            case 7: return r.isAtEnd ? .landed : nil
+            case 6:
+                guard let b = r.u8(), b <= 1, r.isAtEnd else { return nil }
+                return .decline(busy: b == 1)
+            case 1, 2:
+                guard let n = r.u16(), n > 0, Int(n) <= maxTokenBytes,
+                      let t = r.bytes(Int(n)), r.isAtEnd else { return nil }
+                return tag == 1 ? .offer(token: t) : .answer(token: t)
+            default:
+                return nil
+            }
         }
     }
 
@@ -60,110 +84,6 @@ public enum Find {
             return .outOfRange(lastSeen: person?.lastSeen ?? lastSeen)
         }
         return person.hops == 0 ? .inRange : .throughOthers
-    }
-}
-
-// MARK: - The exchange, as one reducer
-
-/// One Find with one friend, from the first tap to closing the screen.
-///
-/// Rules held here, each with a test:
-/// - Nothing runs until you open Find on a friend (the Nearby Interaction
-///   prompt comes from running a session, so it follows that tap, 5.1.1(iv)).
-/// - An offer from a friend whose Find you have not opened never starts your
-///   session: it becomes a request you can answer by opening Find on them.
-/// - Ranging needs both tokens; whoever opens second answers, and the first
-///   starts ranging on the answer. A stop or closing the screen ends it.
-public struct FindSession: Equatable, Sendable {
-    public enum Phase: Equatable, Sendable {
-        case closed
-        /// Find is open on a phone without precision finding: fallback only.
-        case fallbackOnly
-        /// Our offer is out; waiting for their answer (or their own offer).
-        case offered
-        /// Both tokens known; ranging.
-        case ranging(peerToken: Data)
-    }
-
-    public enum Event: Equatable, Sendable {
-        /// You opened Find on `friend`. `myToken` is nil without UWB.
-        case opened(myToken: Data?)
-        case received(Find.Message)
-        /// You closed Find, or the app went to the background.
-        case closed
-        /// Ranging was refused or ended by iOS (permission denied, invalidated).
-        case rangingFailed
-    }
-
-    public enum Effect: Equatable, Sendable {
-        case send(Find.Message)
-        case run(peerToken: Data)
-        case invalidate
-        /// They are looking for you; show it, and open Find on them to help.
-        case showRequest
-    }
-
-    public private(set) var phase: Phase = .closed
-    /// Their token from an offer that arrived before you opened Find.
-    public private(set) var pendingOffer: Data?
-
-    public init() {}
-
-    public mutating func handle(_ event: Event) -> [Effect] {
-        switch (phase, event) {
-        case (.closed, .opened(nil)):
-            phase = .fallbackOnly
-            return []
-        case (.closed, .opened(let mine?)):
-            if let theirs = pendingOffer {
-                pendingOffer = nil
-                phase = .ranging(peerToken: theirs)
-                return [.send(.answer(token: mine)), .run(peerToken: theirs)]
-            }
-            phase = .offered
-            return [.send(.offer(token: mine))]
-
-        case (.closed, .received(.offer(let theirs))):
-            let first = pendingOffer == nil
-            pendingOffer = theirs
-            return first ? [.showRequest] : []
-        case (.closed, .received(.stop)):
-            pendingOffer = nil
-            return []
-
-        case (.offered, .received(.answer(let theirs))):
-            phase = .ranging(peerToken: theirs)
-            return [.run(peerToken: theirs)]
-        case (.offered, .received(.offer(let theirs))):
-            // Both opened at once: each answers the other's offer. Our own
-            // offer already carried our token, so no reply is needed.
-            phase = .ranging(peerToken: theirs)
-            return [.run(peerToken: theirs)]
-
-        case (.ranging, .received(.offer(let theirs))):
-            // They reopened Find (a new session, a new token): rerun on it.
-            phase = .ranging(peerToken: theirs)
-            return [.run(peerToken: theirs)]
-
-        case (.ranging, .received(.stop)), (.offered, .received(.stop)):
-            phase = .offered
-            return [.invalidate]
-        case (.ranging, .rangingFailed), (.offered, .rangingFailed):
-            phase = .fallbackOnly
-            return [.invalidate]
-
-        case (.offered, .closed), (.ranging, .closed):
-            phase = .closed
-            pendingOffer = nil
-            return [.send(.stop), .invalidate]
-        case (.fallbackOnly, .closed):
-            phase = .closed
-            pendingOffer = nil
-            return []
-
-        default:
-            return []
-        }
     }
 }
 

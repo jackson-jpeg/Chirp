@@ -394,9 +394,12 @@ struct RootView: View {
 /// selected tab in a sun pill.
 struct MainTabs: View {
     @Environment(Router.self) private var router
+    @Environment(Mesh.self) private var mesh
 
     var body: some View {
         VStack(spacing: 0) {
+            // Find 2.1: on (or asked) shows on every tab, Stop one tap away.
+            FindOnBanner()
             Group {
                 switch router.tab {
                 case .talk: TalkView()
@@ -407,6 +410,8 @@ struct MainTabs: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             TabBar()
         }
+        .overlay(alignment: .top) { FindRequestCard().padding(.top, 6) }
+        .animation(.snappy, value: mesh.find.line.requests.count)
         .screenBackground()
     }
 }

@@ -53,6 +53,21 @@ public struct DemoBirdhouse: Sendable {
     private var lastPresence: Date?
     /// How far into the script it has played, over all loops.
     private var played: TimeInterval = -1
+    /// Find answers waiting for their moment: (when, who, what, to whom).
+    private var findReplies: [(at: Date, who: Int, message: Find.Message, to: PeerID)] = []
+
+    /// How each pretend friend answers a Find (2.1): Maya and Jon say yes after
+    /// a moment, Priya says not now, as a real friend might.
+    public static func findAnswer(who: Int) -> Find.Message {
+        who == 2 ? .decline(busy: false) : .accept
+    }
+    public static let findAnswerDelay: TimeInterval = 2
+
+    /// A pretend friend asks to find the real phone (the film's third friend).
+    public mutating func askToFind(who: Int, me: PeerID, now: Date) -> Packet? {
+        guard people.indices.contains(who) else { return nil }
+        return try? people[who].toFriend(.find, Find.Message.ask.encode(), peer: me, now: now)
+    }
 
     public init(now: Date) {
         let cast: [(String, UInt8)] = [("Maya", 2), ("Jon", 4), ("Priya", 5)]
@@ -77,6 +92,11 @@ public struct DemoBirdhouse: Sendable {
                 if let p = try? people[i].presence(now: now) { out.append(p) }
                 out += people[i].memberships(now: now)
             }
+        }
+        let ready = findReplies.filter { $0.at <= now }
+        findReplies.removeAll { $0.at <= now }
+        for r in ready {
+            if let p = try? people[r.who].toFriend(.find, r.message.encode(), peer: r.to, now: now) { out.append(p) }
         }
         let elapsed = now.timeIntervalSince(started)
         for line in due(after: played, upTo: elapsed) {
@@ -143,6 +163,16 @@ public struct DemoBirdhouse: Sendable {
         for i in people.indices {
             let o = people[i].receive(packet, from: packet.origin, now: now)
             out += o.broadcast
+            for case .find(let m, let from) in o.events {
+                switch m {
+                case .offer, .ask:
+                    findReplies.append((now.addingTimeInterval(Self.findAnswerDelay), i, Self.findAnswer(who: i), from))
+                case .stop:
+                    findReplies.removeAll { $0.who == i }
+                default:
+                    break
+                }
+            }
             for case .rollCall(.ask(let id, _), _, let channel) in o.events where Self.answersRollCall.contains(i) {
                 if let a = try? people[i].make(.rollCall, on: channel, body: RollCall.answer(id: id, ok: true).encode(), now: now) {
                     out.append(a)

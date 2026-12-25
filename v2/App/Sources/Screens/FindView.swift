@@ -1,297 +1,403 @@
 import SwiftUI
 import ChirpCore
 
-/// What Find can honestly show about one friend. With a precision fix it
-/// points; without one it says only what the line knows (ChirpCore `Find.Fallback`).
-enum FindState: Equatable {
-    /// A precision fix: metres away, and the bearing in degrees from straight
-    /// ahead (positive is to your right), nil while the direction is unknown.
-    case pointing(meters: Int, bearing: Double?)
-    case fallback(ChirpCore.Find.Fallback)
-}
-
-/// Find: "Finding Maya", the big arrow, the distance and Ping. Built to
-/// `v2/design/Find.dc.html`.
+/// Find 2.1: one picture, a bird that flies toward your friend.
+///
+/// Asked for by a tap (opening Find on a friend is the ask, or your yes if
+/// they asked first), accepted by a tap on their phone, on for you both until
+/// either closes it, ten minutes pass, or you land within arm's reach. No map,
+/// no numbers unless you tap the bird, nothing sent anywhere but their phone.
 struct FindView: View {
     @Environment(Router.self) private var router
     @Environment(Birdhouse.self) private var birdhouse
     @Environment(Mesh.self) private var mesh
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showMeters = false
     @State private var pinging = false
-    /// Sends nowhere until `mesh.attach` points it at this friend.
-    @State private var ranging = FindRanging()
 
-    /// The friend being found; nil on screenshot runs and in Demo Mode.
+    private var center: FindCenter { mesh.find }
+
+    /// The friend being found; nil on screenshot runs.
     private var person: Person? {
         router.screenshotRun ? nil : router.findTarget.flatMap { birdhouse.person($0) }
     }
 
-    private var target: (name: String, palette: BirdPalette, pronoun: String) {
-        guard let person else { return FindDemo.target }
-        return (person.name, person.palette, "their")
+    private var name: String { person?.name ?? FindDemo.target.name }
+    private var palette: BirdPalette { person?.palette ?? FindDemo.target.palette }
+
+    private enum Stage: Equatable {
+        case asking, on, landed, ended(String?), design
     }
 
-    private var status: String {
-        guard let person else { return FindDemo.status }
-        let asking = ranging.requested || person.peer.map { mesh.lookingForYou.contains($0) } == true
-        return asking ? "\(person.name) is looking for you" : "Works best when \(person.name) opens Find too"
+    private var stage: Stage {
+        if router.screenshotRun { return .design }
+        guard let peer = person?.peer else { return .ended(nil) }
+        if center.landed == peer { return .landed }
+        if let e = center.ending, e.peer == peer { return .ended(FindBird.ending(e.how, name: name)) }
+        switch center.line.phase {
+        case .asking(peer, _, _): return .asking
+        case .on(peer, _, _, _): return .on
+        default: return .ended(nil)
+        }
     }
-
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                // The accessibility sizes: the header and buttons alone can be
-                // taller than an SE's screen, so all of Find scrolls as one.
-                ScrollView {
-                    VStack(spacing: 16) {
-                        header
-                        center
-                        buttons
-                    }
+        ZStack {
+            sky.ignoresSafeArea()
+            VStack(spacing: 0) {
+                header
                     .padding(.horizontal, 20)
                     .padding(.top, 9)
+                Spacer(minLength: 8)
+                switch stage {
+                case .asking: asking
+                case .on, .design: finding
+                case .landed: landing
+                case .ended(let words): ended(words)
+                }
+                Spacer(minLength: 8)
+                footer
+                    .padding(.horizontal, 20)
                     .padding(.bottom, 10)
-                }
-            } else {
-                VStack(spacing: 0) {
-                    header
-                        .padding(.horizontal, 20)
-                        .padding(.top, 9)
-
-                    GeometryReader { geo in
-                        ScrollView {
-                            center
-                                .frame(maxWidth: .infinity, minHeight: geo.size.height)
-                        }
-                        .scrollBounceBehavior(.basedOnSize)
-                    }
-
-                    buttons
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 10)
-                }
             }
         }
         .foregroundStyle(Theme.findInk)
-        .background(Theme.findBackground.ignoresSafeArea())
-        // Opening Find is the tap that brings up the Nearby Interaction prompt.
+        // Opening Find on a friend is the ask (or your yes to their ask).
         .onAppear {
-            guard !router.screenshotRun else { return }
-            if let peer = person?.peer { mesh.attach(ranging, to: peer) }
-            ranging.open()
-        }
-        .onDisappear {
-            ranging.close()   // sends the stop before the mesh lets go
-            mesh.detach(ranging)
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .background { ranging.close() } else if phase == .active, !router.screenshotRun { ranging.open() }
+            guard !router.screenshotRun, let peer = person?.peer else { return }
+            if center.line.peer != peer { center.ask(peer) }
         }
     }
 
-    /// The design's content on screenshot runs; otherwise the fix, or what the
-    /// line knows.
-    private var state: FindState {
-        if router.screenshotRun { return FindDemo.state }
-        if let fix = ranging.fix { return .pointing(meters: fix.meters, bearing: fix.bearing) }
-        return .fallback(mesh.fallback(for: person?.peer))
+    // MARK: Sky: warmer as you get closer
+
+    private var nearness: Double {
+        switch stage {
+        case .design: return 0.6
+        case .landed: return 1
+        case .on: return pose?.nearness ?? 0.2
+        default: return 0.1
+        }
     }
 
-    // MARK: Header
+    private var sky: some View {
+        LinearGradient(colors: [Color(hue: 0.57 - 0.45 * nearness, saturation: 0.35 + 0.3 * nearness, brightness: 0.98),
+                                Theme.findBackground.opacity(0.35 + 0.65 * nearness)],
+                       startPoint: .top, endPoint: .bottom)
+            .animation(.easeInOut(duration: 0.8), value: nearness)
+    }
+
+    // MARK: Header: who, that it is on for you both, the time left
 
     private var header: some View {
-        HStack(spacing: 10) {
-            CoverBirdDisc(palette: target.palette, diameter: 44,
-                          center: CGPoint(x: 19, y: 27), scale: 0.13, well: Theme.card)
-            VStack(alignment: .leading, spacing: 0) {
-                // Full height whatever the text size: the arrow's scroll view
-                // gives way, not these (AX5 on an SE cut them to "Findin...").
-                Text("Finding \(target.name)")
-                    .font(.nunito(20, .black, relativeTo: .title3))
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(stage == .asking ? "Asking \(name)" : "Finding \(name)")
+                    .font(.nunito(22, .black, relativeTo: .title3))
                     .fixedSize(horizontal: false, vertical: true)
-                Text(status)
-                    .font(.nunito(14, .heavy, relativeTo: .subheadline))
-                    .foregroundStyle(Theme.findSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let on = onLine {
+                    Label(on, systemImage: "dot.radiowaves.left.and.right")
+                        .font(.nunito(14, .heavy, relativeTo: .subheadline))
+                        .foregroundStyle(Theme.findSecondary)
+                        .accessibilityIdentifier("find.onForBoth")
+                }
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
-            CoverCloseButton(label: "Stop finding", tint: Theme.findInk) { router.overlay = nil }
-        }
-    }
-
-    // MARK: Dial and words
-
-    private var center: some View {
-        VStack(spacing: 18) {
-            dial
-            words
-        }
-        .padding(.vertical, 44)
-        .padding(.horizontal, 20)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spokenSummary)
-    }
-
-    private var dial: some View {
-        ZStack {
-            // Dark mode's card is navy on dark gold: the light-mode opacities vanish there.
-            Circle().fill(Theme.card.opacity(scheme == .dark ? 0.45 : 0.18)).frame(width: 348, height: 348)
-            Circle().fill(Theme.card.opacity(scheme == .dark ? 0.7 : 0.35)).frame(width: 304, height: 304)
-            Circle().fill(Theme.card).frame(width: 268, height: 268)
-            switch state {
-            case .pointing(_, nil):
-                fallbackMark(.inRange)
-            case .pointing(_, let bearing?):
-                FindArrow()
-                    .fill(Theme.ink)
-                    .frame(width: 170, height: 170)
-                    .rotationEffect(.degrees(bearing))
-                    .animation(.easeOut(duration: 0.25), value: bearing)
-            case .fallback(let fallback):
-                fallbackMark(fallback)
+            CoverCloseButton(label: "Stop finding", tint: Theme.findInk) {
+                center.stop()
+                center.seen()
+                router.overlay = nil
             }
         }
-        .frame(width: 268, height: 268)
     }
 
-    /// No arrow without a precision fix: their bird, faded when not heard.
-    private func fallbackMark(_ fallback: ChirpCore.Find.Fallback) -> some View {
-        let faded: Bool
-        switch fallback {
-        case .inRange: faded = false
-        case .throughOthers: faded = false
-        case .outOfRange: faded = true
+    private var onLine: String? {
+        switch stage {
+        case .on, .design:
+            let minutes = Int(((center.secondsLeft ?? FindLine<PeerID>.limit) / 60).rounded(.up))
+            return "On for you both · \(minutes) min left"
+        case .asking:
+            return "Waiting for \(name) to tap Accept"
+        default:
+            return nil
         }
-        return BirdView(palette: target.palette)
-            .frame(width: 150, height: 122)
-            .opacity(faded ? 0.45 : 1)
+    }
+
+    // MARK: Asking
+
+    private var asking: some View {
+        VStack(spacing: 22) {
+            BirdView(palette: palette)
+                .frame(width: 150, height: 122)
+                .modifier(Flap(rate: 0.6))
+            Text("Your ask is on \(name)'s screen.")
+                .font(.nunito(22, .black, relativeTo: .title2))
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("find.asking")
+    }
+
+    // MARK: Finding: the bird
+
+    private var pose: FindBird.Pose? {
+        if stage == .design { return FindBird.pose(meters: 12, bearing: 18) }
+        if let m = center.meters { return FindBird.pose(meters: m, bearing: center.bearing) }
+        if center.suspended { return nil }
+        if center.tier == .nearFar, let peer = person?.peer { return FindBird.pose(mesh.fallback(for: peer)) }
+        return nil
+    }
+
+    private var finding: some View {
+        VStack(spacing: 18) {
+            bird
+                .frame(height: 330)
+            words
+        }
+        .padding(.horizontal, 20)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("find.on")
+    }
+
+    /// Pointing: on a ring at the friend's bearing (straight ahead is the top).
+    /// Warmer or near/far: in the middle, growing as you get closer.
+    private var bird: some View {
+        let p = pose
+        let heading = (stage == .design || center.tier == .points) ? p?.heading : nil
+        let size = 90 + 120 * (p?.nearness ?? 0.15)
+        return GeometryReader { geo in
+            let c = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+            let r = min(geo.size.width, geo.size.height) / 2 - size / 2
+            let at: CGPoint = heading.map { h in
+                let rad = h * .pi / 180
+                return CGPoint(x: c.x + r * sin(rad), y: c.y - r * cos(rad))
+            } ?? c
+            ZStack {
+                if center.tier == .points || stage == .design {
+                    Circle().stroke(Theme.findInk.opacity(0.18), style: .init(lineWidth: 2, dash: [3, 9]))
+                        .frame(width: r * 2, height: r * 2)
+                        .position(c)
+                    Image(systemName: "figure.stand")
+                        .font(.system(size: 30, weight: .bold))
+                        .foregroundStyle(Theme.findInk.opacity(0.55))
+                        .position(c)
+                        .accessibilityHidden(true)
+                }
+                BirdView(palette: palette, facingLeft: (heading ?? 1) < 0)
+                    .frame(width: size, height: size * 0.81)
+                    .modifier(Flap(rate: p?.song.map { 1 / $0 } ?? 0.4))
+                    .opacity(p == nil ? 0.5 : 1)
+                    .position(at)
+                    .animation(.easeOut(duration: 0.5), value: at)
+                    .animation(.easeOut(duration: 0.5), value: size)
+                    .onTapGesture { showMeters.toggle() }
+                    .accessibilityElement()
+                    .accessibilityLabel(spoken)
+                    .accessibilityHint("Double tap for metres")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { showMeters.toggle() }
+                    .accessibilityIdentifier("find.bird")
+            }
+        }
     }
 
     private var words: some View {
-        VStack(spacing: 2) {
-            switch state {
-            case .pointing(let meters, let bearing):
-                Text("\(meters) m")
-                    .font(.nunito(84, .black, relativeTo: .largeTitle))
-                    .lineHeight(.multiple(factor: 1))   // the design's line-height
-                    .tracking(-1.68)
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                Text(bearing.map(FindWords.direction) ?? "Hold your phone up and turn slowly")
-                    .font(.nunito(22, .black, relativeTo: .title2))
-            case .fallback(let fallback):
-                Text(FindWords.headline(fallback))
-                    .font(.nunito(44, .black, relativeTo: .largeTitle))
-                    .tracking(-0.88)
-                Text(FindWords.line(fallback, name: target.name))
-                    .font(.nunito(22, .black, relativeTo: .title2))
-            }
-            Text(hint)
-                .font(.nunito(15, .heavy, relativeTo: .subheadline))
+        VStack(spacing: 4) {
+            Text(headline)
+                .font(.nunito(40, .black, relativeTo: .largeTitle))
+                .accessibilityIdentifier("find.words")
+            Text(subline)
+                .font(.nunito(18, .heavy, relativeTo: .title3))
                 .foregroundStyle(Theme.findSecondary)
-                .padding(.top, 6)
+            if showMeters, let m = pose?.meters {
+                Text("About \(m) \(m == 1 ? "meter" : "meters")")
+                    .font(.nunito(18, .black, relativeTo: .headline))
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("find.meters")
+            } else if pose?.meters != nil {
+                Text("Tap the bird for metres")
+                    .font(.nunito(14, .heavy, relativeTo: .footnote))
+                    .foregroundStyle(Theme.findSecondary.opacity(0.8))
+                    .padding(.top, 4)
+            }
+            if let busy = center.toldBusy, let other = birdhouse.others.first(where: { $0.peer == busy }) {
+                Text("\(other.name) asked to find you too. We told \(other.name) you're finding \(name).")
+                    .font(.nunito(14, .heavy, relativeTo: .footnote))
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("find.toldBusy")
+            }
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var hint: String {
-        switch state {
-        case .pointing: return "Your phone taps faster as you get closer"
-        case .fallback(let f): return FindWords.hint(f, pronoun: target.pronoun)
+    private var headline: String {
+        if center.suspended { return "Paused" }
+        if let p = pose {
+            if center.tier == .points, p.meters != nil, p.heading == nil { return "Turn slowly" }
+            return FindBird.words(p.closeness)
+        }
+        return center.meters == nil && center.tier != .nearFar ? "Listening" : "Close by"
+    }
+
+    private var subline: String {
+        if center.suspended { return "\(name)'s phone is in a pocket or face down. It picks up again by itself." }
+        if let p = pose {
+            if center.tier == .points, p.meters != nil, p.heading == nil {
+                return "\(name) is behind you or out of your phone's view."
+            }
+            if center.tier == .points, let h = p.heading { return FindWords.direction(h) }
+            return FindBird.line(p.closeness, name: name)
+        }
+        return "Hold your phone upright. The bird finds \(name) in a moment."
+    }
+
+    private var spoken: String {
+        var s = "\(name). \(headline). \(subline)"
+        if showMeters, let m = pose?.meters { s += " About \(m) meters." }
+        return s
+    }
+
+    // MARK: Landing: both birds on one wire, the same picture on both phones
+
+    private var landing: some View {
+        let you = birdhouse.you
+        let pair = [(you.name, you.palette), (name, palette)].sorted { $0.0 < $1.0 }
+        return VStack(spacing: 20) {
+            ZStack(alignment: .bottom) {
+                Capsule().fill(Theme.findInk).frame(height: 4).offset(y: -8)
+                HStack(spacing: 6) {
+                    ForEach(0..<2, id: \.self) { i in
+                        BirdView(palette: pair[i].1, facingLeft: i == 1)
+                            .frame(width: 120, height: 97)
+                    }
+                }
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            .frame(width: 280, height: 130)
+            Text("You found each other.")
+                .font(.nunito(32, .black, relativeTo: .largeTitle))
+                .multilineTextAlignment(.center)
+            Text("Find is off on both phones.")
+                .font(.nunito(18, .heavy, relativeTo: .title3))
+                .foregroundStyle(Theme.findSecondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("find.landed")
+    }
+
+    private func ended(_ words: String?) -> some View {
+        VStack(spacing: 18) {
+            BirdView(palette: palette).frame(width: 130, height: 105).opacity(0.6)
+            Text(words ?? "Find is off.")
+                .font(.nunito(24, .black, relativeTo: .title2))
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("find.ending")
+        }
+        .padding(.horizontal, 24)
+    }
+
+    // MARK: Footer: the promise, then the buttons
+
+    private var footer: some View {
+        VStack(spacing: 12) {
+            if stage == .asking || stage == .on || stage == .design {
+                Text(FindBird.promise)
+                    .font(.nunito(14, .heavy, relativeTo: .footnote))
+                    .foregroundStyle(Theme.findSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("find.promise")
+            }
+            HStack(spacing: 10) {
+                switch stage {
+                case .on, .design, .asking:
+                    singButton
+                    Button {
+                        // Talk keeps the find on: the banner shows it on every tab.
+                        router.overlay = nil
+                        router.tab = .talk
+                    } label: {
+                        Image(systemName: "mic")
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 56, height: 56)
+                            .background(Theme.card, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Talk to \(name), Find stays on")
+                default:
+                    Button {
+                        center.seen()
+                        router.overlay = nil
+                    } label: {
+                        Text("Done")
+                            .font(.nunito(17, .black, relativeTo: .headline))
+                            .foregroundStyle(Theme.findOnButton)
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .background(Theme.findButton, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("find.done")
+                }
+            }
         }
     }
 
-    private var spokenSummary: String {
-        switch state {
-        case .pointing(let meters, let bearing):
-            return "\(target.name), \(meters) \(meters == 1 ? "meter" : "meters"), \(bearing.map(FindWords.spokenDirection) ?? "direction not known yet, turn slowly")"
-        case .fallback(let f):
-            return "\(target.name), \(FindWords.headline(f)). \(FindWords.line(f, name: target.name))"
+    private var singButton: some View {
+        Button {
+            if let peer = person?.peer {
+                mesh.send { try $0.toFriend(.ping, Data(), peer: peer, now: .now) }
+            }
+            pinging = true
+            Task {
+                try? await Task.sleep(for: .seconds(3))
+                pinging = false
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: pinging ? "bell.and.waves.left.and.right" : "bell")
+                    .font(.system(size: 18, weight: .bold))
+                Text(pinging ? "\(name)'s phone is singing" : "Make \(name)'s phone sing")
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.nunito(17, .black, relativeTo: .headline))
+            .foregroundStyle(Theme.findOnButton)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(Theme.findButton, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
+        .buttonStyle(.plain)
+        .disabled(pinging || stage == .asking)
+        .opacity(stage == .asking ? 0.5 : 1)
+        .accessibilityIdentifier("find.sing")
     }
+}
 
-    // MARK: Buttons
+/// Wings: a gentle bob and squash, `rate` beats a second.
+struct Flap: ViewModifier {
+    var rate: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var canPing: Bool {
-        if case .fallback(.outOfRange) = state { return false }
-        return true
-    }
-
-    private var buttons: some View {
-        HStack(spacing: 10) {
-            Button {
-                // A ping on the whisper channel (friends only, rate limited by
-                // the receiver). Nothing answers it yet, so the label resets
-                // after a few seconds.
-                if let peer = person?.peer {
-                    mesh.send { try $0.toFriend(.ping, Data(), peer: peer, now: .now) }
-                }
-                pinging = true
-                Task {
-                    try? await Task.sleep(for: .seconds(3))
-                    pinging = false
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: pinging ? "bell.and.waves.left.and.right" : "bell")
-                        .font(.system(size: 18, weight: .bold))
-                    Text(pinging ? "Chirping \(target.pronoun) phone" : "Make \(target.pronoun) phone chirp")
-                        .minimumScaleFactor(0.8)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.nunito(17, .black, relativeTo: .headline))
-                .foregroundStyle(Theme.findOnButton)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                // The capsule at 56 pt; taller (large text) it keeps its words
-                // clear of the rounded ends.
-                .background(Theme.findButton, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+    func body(content: Content) -> some View {
+        if reduceMotion || rate <= 0 {
+            content
+        } else {
+            TimelineView(.animation) { t in
+                let phase = sin(t.date.timeIntervalSinceReferenceDate * 2 * .pi * min(rate, 4))
+                content
+                    .scaleEffect(x: 1, y: 1 - 0.05 * phase, anchor: .bottom)
+                    .offset(y: -6 * phase)
             }
-            .buttonStyle(.plain)
-            .disabled(!canPing || pinging)
-            .opacity(canPing ? 1 : 0.5)
-
-            Button {
-                router.overlay = nil
-                router.tab = .talk
-            } label: {
-                Image(systemName: "mic")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Theme.ink)
-                    .frame(width: 56, height: 56)
-                    .background(Theme.card, in: Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Talk to \(target.name)")
         }
     }
 }
 
-/// The design's arrow: `M50 6 L84 74 Q 86 80 80 78 L50 64 L20 78 Q 14 80 16 74 Z`
-/// in a 100 x 100 box, rotated about its center by the bearing.
-struct FindArrow: Shape {
-    func path(in rect: CGRect) -> Path {
-        let k = min(rect.width, rect.height) / 100
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * k, y: rect.minY + y * k) }
-        var path = Path()
-        path.move(to: p(50, 6))
-        path.addLine(to: p(84, 74))
-        path.addQuadCurve(to: p(80, 78), control: p(86, 80))
-        path.addLine(to: p(50, 64))
-        path.addLine(to: p(20, 78))
-        path.addQuadCurve(to: p(16, 74), control: p(14, 80))
-        path.closeSubpath()
-        return path
-    }
-}
-
-/// Plain words for where someone is. Never more than the phone knows.
+/// Plain words for which way. Never more than the phone knows.
 enum FindWords {
     static func direction(_ bearing: Double) -> String {
         let side = bearing >= 0 ? "right" : "left"
@@ -304,49 +410,9 @@ enum FindWords {
         default: return "Behind you"
         }
     }
-
-    static func spokenDirection(_ bearing: Double) -> String {
-        let side = bearing >= 0 ? "right" : "left"
-        switch abs(bearing) {
-        case ..<10: return "straight ahead"
-        case ..<35: return "ahead and a little to the \(side)"
-        case ..<70: return "ahead and to the \(side)"
-        case ..<110: return "to the \(side)"
-        case ..<150: return "behind you and to the \(side)"
-        default: return "behind you"
-        }
-    }
-
-    static func headline(_ f: ChirpCore.Find.Fallback) -> String {
-        switch f {
-        case .inRange: return "Close by"
-        case .throughOthers: return "Further off"
-        case .outOfRange: return "Out of range"
-        }
-    }
-
-    static func line(_ f: ChirpCore.Find.Fallback, name: String) -> String {
-        switch f {
-        case .inRange: return "Your phone can hear \(name)'s directly"
-        case .throughOthers: return "Heard through a friend's phone"
-        case .outOfRange(let lastSeen):
-            guard let lastSeen else { return "Not heard yet" }
-            return "Last heard at \(lastSeen.formatted(date: .omitted, time: .shortened))"
-        }
-    }
-
-    static func hint(_ f: ChirpCore.Find.Fallback, pronoun: String) -> String {
-        switch f {
-        case .inRange: return "No arrow on this phone. Make \(pronoun) phone chirp and listen for it."
-        case .throughOthers: return "Which way is unknown. Talk or chirp to meet up."
-        case .outOfRange: return "We'll keep listening and tell you when \(pronoun) phone is heard."
-        }
-    }
 }
 
-/// Find's demo content, as `Find.dc.html` shows it.
+/// The friend shown on screenshot runs.
 enum FindDemo {
-    static let target = (name: Birdhouse.maya.name, palette: Birdhouse.maya.palette, pronoun: "her")
-    static let status = "Battery 64% · heard 1 min ago"
-    static let state = FindState.pointing(meters: 12, bearing: 18)
+    static let target = (name: Birdhouse.maya.name, palette: Birdhouse.maya.palette)
 }
