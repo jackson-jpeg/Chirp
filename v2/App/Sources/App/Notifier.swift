@@ -6,8 +6,8 @@ import UserNotifications
 /// help, roll call, pings, meet-ups, "Maya is talking"). Nothing leaves the
 /// phone: these are posted by the app itself when Bluetooth wakes it.
 ///
-/// Permission is asked on the same first tap that starts the radio, never at
-/// launch (5.1.1(iv)); if it is refused, nothing is posted and nothing nags.
+/// Permission is asked when the radio first starts (Talk's first appearance),
+/// never at launch (5.1.1(iv)); if it is refused, nothing is posted and nothing nags.
 enum Notifier {
     static func ask() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }

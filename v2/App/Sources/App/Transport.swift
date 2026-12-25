@@ -65,8 +65,8 @@ final class Transport {
 
     func start() {
         guard !sandboxed else { return }
-        // Bluetooth and notifications are asked on this same first tap as
-        // Local Network (5.1.1(iv)): what reaches a locked phone needs both.
+        // Bluetooth and notifications are asked together with Local Network,
+        // when Talk first opens (5.1.1(iv)): what reaches a locked phone needs both.
         if !wanted { Notifier.ask() }
         wanted = true
         bluetooth.start()
