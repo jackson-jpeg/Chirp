@@ -200,7 +200,7 @@ struct FindView: View {
                         .position(c)
                         .accessibilityHidden(true)
                 }
-                BirdView(palette: palette, facingLeft: (heading ?? 1) < 0)
+                BirdView(palette: palette, facingLeft: (heading ?? 1) < 0, lookingAtYou: p?.closeness == .almostThere)
                     .frame(width: size, height: size * 0.81)
                     .modifier(Flap(rate: p?.song.map { 1 / $0 } ?? 0.4))
                     .opacity(p == nil ? 0.5 : 1)
