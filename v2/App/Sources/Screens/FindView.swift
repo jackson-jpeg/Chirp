@@ -84,7 +84,7 @@ struct FindView: View {
 
     private var sky: some View {
         let band = skyBand
-        let c = stage == .landed ? FindBird.Sky(top: 0xFFC531, bottom: 0xFFE596) : FindBird.sky(band)
+        let c = FindBird.sky(band)
         return LinearGradient(colors: [tone(c.top), tone(c.bottom)], startPoint: .top, endPoint: .bottom)
             .animation(.easeInOut(duration: 1.0), value: band)
             .animation(.easeInOut(duration: 1.0), value: stage == .landed)
@@ -267,7 +267,7 @@ struct FindView: View {
                 return "\(name) is behind you or out of your phone's view."
             }
             if center.tier == .points, let h = p.heading { return FindWords.direction(h) }
-            return FindBird.line(p.closeness, name: name)
+            return FindBird.line(p.closeness, name: name, trend: center.trend)
         }
         return "Hold your phone upright. The bird finds \(name) in a moment."
     }

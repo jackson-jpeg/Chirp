@@ -26,6 +26,8 @@ final class FindCenter: NSObject {
     /// The band shown (far off to almost there), held at a border until the
     /// readings are clearly across it, so the sky and song do not flicker.
     private(set) var band: FindBird.Closeness?
+    /// Whether the last band change was warmer or colder.
+    private(set) var trend: FindBird.Trend?
     /// The other phone's session paused (pocket, locked, face down, app away).
     private(set) var suspended = false
     /// Set when this phone refused Nearby Interaction for ChirpChirps.
@@ -176,6 +178,7 @@ final class FindCenter: NSObject {
         suspended = false
         smoother.reset()
         band = nil
+        trend = nil
         syncSong()
     }
 
@@ -212,7 +215,11 @@ final class FindCenter: NSObject {
             let out = smoother.add(meters: distance.map(Double.init), bearing: tier == .points ? raw : nil, now: .now)
             meters = out.meters
             bearing = out.bearing
-            if let m = out.meters { band = FindBird.closeness(meters: m, previous: band) }
+            if let m = out.meters {
+                let next = FindBird.closeness(meters: m, previous: band)
+                if let t = FindBird.trend(from: band, to: next) { trend = t }
+                band = next
+            }
             if out.landing { apply(line.handle(.measured(meters: min(out.meters ?? 0, FindLine<PeerID>.landingMeters)))) }
         case .nothing:
             // An update with no object, or `didRemove`: the bird waits, the smoother starts again.

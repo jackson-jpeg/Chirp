@@ -261,6 +261,22 @@ import Testing
         #expect(FindBird.closeness(meters: 10, previous: .nearby) == .close)
     }
 
+    @Test func withNoArrowTheLineSaysWarmerOrColder() {
+        #expect(FindBird.trend(from: .close, to: .veryClose) == .warmer)
+        #expect(FindBird.trend(from: .close, to: .onTheWay) == .colder)
+        #expect(FindBird.trend(from: nil, to: .close) == nil)
+        #expect(FindBird.trend(from: .nearby, to: .close) == nil)
+        #expect(FindBird.line(.onTheWay, name: "Maya", trend: .colder) == "Colder. Try another way.")
+        let lines = FindBird.ranging.map { FindBird.line($0, name: "Maya") }
+        #expect(Set(lines).count == lines.count, "each band its own line")
+        for s in lines + ["Colder. Try another way."] {
+            #expect(!s.contains("\u{2014}"))
+            #expect(s.rangeOfCharacter(from: .decimalDigits) == nil)
+        }
+        // Near or far never says colder: it has no distance to compare.
+        #expect(FindBird.line(.nearby, name: "Maya", trend: .colder) == "Your phones can hear each other. Follow the song.")
+    }
+
     @Test func closerIsMoreChirpsASecondForEveryBird() {
         let bands = [FindBird.Closeness.farOff] + steps.map { FindBird.closeness(meters: $0) }
         for chirp in 0..<3 {

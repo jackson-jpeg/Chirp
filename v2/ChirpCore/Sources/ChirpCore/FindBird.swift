@@ -174,14 +174,31 @@ public enum FindBird {
         }
     }
 
-    /// The line under it, by tier.
-    public static func line(_ c: Closeness, name: String) -> String {
+    /// Which way the last band change went: warmer is closer.
+    public enum Trend: Equatable, Sendable { case warmer, colder }
+
+    /// Closer bands come later in `ranging`.
+    public static func trend(from old: Closeness?, to new: Closeness) -> Trend? {
+        guard let old, let a = ranging.firstIndex(of: old), let b = ranging.firstIndex(of: new), a != b else { return nil }
+        return b > a ? .warmer : .colder
+    }
+
+    /// The line under the headline. With no arrow, the line is the guide:
+    /// each band says what to do, and going the wrong way says so.
+    public static func line(_ c: Closeness, name: String, trend: Trend? = nil) -> String {
+        if trend == .colder, ranging.contains(c) { return "Colder. Try another way." }
         switch c {
-        case .farOff, .onTheWay, .close, .veryClose, .almostThere:
-            "Follow the bird. It sings faster as you get closer to \(name)."
-        case .nearby: "Your phones can hear each other. Follow the song."
-        case .throughFriends: "Heard through a friend's phone. Make \(name)'s phone sing and listen."
-        case .notHeard: "We'll keep listening and sing when \(name)'s phone is heard."
+        case .farOff: return "Start walking. The sky warms as you head toward \(name)."
+        case .onTheWay: return "Keep walking and listen. A faster song is warmer."
+        case .close: return "Warmer. \(name) is near."
+        case .veryClose: return "Very warm. Look around for \(name)."
+        case .almostThere: return "Hot. \(name) is a few steps away."
+        default: break
+        }
+        switch c {
+        case .throughFriends: return "Heard through a friend's phone. Make \(name)'s phone sing and listen."
+        case .notHeard: return "We'll keep listening and sing when \(name)'s phone is heard."
+        default: return "Your phones can hear each other. Follow the song."
         }
     }
 
