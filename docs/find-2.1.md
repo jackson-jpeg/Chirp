@@ -54,7 +54,26 @@ near or far. Both phones must range for distance; if either cannot, both get nea
 
 So on most iPhones sold since 2022 the bird says warmer or colder but cannot turn. Apple's way to
 turn on those is camera assistance (`isCameraAssistanceEnabled`, ARKit): it needs the camera
-permission and the phone held up. Not built; the lead decides.
+permission and the phone held up.
+
+**Decided (the lead, 2026-12-25): no camera.** Asking for the camera to draw an arrow would cost
+the promise more than the arrow is worth. Warmer is the main version, because most people get it.
+
+## Warmer, the main version: five bands you can tell apart with your eyes half shut
+
+| Band | Distance | Sky (top) | Call |
+|---|---|---|---|
+| Far off | 25 m and more | cool blue `#8EBFEA` | 1 chirp, 2.4 s quiet |
+| On the way | 15 to 25 m (20) | teal `#86E8DD` | 1 chirp, a little higher, 1.4 s quiet |
+| Close | 7 to 15 m (10) | green `#A8EB8C` | 2 chirps, higher, 0.8 s quiet |
+| Very close | 3 to 7 m (5) | sun `#FFD447` | 2 chirps, higher, 0.35 s quiet |
+| Almost there | under 3 m (2) | coral `#FF9466` | 3 chirps, highest, 0.12 s quiet |
+
+The band changes only when the readings are 15% past a border (`FindBird.closeness(meters:previous:)`),
+so standing at a border never flickers it (`standingStillTheBandNeverFlickers`). Every call plays
+whole, with a tap for each chirp, so it is felt in a pocket too. `docs/find-films/song.py` renders
+the call exactly as the phone plays it. The distance shows only on a tap: meters, or feet on a
+phone set to US units.
 
 ## The angles you cannot trust (from Apple's "Meet Nearby Interaction", WWDC20)
 
@@ -83,8 +102,9 @@ ranging at all (`supportsPreciseDistanceMeasurement` false), so the films force 
 
 ## For December 28, two real iPhones (short)
 
-1. Do both phones land the bird together, within arm's reach, at the same moment? (The one thing
-   only two real phones can show.)
+1. **First, before anything else: do both phones land the bird together, within arm's reach, at
+   the same moment?** It is the only thing anybody will tell a friend about, and the one thing only
+   two real phones can show.
 2. Which version each phone gets (the screen shows it): note the model of each.
 3. Walk from 30 m apart in the open: does the bird grow and the song speed up steadily, or jump?
 4. Friend behind you, then a phone in a pocket, then face down: does the bird say so and pick up again?
