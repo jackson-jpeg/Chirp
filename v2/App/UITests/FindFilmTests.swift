@@ -27,7 +27,7 @@ final class FindFilmTests: XCTestCase {
     }
 
     private func openFind(_ app: XCUIApplication, on name: String) {
-        app.buttons["Nearby"].tap()
+        app.buttons["Nearby"].firstMatch.tap()
         let friend = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
         XCTAssertTrue(friend.waitForExistence(timeout: 10), "\(name) is not on Nearby")
         friend.tap()
@@ -44,7 +44,7 @@ final class FindFilmTests: XCTestCase {
     }
 
     private func text(_ app: XCUIApplication, _ id: String) -> String {
-        let e = app.descendants(matching: .any)[id]
+        let e = app.descendants(matching: .any)[id].firstMatch
         return e.exists ? e.label : ""
     }
 
@@ -57,7 +57,7 @@ final class FindFilmTests: XCTestCase {
         shot(app, "1 asking")
         let on = app.descendants(matching: .any)["find.on"]
         XCTAssertTrue(on.waitForExistence(timeout: 6), "Maya did not accept")
-        XCTAssertTrue(app.descendants(matching: .any)["find.onForBoth"].label.contains("On for you both"))
+        XCTAssertTrue(app.descendants(matching: .any)["find.onForBoth"].firstMatch.label.contains("On for you both"))
         sleep(3)
         shot(app, "2 far, to the right")
         // No numbers until asked: a tap on the bird shows the metres.

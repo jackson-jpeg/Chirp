@@ -92,7 +92,7 @@ struct FindView: View {
     private var header: some View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(stage == .asking ? "Asking \(name)" : "Finding \(name)")
+                Text(stage == .asking ? "Asking \(name)" : stage == .on ? "Finding \(name)" : name)
                     .font(.nunito(22, .black, relativeTo: .title3))
                     .fixedSize(horizontal: false, vertical: true)
                 if let on = onLine {
@@ -175,7 +175,9 @@ struct FindView: View {
                 return CGPoint(x: c.x + r * sin(rad), y: c.y - r * cos(rad))
             } ?? c
             ZStack {
-                if center.tier == .points || stage == .design {
+                // The ring and you in its middle only while the bird has a direction;
+                // without one the bird sits in the middle on its own.
+                if heading != nil {
                     Circle().stroke(Theme.findInk.opacity(0.18), style: .init(lineWidth: 2, dash: [3, 9]))
                         .frame(width: r * 2, height: r * 2)
                         .position(c)
