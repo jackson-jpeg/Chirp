@@ -52,7 +52,7 @@ Missing any one: do not submit; file it with needs-you and move on. The foreman 
 
 ## Queue
 
-- [ ] First five minutes: TestFlight build 202612241742 (2.0.1, `first-five-fixes` 4f7a411) is VALID and in Homies, Jackson approved (a9c9864a). Next: his two-iPhone check on the 28th (steps in that item); act on what he sees. Merge first-five-fixes into release-2.0.1 before 2.0.1 review; review notes must say Local Network is asked when Talk appears
+- [x] First five minutes: TestFlight 202612241742 (4f7a411, Jackson a9c9864a) VALID in Homies; first-five-fixes merged into release-2.0.1 (fast-forward, 2026-12-25); 2.0.1 notes say Local Network, Bluetooth and Notifications are asked when Talk first opens (3,956 chars); recording rehearsal passed on the new screens
 - [x] App Review video (part 2) MET 2026-12-07: recorded on Jackson's iPhone, trimmed, Jackson approved (1060eb88), live at chirpchirps.com/review/ (link in 2.0.0.md parts 1 and 2)
 - [x] Big Birdhouse in all 175 territories + new ones, 2.0.0 copyright '2026 Unpossible Studio LLC' (Jackson 90ace811; the lead relayed his yes to the repo script, 17:42 UTC). DONE 2026-12-07 with scripts/asc/set-iap-availability-copyright.rb; read back: 175 territories, new ones on, IAP READY_TO_SUBMIT, copyright set. Attach the IAP to 2.0.0 at submission
 - [x] Upload the 7 App Store screenshots to 2.0.0's 6.9" set: done 2026-12-08 with `scripts/asc/upload-screenshots.rb` (Jackson: 465ab195 the shots, b482c68e the upload, 766a1ee5 replacing the six 1.0 shots). Read back 7 COMPLETE 1320x2868 in order; VPS and Mac copies deleted; part 3 MET
@@ -160,6 +160,7 @@ item yet (the lead, 13:46: the 13:00 item asks only for the 2.0.1 TestFlight bui
 
 ## Needs Jackson
 
+- [ ] Two-iPhone check on the 28th, build 202612241742 (steps in Inbox a9c9864a): prompts' timing, AirDrop invite opens app or Safari, finding each other with no Wi-Fi, real voice and range, locked then closed phone. Act on what he reports, then the 2.0.1 sitting (docs/app-review/2.0.1.md)
 - [ ] Friends' battery (built on `feature/battery` 386eb8e, all tests pass on the mini): your level, rounded to 10%, goes only to friends in your birdhouse; Find shows theirs, Nearby says Low battery at 20% or under. In his 2.0 scope list but never wired; his call whether it ships in 2.1 (word banned in store copy until then)
 - [ ] Meet-up (built on `feature/meetup` 96c9272, all tests pass on the mini): set a spot from Chat, answers On my way / Running late / Can't make it, Edit for whoever set it. Kept out of 2.0 by decision; his call whether it goes in 2.1 (the lead, 01:52 UTC: off 2.0.x and out of store copy until he decides)
 - [ ] 2.0.0 is WAITING_FOR_REVIEW (submission cbf39fc5, build 202612171549 plus Big Birdhouse, sent 2026-12-18 23:28 UTC on Jackson's 879358a5). On approval: docs/launch/2.0-approval-day.md (site `deploy.sh --released` and the launch email only with Jackson's OK). On rejection: read the message, fix on fix-2.0.0-review, nothing to Apple without his OK
