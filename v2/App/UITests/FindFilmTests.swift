@@ -54,6 +54,8 @@ final class FindFilmTests: XCTestCase {
         openFind(app, on: "Maya")
         XCTAssertTrue(app.descendants(matching: .any)["find.asking"].waitForExistence(timeout: 5), "No asking state")
         XCTAssertTrue(app.staticTexts["find.promise"].exists, "The promise is not on screen")
+        XCTAssertTrue(app.buttons["find.stopAsking"].exists, "No Stop asking while asking")
+        XCTAssertFalse(app.buttons["find.sing"].exists, "A sing button before she accepts")
         shot(app, "1 asking")
         let on = app.descendants(matching: .any)["find.on"]
         XCTAssertTrue(on.waitForExistence(timeout: 6), "Maya did not accept")
@@ -137,6 +139,21 @@ final class FindFilmTests: XCTestCase {
             XCTAssertTrue(app.staticTexts[word].waitForExistence(timeout: 15), "\(script): never said \(word)")
             shot(app, file)
             XCTAssertTrue(app.descendants(matching: .any)["find.landed"].waitForExistence(timeout: 30), "\(script) never landed")
+            app.terminate()
+        }
+    }
+
+    /// Warmer, the version most iPhones get: the same friend standing at 20,
+    /// 10, 5 and 2 meters, one still each (the lead: four stills).
+    func testFilm6WarmerAtTwentyTenFiveTwo() {
+        let want = [("at20", "On the way"), ("at10", "Close"), ("at5", "Very close"), ("at2", "Almost there")]
+        for (script, word) in want {
+            let app = launch(["-FindTier", "warmer", "-FindScript", script])
+            openFind(app, on: "Maya")
+            XCTAssertTrue(app.descendants(matching: .any)["find.on"].firstMatch.waitForExistence(timeout: 8), "\(script): Maya did not accept")
+            XCTAssertTrue(app.staticTexts[word].waitForExistence(timeout: 10), "\(script): never said \(word)")
+            sleep(2)   // the sky's one-second change, done
+            shot(app, "W \(script)")
             app.terminate()
         }
     }

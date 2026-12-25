@@ -215,3 +215,81 @@ import Testing
         }
     }
 }
+
+/// Warmer is the version most people get (iPhone 14 and later point no
+/// arrow), so 20, 10, 5 and 2 meters must each look and sound unlike the rest.
+@Suite struct FindWarmerTests {
+    let steps: [Double] = [20, 10, 5, 2]
+
+    @Test func twentyTenFiveAndTwoAreFourBands() {
+        let bands = steps.map { FindBird.closeness(meters: $0) }
+        #expect(bands == [.onTheWay, .close, .veryClose, .almostThere])
+        #expect(FindBird.closeness(meters: 40) == .farOff)
+    }
+
+    @Test func eachStepHasItsOwnSkyAndSong() {
+        let bands = [FindBird.Closeness.farOff] + steps.map { FindBird.closeness(meters: $0) }
+        #expect(Set(bands.map { FindBird.sky($0).top }).count == bands.count)
+        let songs = bands.compactMap { FindBird.song($0) }
+        #expect(songs.count == bands.count)
+        // Closer is always more often, never fewer chirps, and higher.
+        for (a, b) in zip(songs, songs.dropFirst()) {
+            #expect(b.interval < a.interval)
+            #expect(b.calls >= a.calls)
+            #expect(b.pitch > a.pitch)
+        }
+    }
+
+    @Test func eachStepIsLighterOrWarmer() {
+        // Brightness (luma) or red rises at every step: tellable apart without colour vision too.
+        func luma(_ c: UInt32) -> Double { 0.299 * Double(c >> 16 & 255) + 0.587 * Double(c >> 8 & 255) + 0.114 * Double(c & 255) }
+        let tops = ([FindBird.Closeness.farOff] + steps.map { FindBird.closeness(meters: $0) }).map { FindBird.sky($0).top }
+        for (a, b) in zip(tops, tops.dropFirst()) {
+            #expect(abs(luma(b) - luma(a)) > 12 || (b >> 16 & 255) > (a >> 16 & 255) + 30)
+        }
+    }
+
+    @Test func aNoisyReadingAtABorderDoesNotFlipTheBand() {
+        // Shown "close" at 10 m; noise puts one reading at 6.5 m, just inside very close.
+        #expect(FindBird.closeness(meters: 6.5, previous: .close) == .close)
+        // Clearly across (5 m): it changes.
+        #expect(FindBird.closeness(meters: 5, previous: .close) == .veryClose)
+        // Coming back out: held until clearly past 7 m.
+        #expect(FindBird.closeness(meters: 7.5, previous: .veryClose) == .veryClose)
+        #expect(FindBird.closeness(meters: 9, previous: .veryClose) == .close)
+        // Near or far never holds a ranging band.
+        #expect(FindBird.closeness(meters: 10, previous: .nearby) == .close)
+    }
+
+    @Test func closerIsMoreChirpsASecondForEveryBird() {
+        let bands = [FindBird.Closeness.farOff] + steps.map { FindBird.closeness(meters: $0) }
+        for chirp in 0..<3 {
+            let len = ChirpSound.seconds(chirp)
+            let rates = bands.compactMap(FindBird.song).map { song in
+                Double(song.calls) / (Double(song.calls) * len + Double(song.calls - 1) * ChirpSound.callGap + song.interval)
+            }
+            for (a, b) in zip(rates, rates.dropFirst()) { #expect(b > a * 1.2, "chirp \(chirp): \(rates)") }
+        }
+    }
+
+    @Test func theCallIsTheChirpSungMoreTimesAndHigher() {
+        let one = ChirpSound.samples(0)
+        let three = ChirpSound.call(0, calls: 3, pitch: 1.26)
+        #expect(three.count == 3 * one.count + 2 * Int(0.06 * Double(ChirpSound.sampleRate)))
+        #expect(ChirpSound.callWav(0, calls: 1, pitch: 1).count == ChirpSound.wav(0).count)
+    }
+
+    @Test func metersOrFeetOneSpellingNoFlicker() {
+        #expect(FindBird.distance(meters: 21.3, feet: false) == "About 21 meters")
+        #expect(FindBird.distance(meters: 1, feet: false) == "About 1 meter")
+        #expect(FindBird.distance(meters: 21.3, feet: true) == "About 70 feet")
+        #expect(FindBird.distance(meters: 2, feet: true) == "About 7 feet")
+        #expect(FindBird.distance(meters: 0.3, feet: true) == "About 1 foot")
+        for m in stride(from: 0.2, through: 60, by: 0.7) {
+            for s in [FindBird.distance(meters: m, feet: false), FindBird.distance(meters: m, feet: true)] {
+                #expect(!s.contains("metre"))
+                #expect(!s.contains("\u{2014}"))
+            }
+        }
+    }
+}

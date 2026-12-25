@@ -30,6 +30,25 @@ enum ChirpPlayer {
         }
     }
 
+    private static var calls: [String: AVAudioPlayer] = [:]
+
+    /// Find's call for a band (ChirpCore `FindBird.song`): the friend's chirp
+    /// sung `calls` times, raised by `pitch`.
+    static func call(_ chirp: Int, _ song: FindBird.Song) {
+        let n = max(0, min(Int(Bird.chirpCount) - 1, chirp))
+        let key = "\(n)-\(song.calls)-\(song.pitch)"
+        let p = calls[key] ?? {
+            let p = try? AVAudioPlayer(data: ChirpSound.callWav(n, calls: song.calls, pitch: song.pitch), fileTypeHint: AVFileType.wav.rawValue)
+            p?.prepareToPlay()
+            calls[key] = p
+            return p
+        }()
+        guard let p else { return }
+        p.volume = 0.7
+        p.currentTime = 0
+        p.play()
+    }
+
     private static func player(_ n: Int) -> AVAudioPlayer? {
         if let p = players[n] { return p }
         let p = try? AVAudioPlayer(data: ChirpSound.wav(n), fileTypeHint: AVFileType.wav.rawValue)

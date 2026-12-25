@@ -12,6 +12,7 @@ struct FindView: View {
     @Environment(Birdhouse.self) private var birdhouse
     @Environment(Mesh.self) private var mesh
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
     @State private var showMeters = false
     @State private var pinging = false
 
@@ -69,22 +70,34 @@ struct FindView: View {
         }
     }
 
-    // MARK: Sky: warmer as you get closer
+    // MARK: Sky: one colour for each band, cool far off to warm at arm's reach
 
-    private var nearness: Double {
+    /// The band the sky shows: the one on screen, or the last one while it listens.
+    private var skyBand: FindBird.Closeness {
         switch stage {
-        case .design: return 0.6
-        case .landed: return 1
-        case .on: return pose?.nearness ?? 0.2
-        default: return 0.1
+        case .design: return .close
+        case .landed: return .almostThere
+        case .on: return pose?.closeness ?? center.band ?? .farOff
+        default: return .farOff
         }
     }
 
     private var sky: some View {
-        LinearGradient(colors: [Color(hue: 0.57 - 0.45 * nearness, saturation: 0.35 + 0.3 * nearness, brightness: 0.98),
-                                Theme.findBackground.opacity(0.35 + 0.65 * nearness)],
-                       startPoint: .top, endPoint: .bottom)
-            .animation(.easeInOut(duration: 0.8), value: nearness)
+        let band = skyBand
+        let c = stage == .landed ? FindBird.Sky(top: 0xFFC531, bottom: 0xFFE596) : FindBird.sky(band)
+        return LinearGradient(colors: [tone(c.top), tone(c.bottom)], startPoint: .top, endPoint: .bottom)
+            .animation(.easeInOut(duration: 1.0), value: band)
+            .animation(.easeInOut(duration: 1.0), value: stage == .landed)
+    }
+
+    /// In dark mode the same colours, deep, under Find's light ink.
+    private func tone(_ v: UInt32) -> Color {
+        guard scheme == .dark else { return .hex(v) }
+        func mix(_ shift: UInt32) -> Double {
+            let a = Double((v >> shift) & 0xFF), night = Double((0x0D182B >> shift) & 0xFF)
+            return (0.3 * a + 0.7 * night) / 255
+        }
+        return Color(.sRGB, red: mix(16), green: mix(8), blue: mix(0), opacity: 1)
     }
 
     // MARK: Header: who, that it is on for you both, the time left
@@ -144,7 +157,7 @@ struct FindView: View {
 
     private var pose: FindBird.Pose? {
         if stage == .design { return FindBird.pose(meters: 12, bearing: 18) }
-        if let m = center.meters { return FindBird.pose(meters: m, bearing: center.bearing) }
+        if let m = center.meters { return FindBird.pose(meters: m, bearing: center.bearing, previous: center.band) }
         if center.suspended { return nil }
         if center.tier == .nearFar, let peer = person?.peer { return FindBird.pose(mesh.fallback(for: peer)) }
         return nil
@@ -197,7 +210,7 @@ struct FindView: View {
                     .onTapGesture { showMeters.toggle() }
                     .accessibilityElement()
                     .accessibilityLabel(spoken)
-                    .accessibilityHint("Double tap for meters")
+                    .accessibilityHint("Double tap for how far")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { showMeters.toggle() }
                     .accessibilityIdentifier("find.bird")
@@ -213,13 +226,13 @@ struct FindView: View {
             Text(subline)
                 .font(.nunito(18, .heavy, relativeTo: .title3))
                 .foregroundStyle(Theme.findSecondary)
-            if showMeters, let m = pose?.meters {
-                Text("About \(m) \(m == 1 ? "meter" : "meters")")
+            if showMeters, let m = center.meters ?? pose?.meters.map(Double.init) {
+                Text(FindBird.distance(meters: m, feet: Self.feet))
                     .font(.nunito(18, .black, relativeTo: .headline))
                     .padding(.top, 4)
                     .accessibilityIdentifier("find.meters")
             } else if pose?.meters != nil {
-                Text("Tap the bird for meters")
+                Text("Tap the bird for how far")
                     .font(.nunito(14, .heavy, relativeTo: .footnote))
                     .foregroundStyle(Theme.findSecondary.opacity(0.8))
                     .padding(.top, 4)
@@ -234,6 +247,9 @@ struct FindView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
     }
+
+    /// Feet on a phone set to US units, meters everywhere else.
+    static var feet: Bool { Locale.current.measurementSystem == .us }
 
     private var headline: String {
         if center.suspended { return "Paused" }
@@ -258,7 +274,7 @@ struct FindView: View {
 
     private var spoken: String {
         var s = "\(name). \(headline). \(subline)"
-        if showMeters, let m = pose?.meters { s += " About \(m) meters." }
+        if showMeters, let m = center.meters { s += " " + FindBird.distance(meters: m, feet: Self.feet) + "." }
         return s
     }
 
@@ -315,7 +331,22 @@ struct FindView: View {
             }
             HStack(spacing: 10) {
                 switch stage {
-                case .on, .design, .asking:
+                case .asking:
+                    // Nothing to sing to yet: the one thing to do is take the ask back.
+                    Button {
+                        center.stop()
+                        center.seen()
+                        router.overlay = nil
+                    } label: {
+                        Text("Stop asking")
+                            .font(.nunito(17, .black, relativeTo: .headline))
+                            .foregroundStyle(Theme.findInk)
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .background(Theme.card.opacity(0.7), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("find.stopAsking")
+                case .on, .design:
                     singButton
                     Button {
                         // Talk keeps the find on: the banner shows it on every tab.
@@ -374,8 +405,7 @@ struct FindView: View {
             .background(Theme.findButton, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .buttonStyle(.plain)
-        .disabled(pinging || stage == .asking)
-        .opacity(stage == .asking ? 0.5 : 1)
+        .disabled(pinging)
         .accessibilityIdentifier("find.sing")
     }
 }

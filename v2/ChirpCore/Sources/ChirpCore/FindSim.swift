@@ -93,6 +93,10 @@ public enum FindSim {
         let walk = [Key(0, 28, 62), Key(4, 22, 25), Key(8, 16, 2), Key(12, 11, -10), Key(16, 7, 4),
                     Key(20, 3.5, -2), Key(24, 1.4, 1), Key(27, 0.35, 0), Key(29, 0.3, 0)]
         switch name {
+        case "at20", "at10", "at5", "at2":
+            // Standing still at one distance, for the stills of each band (noise as usual).
+            let d = Double(name.dropFirst(2)) ?? 20
+            return [Key(0, d, 0), Key(120, d, 0)]
         case "behind":
             // She is behind you: distance with no angle, and your body in the way.
             return [Key(0, 12, 20), Key(3, 11, 70), Key(5, 10, 120, body: true), Key(9, 10, 175, body: true),

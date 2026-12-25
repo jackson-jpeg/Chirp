@@ -42,7 +42,7 @@ public enum ChirpSound {
 
     /// Mono samples in -1...1. An unknown chirp number plays Wren, the last one,
     /// as `Bird` keeps chirps in range anyway.
-    public static func samples(_ chirp: Int, sampleRate: Int = sampleRate) -> [Float] {
+    public static func samples(_ chirp: Int, pitch: Double = 1, sampleRate: Int = sampleRate) -> [Float] {
         let rate = Double(sampleRate)
         var out: [Float] = []
         var phase = 0.0
@@ -52,7 +52,7 @@ public enum ChirpSound {
                 let t = Double(i) / rate
                 let progress = Double(i) / Double(max(1, count - 1))
                 let vibrato = note.vibratoDepth * sin(2 * .pi * note.vibratoHz * t)
-                let hz = note.from + (note.to - note.from) * progress + vibrato
+                let hz = pitch * (note.from + (note.to - note.from) * progress + vibrato)
                 phase += 2 * .pi * hz / rate
                 // A raised-sine envelope: no click at either end of the note.
                 let envelope = sin(.pi * progress)
@@ -65,9 +65,35 @@ public enum ChirpSound {
         return out
     }
 
+    /// How long one chirp lasts, in seconds.
+    public static func seconds(_ chirp: Int) -> TimeInterval {
+        Double(samples(chirp).count) / Double(sampleRate)
+    }
+
+    /// The quiet between the chirps of a call.
+    public static let callGap: TimeInterval = 0.06
+
+    /// Find's call: the chirp `calls` times in a row, raised by `pitch`.
+    public static func call(_ chirp: Int, calls: Int, pitch: Double, sampleRate: Int = sampleRate) -> [Float] {
+        let one = samples(chirp, pitch: pitch, sampleRate: sampleRate)
+        let gap = [Float](repeating: 0, count: Int(callGap * Double(sampleRate)))
+        var out: [Float] = []
+        for i in 0..<max(1, calls) { out += one; if i < calls - 1 { out += gap } }
+        return out
+    }
+
     /// A 16-bit mono WAV file of the chirp, ready for `AVAudioPlayer(data:)`.
     public static func wav(_ chirp: Int, sampleRate: Int = sampleRate) -> Data {
-        let pcm = samples(chirp, sampleRate: sampleRate).map { Int16(max(-1, min(1, $0)) * Float(Int16.max)) }
+        wav(samples: samples(chirp, sampleRate: sampleRate), sampleRate: sampleRate)
+    }
+
+    /// Find's call as a WAV file.
+    public static func callWav(_ chirp: Int, calls: Int, pitch: Double, sampleRate: Int = sampleRate) -> Data {
+        wav(samples: call(chirp, calls: calls, pitch: pitch, sampleRate: sampleRate), sampleRate: sampleRate)
+    }
+
+    static func wav(samples: [Float], sampleRate: Int) -> Data {
+        let pcm = samples.map { Int16(max(-1, min(1, $0)) * Float(Int16.max)) }
         let dataBytes = UInt32(pcm.count * 2)
         var d = Data()
         func u32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }

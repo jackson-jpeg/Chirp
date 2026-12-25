@@ -90,4 +90,24 @@ import Testing
             if name == "behind" || name == "facedown" { #expect(sawNoDirectionWithDistance, "\(name)") }
         }
     }
+
+    @Test func standingStillTheBandNeverFlickers() {
+        // 20, 10, 5 and 2 m are each inside a band; noise and gaps as Apple describes.
+        let want: [String: FindBird.Closeness] = ["at20": .onTheWay, "at10": .close, "at5": .veryClose, "at2": .almostThere]
+        for (name, band) in want {
+            var s = FindSmoother()
+            var shown: FindBird.Closeness?
+            var changes = 0
+            for (i, r) in FindSim.readings(FindSim.track(name), seed: 5).prefix(600).enumerated() {
+                guard case .object(let d, _) = r, let d else { continue }
+                if let m = s.add(meters: Double(d), bearing: nil, now: Date(timeIntervalSince1970: Double(i) / FindSim.rate)).meters {
+                    let next = FindBird.closeness(meters: m, previous: shown)
+                    if shown != nil, next != shown { changes += 1 }
+                    shown = next
+                }
+            }
+            #expect(shown == band, "\(name)")
+            #expect(changes == 0, "\(name) flickered \(changes) times")
+        }
+    }
 }

@@ -23,6 +23,9 @@ final class FindCenter: NSObject {
     /// The latest ranging: metres and the bearing (degrees, + to the right).
     private(set) var meters: Double?
     private(set) var bearing: Double?
+    /// The band shown (far off to almost there), held at a border until the
+    /// readings are clearly across it, so the sky and song do not flicker.
+    private(set) var band: FindBird.Closeness?
     /// The other phone's session paused (pocket, locked, face down, app away).
     private(set) var suspended = false
     /// Set when this phone refused Nearby Interaction for ChirpChirps.
@@ -172,6 +175,7 @@ final class FindCenter: NSObject {
         bearing = nil
         suspended = false
         smoother.reset()
+        band = nil
         syncSong()
     }
 
@@ -208,6 +212,7 @@ final class FindCenter: NSObject {
             let out = smoother.add(meters: distance.map(Double.init), bearing: tier == .points ? raw : nil, now: .now)
             meters = out.meters
             bearing = out.bearing
+            if let m = out.meters { band = FindBird.closeness(meters: m, previous: band) }
             if out.landing { apply(line.handle(.measured(meters: min(out.meters ?? 0, FindLine<PeerID>.landingMeters)))) }
         case .nothing:
             // An update with no object, or `didRemove`: the bird waits, the smoother starts again.
@@ -232,12 +237,19 @@ final class FindCenter: NSObject {
                 let tap = UIImpactFeedbackGenerator(style: .light)
                 while !Task.isCancelled {
                     guard let self, self.line.isOn, let peer = self.line.peer else { return }
-                    let interval = self.songInterval
-                    if let interval {
-                        tap.impactOccurred()
-                        ChirpPlayer.play(self.chirpOf(peer))
+                    let now = self.songNow
+                    if let now {
+                        let chirp = self.chirpOf(peer)
+                        ChirpPlayer.call(chirp, now)
+                        // A tap with each chirp of the call, so it is felt in a pocket
+                        // too; the quiet starts only when the whole call has played.
+                        let each = ChirpSound.seconds(chirp)
+                        for i in 0..<now.calls {
+                            tap.impactOccurred()
+                            try? await Task.sleep(for: .seconds(each + (i < now.calls - 1 ? ChirpSound.callGap : 0)))
+                        }
                     }
-                    try? await Task.sleep(for: .seconds(interval ?? 1))
+                    try? await Task.sleep(for: .seconds(now?.interval ?? 1))
                 }
             }
         } else if !singing {
@@ -246,11 +258,12 @@ final class FindCenter: NSObject {
         }
     }
 
-    private var songInterval: TimeInterval? {
+    /// The call for the band shown; near or far sings from what the line knows.
+    private var songNow: FindBird.Song? {
         if suspended { return nil }
-        if let meters { return Find.tapInterval(meters: Int(meters.rounded())) }
+        if meters != nil, let band { return FindBird.song(band) }
         guard tier == .nearFar, let peer = line.peer else { return nil }
-        return FindBird.pose(fallbackOf(peer)).song
+        return FindBird.song(FindBird.pose(fallbackOf(peer)).closeness)
     }
 
     // MARK: The scripted friend (Demo Mode and the films), in place of a second iPhone
