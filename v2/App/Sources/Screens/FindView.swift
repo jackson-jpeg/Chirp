@@ -197,7 +197,7 @@ struct FindView: View {
                     .onTapGesture { showMeters.toggle() }
                     .accessibilityElement()
                     .accessibilityLabel(spoken)
-                    .accessibilityHint("Double tap for metres")
+                    .accessibilityHint("Double tap for meters")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { showMeters.toggle() }
                     .accessibilityIdentifier("find.bird")
@@ -219,7 +219,7 @@ struct FindView: View {
                     .padding(.top, 4)
                     .accessibilityIdentifier("find.meters")
             } else if pose?.meters != nil {
-                Text("Tap the bird for metres")
+                Text("Tap the bird for meters")
                     .font(.nunito(14, .heavy, relativeTo: .footnote))
                     .foregroundStyle(Theme.findSecondary.opacity(0.8))
                     .padding(.top, 4)
