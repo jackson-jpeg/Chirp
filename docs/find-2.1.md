@@ -90,3 +90,20 @@ ranging at all (`supportsPreciseDistanceMeasurement` false), so the films force 
 4. Friend behind you, then a phone in a pocket, then face down: does the bird say so and pick up again?
 5. A crowd between you: how far does ranging reach before it goes to near or far?
 6. Ask, Not now, Accept, Stop on the banner, and leave it on for ten minutes: does it stop on both?
+
+## What the films showed (2026-12-25, Shared iPhone Pro Max A, one simulator)
+
+The lead's ruling (b): one simulator with the scripted friend, through the same path as a real
+session (`FindCenter.ingest` → `FindSmoother` → `FindLine`). Two simulators at once are not
+possible under the Mac lane rules. Five films, `FindFilmTests` (`FIND_FILM=1`), all pass:
+
+1. Ask, accept, follow, land (points): asking card, "On the way, ahead, a little to your right",
+   meters only on a tap, "Close, straight ahead", both birds on one wire.
+2. Near or far: "Close by", the banner on Talk, Stop on the banner.
+3. The refusal: Priya taps Not now, "Priya said not now."
+4. Three on one line: Jon asks during Maya's find and is told; "Turn slowly" when she is behind
+   you; it still lands.
+5. Lost line ("Listening"), pocket ("Paused"), face down (distance with no direction); each
+   picks up again and lands.
+
+Core: 35 tests in FindLine, FindBird, FindSim, Find and Demo pass.
