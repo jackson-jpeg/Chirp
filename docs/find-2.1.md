@@ -127,3 +127,9 @@ possible under the Mac lane rules. Five films, `FindFilmTests` (`FIND_FILM=1`), 
    picks up again and lands.
 
 Core: 35 tests in FindLine, FindBird, FindSim, Find and Demo pass.
+
+## Dec 26: old suites and the joined film
+
+- AppStoreScreenshots and ReviewRecording pass on the new Find screen. SmallScreen failed twice at the largest text size (Find no longer scrolled there); the accessibility-size scroll is back and SmallScreen passes 4 of 4, FindFilmTests 6 of 6 (run result-20261226-001911).
+- On Almost there the bird turns to look at you (warmer-2-m.jpg).
+- The joined film, 345 s, 161 MB, stays on the mini: /Users/sanger/agent-scratch/chirp-1/film-cut/find-2.1-films-2.mp4 (the earlier cut without the turned bird is find-2.1-films.mp4 next to it).

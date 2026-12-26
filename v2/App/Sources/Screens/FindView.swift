@@ -45,21 +45,35 @@ struct FindView: View {
     var body: some View {
         ZStack {
             sky.ignoresSafeArea()
-            VStack(spacing: 0) {
-                header
+            if typeSize.isAccessibilitySize {
+                // The accessibility sizes: the header and footer alone can be
+                // taller than an SE's screen, so all of Find scrolls as one.
+                ScrollView {
+                    VStack(spacing: 16) {
+                        header
+                        middle
+                        footer
+                    }
                     .padding(.horizontal, 20)
                     .padding(.top, 9)
-                Spacer(minLength: 8)
-                switch stage {
-                case .asking: asking
-                case .on, .design: finding
-                case .landed: landing
-                case .ended(let words): ended(words)
-                }
-                Spacer(minLength: 8)
-                footer
-                    .padding(.horizontal, 20)
                     .padding(.bottom, 10)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    header
+                        .padding(.horizontal, 20)
+                        .padding(.top, 9)
+                    GeometryReader { geo in
+                        ScrollView {
+                            middle
+                                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                    }
+                    footer
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 10)
+                }
             }
         }
         .foregroundStyle(Theme.findInk)
@@ -67,6 +81,15 @@ struct FindView: View {
         .onAppear {
             guard !router.screenshotRun, let peer = person?.peer else { return }
             if center.line.peer != peer { center.ask(peer) }
+        }
+    }
+
+    @ViewBuilder private var middle: some View {
+        switch stage {
+        case .asking: asking
+        case .on, .design: finding
+        case .landed: landing
+        case .ended(let words): ended(words)
         }
     }
 
