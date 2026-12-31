@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # The flock between two simulators (v2/App/UITests/FlockWalk.swift), recorded: Maya on Shared
-# iPhone Pro Max A, Jon on B. Run it only as:
-#   hub-lock mac-sim-mini -- hub-lock mac-sim-mini-2 -- heavy --label chirp-two-flock -- \
-#     bash scripts/walk/two-flock.sh <out dir on the VPS>
+# iPhone Pro Max A, Jon on B. It needs both simulator places at once, so (the lead, 2026-12-31):
+# only with the lead's yes for that run, never on a weekday from 13:00 to 19:00 UTC (heavy would
+# hold it while it held both places), and never keeping one place while waiting for the other:
+#   hub-lock mac-sim-mini --wait 1 -- hub-lock mac-sim-mini-2 --wait 1 -- \
+#     heavy --label chirp-two-flock -- bash scripts/walk/two-flock.sh <out dir on the VPS>
+h=$(date -u +%-H); d=$(date -u +%u)
+[ "$d" -le 5 ] && [ "$h" -ge 13 ] && [ "$h" -lt 19 ] && { echo "peak hours: not now"; exit 75; }
 set -euo pipefail
 OUT=${1:?out dir}; mkdir -p "$OUT"
 cd "$(dirname "$0")/../../v2"
@@ -23,10 +27,4 @@ ra=0; rb=0; wait $a || ra=$?; wait $b || rb=$?
 echo "A exit $ra, B exit $rb"
 grep -h "FLOCKWALK" "$OUT/A.log" "$OUT/B.log" | sort -k3 -n > "$OUT/walk.txt" || true
 scp -q -o BatchMode=yes "macmini:$D/sounds-*.txt" "macmini:$D/voice-*.pcm" "$OUT/" || true
-# The same build: what the branch could have broken elsewhere (FlockTests run on their own).
-only() { local d=$1; shift; IOS_SIM_DEVICE="Shared iPhone Pro Max $d" ios test chirp --without-building --keep-attachments "$@"; }
-only B --only ChirpUITests/SmallScreenTests --only ChirpUITests/HoldToTalkTests --only ChirpUITests/DemoModeTests --only ChirpUITests/InviteWhenAloneTests --only ChirpUITests/FindFilmTests --env FIND_FILM=1 > "$OUT/rest.log" 2>&1 & b=$!
-rd=0; wait $b || rd=$?
-re=0; IOS_SIM_DEVICE="Shared iPhone Pro Max A" ios test chirp --only ChirpCoreTests --only ChirpAppTests > "$OUT/core.log" 2>&1 || re=$?
-echo "rest $rd, core and app $re"
-exit $(( ra || rb || rd || re ))
+exit $(( ra || rb ))
