@@ -96,7 +96,8 @@ struct FlockScene: View {
                 if busy && !still {
                     TimelineView(.animation(minimumInterval: 1.0 / 40)) { tl in canvas(layout, now: tl.date) }
                 } else {
-                    TimelineView(.periodic(from: .now, by: 1)) { tl in canvas(layout, now: tl.date) }
+                    // Slow breaths and z's need a few frames; a quiet branch, one a second.
+                    TimelineView(.periodic(from: .now, by: !still && flock.members.contains { $0.mood == .asleep } ? 1.0 / 12 : 1)) { tl in canvas(layout, now: tl.date) }
                 }
             }
             .accessibilityHidden(true)
