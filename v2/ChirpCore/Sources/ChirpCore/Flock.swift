@@ -122,7 +122,9 @@ public struct Flock: Equatable, Sendable {
                 members[i].bird = p.bird
                 members[i].mood = mood
                 members[i].relayed = relayed
-                members[i].signal = signal
+                // Readings stop a few seconds before we stop hearing them: keep the last
+                // one, or a bird drifting off would swell just before it goes.
+                members[i].signal = relayed ? nil : signal ?? members[i].signal
                 if was != .asleep, mood == .asleep { changes.append(.fellAsleep(members[i])) }
                 if was == .asleep, mood == .awake { changes.append(.woke(members[i])) }
             } else if let seat = freeSeat(for: p.id) {

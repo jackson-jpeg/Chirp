@@ -53,6 +53,14 @@ private func person(_ n: UInt8, _ name: String, hops: UInt8 = 0, away: Date? = n
         #expect(Flock.words(f.members[3], singing: false, through: "Jon") == "Sam, heard through Jon's phone")
     }
 
+    @Test func aFaintBirdStaysSmallUntilItGoes() {
+        var f = Flock()
+        f.read(peer(1), dBm: -92, now: at(0)); f.update([person(1, "Jon")], now: at(0))
+        let size = f.members[0].size
+        for t in 1...14 { f.update([person(1, "Jon")], now: at(Double(t))); #expect(f.members[0].size == size) }
+        f.update([], now: at(15)); #expect(f.departures[0].member.size == size)
+    }
+
     @Test func noWordsEverGiveADistance() {
         var f = Flock()
         f.read(peer(1), dBm: -60, now: at(0))

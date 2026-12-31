@@ -105,7 +105,13 @@ struct TalkView: View {
                     Spacer(minLength: 28)
                     }
                     talkArea
-                    if flocking { Color.clear.frame(height: 10) } else { Spacer(minLength: 24) }
+                    if flocking {
+                        // Under the button, so talking never waits behind a list of names.
+                        if typeSize.isAccessibilitySize {
+                            FlockWords(flock: mesh.flock, singer: singer, through: relayName).padding(.horizontal, 16).padding(.top, 14)
+                        }
+                        Color.clear.frame(height: 10)
+                    } else { Spacer(minLength: 24) }
                 }
                 .frame(minHeight: geo.size.height)
             }
@@ -125,7 +131,7 @@ struct TalkView: View {
                        talking ? engine.level : demo ? nil : engine.heardLevel
                    },
                    ask: { asked = $0 }, through: relayName)
-            .frame(minHeight: typeSize.isAccessibilitySize ? 230 : 250, maxHeight: .infinity)
+            .frame(minHeight: 212, maxHeight: .infinity)
             .overlay(alignment: .top) {
                 if line != .quiet, card == .captioning, !mesh.inDemo, !typeSize.isAccessibilitySize {
                     captionCard.padding(.horizontal, 16).padding(.top, 10).transition(.opacity)
@@ -142,7 +148,6 @@ struct TalkView: View {
             inviteCard(invite.channel, link: invite.link).padding(.horizontal, 16).padding(.bottom, 14)
         }
         if typeSize.isAccessibilitySize {
-            FlockWords(flock: mesh.flock, singer: singer, through: relayName).padding(.horizontal, 16).padding(.bottom, 14)
             if line != .quiet, card == .captioning, !mesh.inDemo { captionCard.padding(.horizontal, 16).padding(.bottom, 14) }
         }
     }

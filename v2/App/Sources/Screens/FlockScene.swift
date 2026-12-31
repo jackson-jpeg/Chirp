@@ -18,7 +18,7 @@ struct FlockLayout {
 
     var limbs: [Limb] {
         let h = size.height
-        return [Limb(y: h * 0.865, rise: h * 0.03, sag: h * 0.035, thick: 15, from: 0, to: 1.04),
+        return [Limb(y: h - 48, rise: h * 0.03, sag: h * 0.035, thick: 15, from: 0, to: 1.04),
                 Limb(y: h * 0.575, rise: h * 0.045, sag: h * 0.02, thick: 10, from: 0.09, to: 0.97),
                 Limb(y: h * 0.305, rise: h * 0.03, sag: h * 0.012, thick: 7, from: 0.21, to: 1.02)]
     }
@@ -260,13 +260,21 @@ struct FlockWords: View {
 enum FlockDrawing {
     /// The sun's glow and a few clouds, on the whole screen's sky.
     static func air(_ ctx: inout GraphicsContext, _ size: CGSize, dark: Bool) {
-        let w = size.width, h = size.height
-        SceneDrawing.glow(&ctx, center: CGPoint(x: w * 0.78, y: h * 0.27), radius: w * 0.40, dark: dark)
+        let w = size.width, h = size.height, sky = CGPoint(x: w * 0.78, y: h * 0.27)
+        if dark {
+            // A small moon with a soft halo; the sun's glow turned down only looked gray.
+            let halo = w * 0.26, r = w * 0.055, center = CGPoint(x: sky.x, y: max(sky.y, 205))
+            ctx.fill(Path(ellipseIn: CGRect(x: center.x - halo, y: center.y - halo, width: halo * 2, height: halo * 2)),
+                     with: .radialGradient(Gradient(colors: [.white.opacity(0.20), .white.opacity(0)]), center: center, startRadius: r, endRadius: halo))
+            ctx.fill(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)), with: .color(Color(red: 0.93, green: 0.95, blue: 1)))
+        } else {
+            SceneDrawing.glow(&ctx, center: sky, radius: w * 0.40, dark: false)
+        }
         func cloud(_ x: CGFloat, _ y: CGFloat, _ k: CGFloat, _ o: Double) {
             SceneDrawing.clouds(&ctx, [(x - 26 * k, y + 5 * k, 14 * k), (x - 8 * k, y - 4 * k, 20 * k), (x + 14 * k, y, 17 * k), (x + 32 * k, y + 6 * k, 11 * k)],
                                 opacity: o, dark: dark)
         }
-        cloud(w * 0.20, h * 0.275, 1.15, 0.8)
+        cloud(w * 0.20, max(h * 0.275, 232), 1.15, 0.8)   // under the header at any size
         cloud(w * 0.95, h * 0.37, 0.9, 0.55)
         cloud(w * 0.04, h * 0.45, 1.2, 0.5)
         cloud(w * 0.58, h * 0.44, 0.8, 0.45)

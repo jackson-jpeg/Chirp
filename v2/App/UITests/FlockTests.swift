@@ -55,10 +55,9 @@ final class FlockTests: XCTestCase {
         let app = open("eight", ["-seWindow", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCTAssertTrue(bird(app, "Sam is asleep. Their phone is locked", 15))
         shot("largest text top")
-        app.swipeUp(); shot("largest text words")
-        for _ in 0..<8 where !app.buttons["Hold to talk"].isHittable { app.swipeUp() }
+        for _ in 0..<3 where !app.buttons["Hold to talk"].isHittable { app.swipeUp() }
         XCTAssertTrue(app.buttons["Hold to talk"].isHittable, "The button can't be reached at the largest text")
-        shot("largest text button")
+        shot("largest text button"); app.swipeUp(); shot("largest text words")
     }
 
     @MainActor func test5SmallPhoneAndDusk() {
