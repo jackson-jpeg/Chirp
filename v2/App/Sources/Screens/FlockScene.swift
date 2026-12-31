@@ -168,13 +168,13 @@ struct FlockScene: View {
         FlockDrawing.branch(&ctx, layout, grown: grown, dip: dip)
 
         let level = level()
-        func bird(_ seat: Int, id: String, palette: BirdPalette, size: Double, mood: Flock.Mood, singing: Bool, hearing: Bool, pose: FlockFlight.Pose) {
+        func bird(_ seat: Int, id: String, palette: BirdPalette, size: Double, mood: Flock.Mood, singing: Bool, pose: FlockFlight.Pose) {
             let s = FlockLayout.seats[seat], base = layout.seat(seat)
             let w = motion.ease(id, to: layout.biggest * CGFloat(size), now: now, still: still)
             let outward: CGFloat = s.x < 0.5 ? -1 : 1
             let t = now.timeIntervalSinceReferenceDate + Double(seat) * 2.3
             var c = ctx
-            c.opacity = pose.opacity * (mood == .elsewhere ? 0.6 : 1)
+            c.opacity = pose.opacity
             let k = w * CGFloat(pose.scale) / BirdRenderer.bounds.width
             let feet = CGPoint(x: base.x + CGFloat(pose.x) * w * outward,
                                y: base.y + dip(s.limb, s.x) + CGFloat(pose.y) * w)
@@ -182,13 +182,12 @@ struct FlockScene: View {
             let loud = level.map { Double($0) } ?? (sin(t * 19) > -0.2 ? 0.6 : 0)
             let open = pose.beakOpen || (singing && (still || loud > 0.08))
             let sway = singing && !still ? 1 + 0.035 * sin(t * 9) * min(1, 0.4 + loud) : mood == .asleep && !still ? 1 + 0.012 * sin(t * 1.4) : 1
-            // Looking at you: when you talk, and now and then.
-            let glance = pose.wing == nil && mood == .awake && !singing && (hearing || (!still && t.truncatingRemainder(dividingBy: 11) < 2.2))
+            // Always in profile here: the two-eyed drawing read as a mistake (the lead, 2026-12-31).
             // Awake birds face each other; one whose app is closed has turned away.
             let left = (outward > 0) != (mood == .elsewhere)
             BirdRenderer.draw(&c, palette: palette, beakOpen: open,
                               center: CGPoint(x: feet.x, y: feet.y - BirdRenderer.feetY * k + 1), scale: k,
-                              facingLeft: left, lookingAtYou: glance, asleep: mood == .asleep,
+                              facingLeft: left, asleep: mood == .asleep,
                               wing: still ? nil : pose.wing, stretch: pose.stretch * sway,
                               tilt: pose.tilt, tucked: pose.tucked)
             if singing || pose.beakOpen {
@@ -207,15 +206,15 @@ struct FlockScene: View {
             let age = now.timeIntervalSince(m.landedAt)
             if still { pose.opacity = min(1, max(0, age / 0.4)) } else if age < 3 { pose = FlockFlight.landing(age) }
             bird(m.seat, id: m.id.hex, palette: BirdPalette[m.bird], size: m.size, mood: m.mood,
-                 singing: m.id == singer, hearing: talking, pose: pose)
+                 singing: m.id == singer, pose: pose)
         }
-        bird(0, id: "you", palette: you.palette, size: 0.82, mood: .awake, singing: talking, hearing: false, pose: calm)
+        bird(0, id: "you", palette: you.palette, size: 0.82, mood: .awake, singing: talking, pose: calm)
         for g in flock.departures {
             var pose = calm
             let age = now.timeIntervalSince(g.at)
             if still { pose.opacity = max(0, 1 - age / 0.4) } else { pose = FlockFlight.leaving(age) }
             bird(g.member.seat, id: g.id.hex, palette: BirdPalette[g.member.bird], size: g.member.size, mood: .awake,
-                 singing: false, hearing: false, pose: pose)
+                 singing: false, pose: pose)
         }
 
         // Names, unless the text is so large that they are written out under the scene.
@@ -224,7 +223,7 @@ struct FlockScene: View {
         FlockDrawing.chip(&ctx, "You", at: layout.seat(0), dip: dip(0, FlockLayout.seats[0].x), room: room, strong: talking, check: false)
         for m in flock.members where still || now.timeIntervalSince(m.landedAt) > FlockFlight.touch - 0.1 {
             let s = FlockLayout.seats[m.seat]
-            FlockDrawing.chip(&ctx, m.name, at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, strong: m.id == singer,
+            FlockDrawing.chip(&ctx, m.name, note: m.mood == .elsewhere ? " \u{00B7} away" : "", at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, strong: m.id == singer,
                               check: talking && m.mood == .awake)
         }
     }
@@ -371,16 +370,16 @@ enum FlockDrawing {
         }
     }
 
-    static func chip(_ ctx: inout GraphicsContext, _ name: String, at seat: CGPoint, dip: CGFloat, room: CGFloat, strong: Bool, check: Bool) {
+    static func chip(_ ctx: inout GraphicsContext, _ name: String, note: String = "", at seat: CGPoint, dip: CGFloat, room: CGFloat, strong: Bool, check: Bool) {
         let points = min(18, UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 14))
         func words(_ s: String) -> GraphicsContext.ResolvedText {
             ctx.resolve(Text(s).font(.custom("Nunito", fixedSize: points).weight(.black)).foregroundStyle(strong ? Theme.onSolid : Theme.ink))
         }
         let extra: CGFloat = check ? 36 : 20
-        var short = name, text = words(name), width = text.measure(in: CGSize(width: 400, height: 40)).width
+        var short = name, text = words(name + note), width = text.measure(in: CGSize(width: 400, height: 40)).width
         while width + extra > room, short.count > 2 {
             short.removeLast()
-            text = words(short.trimmingCharacters(in: .whitespaces) + "\u{2026}")
+            text = words(short.trimmingCharacters(in: .whitespaces) + "\u{2026}" + note)
             width = text.measure(in: CGSize(width: 400, height: 40)).width
         }
         let high = points + 10

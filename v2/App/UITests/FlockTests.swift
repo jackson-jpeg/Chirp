@@ -22,7 +22,7 @@ final class FlockTests: XCTestCase {
     }
 
     @MainActor func test1AFriendLands() {
-        let app = open("land", ["-window", "390x844"])
+        let app = open("land")
         shot("alone")
         XCTAssertTrue(app.descendants(matching: .any)["flock.bird.Maya"].firstMatch.waitForExistence(timeout: 12), "Maya never landed")
         for i in 0..<6 { shot("land \(i)") }
@@ -31,7 +31,7 @@ final class FlockTests: XCTestCase {
     }
 
     @MainActor func test2TheFullBranch() {
-        let app = open("eight", ["-window", "390x844"])
+        let app = open("eight")
         XCTAssertTrue(bird(app, "Sam is asleep. Their phone is locked", 15))
         XCTAssertTrue(bird(app, "Theo left the app and can't hear you"))
         XCTAssertTrue(bird(app, "Priya, heard through Maya's phone"))
@@ -41,7 +41,7 @@ final class FlockTests: XCTestCase {
     }
 
     @MainActor func test3DriftsOffAndComesBack() {
-        let app = open("drift", ["-window", "390x844"])
+        let app = open("drift")
         XCTAssertTrue(bird(app, "Jon, strong signal", 12)); shot("drift near")
         XCTAssertTrue(bird(app, "Jon, faint signal", 25)); sleep(1); shot("drift faint")
         let jon = app.descendants(matching: .any)["flock.bird.Jon"].firstMatch
@@ -64,7 +64,30 @@ final class FlockTests: XCTestCase {
         var app = open("eight", ["-seWindow"])
         XCTAssertTrue(bird(app, "Sam is asleep. Their phone is locked", 15)); shot("small phone")
         XCTAssertTrue(app.buttons["Hold to talk"].isHittable)
-        app = open("sleep", ["-dark", "-window", "390x844"])
+        app = open("sleep", ["-dark"])
         XCTAssertTrue(bird(app, "Jon is asleep. Their phone is locked", 20)); shot("dusk")
+    }
+
+    /// Nothing is drawn wider than the phone, at the two common widths (the lead, 2026-12-31).
+    /// The simulator is 440 points wide and keeps its own status bar at any window size, so
+    /// a battery cut off in a cropped picture is the crop, not the app.
+    @MainActor func test6NothingWiderThanThePhone() {
+        for (w, h) in [(375, 812), (390, 844)] {
+            let app = open("eight", ["-window", "\(w)x\(h)"]), width = CGFloat(w)
+            XCTAssertTrue(bird(app, "Theo left the app and can't hear you", 15))
+            let scene = app.descendants(matching: .any)["talk.flock"].firstMatch.frame
+            print("FLOCKWIDTH \(w): scene \(scene)")
+            XCTAssertEqual(scene.minX, 0, accuracy: 0.5); XCTAssertEqual(scene.maxX, width, accuracy: 0.5)
+            var seen = 0
+            for q in [app.buttons, app.staticTexts, app.images, app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'flock.bird.'"))] {
+                for e in q.allElementsBoundByIndex where e.exists && !e.frame.isEmpty {
+                    seen += 1
+                    XCTAssertGreaterThanOrEqual(e.frame.minX, -0.5, "\(e.label) starts left of \(w)")
+                    XCTAssertLessThanOrEqual(e.frame.maxX, width + 0.5, "\(e.label) runs past \(w)")
+                }
+            }
+            XCTAssertGreaterThan(seen, 12)
+            shot("width \(w)")
+        }
     }
 }
