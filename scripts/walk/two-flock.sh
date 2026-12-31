@@ -25,7 +25,7 @@ grep -h "FLOCKWALK" "$OUT/A.log" "$OUT/B.log" | sort -k3 -n > "$OUT/walk.txt" ||
 scp -q -o BatchMode=yes "macmini:$D/sounds-*.txt" "macmini:$D/voice-*.pcm" "$OUT/" || true
 # The same build: what the branch could have broken elsewhere (FlockTests run on their own).
 only() { local d=$1; shift; IOS_SIM_DEVICE="Shared iPhone Pro Max $d" ios test chirp --without-building --keep-attachments "$@"; }
-only B --only ChirpUITests/SmallScreenTests --only ChirpUITests/HoldToTalkTests --only ChirpUITests/DemoModeTests --only ChirpUITests/InviteWhenAloneTests --only ChirpUITests/FindFilmTests > "$OUT/rest.log" 2>&1 & b=$!
+only B --only ChirpUITests/SmallScreenTests --only ChirpUITests/HoldToTalkTests --only ChirpUITests/DemoModeTests --only ChirpUITests/InviteWhenAloneTests --only ChirpUITests/FindFilmTests --env FIND_FILM=1 > "$OUT/rest.log" 2>&1 & b=$!
 rd=0; wait $b || rd=$?
 re=0; IOS_SIM_DEVICE="Shared iPhone Pro Max A" ios test chirp --only ChirpCoreTests --only ChirpAppTests > "$OUT/core.log" 2>&1 || re=$?
 echo "rest $rd, core and app $re"
