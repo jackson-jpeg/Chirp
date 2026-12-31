@@ -105,7 +105,7 @@ private func person(_ n: UInt8, _ name: String, hops: UInt8 = 0, away: Date? = n
     @Test func theFlightEndsOnTheBranchAndTheLeavingEndsOffIt() {
         let start = FlockFlight.landing(0), end = FlockFlight.landing(Flock.landing + 1)
         #expect(start.x > 3 && start.y < -1.5 && start.wing != nil)
-        #expect(abs(end.x) < 0.001 && abs(end.y) < 0.001 && end.wing == nil && abs(end.stretch - 1) < 0.01 && end.scale == 1)
+        #expect(abs(end.x) < 0.001 && abs(end.y) < 0.001 && end.wing == nil && abs(end.tilt) < 0.001 && !end.tucked && abs(end.stretch - 1) < 0.01 && end.scale == 1)
         // Never under the branch on the way in, and no jump at the touch.
         for i in 0...100 { #expect(FlockFlight.landing(FlockFlight.touch * Double(i) / 100).y <= 0.0001) }
         #expect(abs(FlockFlight.landing(FlockFlight.touch - 0.001).y) < 0.02)

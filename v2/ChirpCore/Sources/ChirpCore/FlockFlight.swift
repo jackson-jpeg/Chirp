@@ -13,6 +13,10 @@ public enum FlockFlight {
         /// Nil: wings folded. Else 0 (down) to 1 (up).
         public var wing: Double?
         public var beakOpen = false
+        /// Nose up, in degrees.
+        public var tilt = 0.0
+        /// Feet drawn up under it, in flight.
+        public var tucked = false
         public var opacity = 1.0
         public init() {}
         public static let resting = Pose()
@@ -33,6 +37,9 @@ public enum FlockFlight {
             p.scale = 0.55 + 0.45 * ease(u)
             // Quick beats that slow and open as it brakes.
             p.wing = 0.5 + 0.5 * cos(2 * .pi * (6.2 * u - 1.4 * u * u))
+            // Level on the way in, then it rears back to brake, feet reaching.
+            p.tilt = 26 * sin(.pi * u * u)
+            p.tucked = u < 0.62
             return p
         }
         let s = t - touch
@@ -57,6 +64,8 @@ public enum FlockFlight {
         p.y = -2.7 * k - 0.25 * sin(.pi * u)
         p.scale = 1 - 0.55 * k
         p.wing = 0.5 + 0.5 * cos(2 * .pi * 7 * u)
+        p.tilt = 20 * sin(.pi * u)
+        p.tucked = u > 0.12
         p.opacity = u > 0.8 ? (1 - u) / 0.2 : 1
         return p
     }

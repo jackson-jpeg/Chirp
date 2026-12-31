@@ -9,24 +9,26 @@ struct FlockLayout {
     let size: CGSize
     /// Birds on the branch, you included.
     let count: Int
+    /// The highest limb anyone sits on: the branch grows only as people come.
+    let top: Int
 
     /// Seat 0 is yours. `x` is a part of the width.
     static let seats: [(limb: Int, x: CGFloat)] = [(0, 0.29), (0, 0.72), (1, 0.50), (1, 0.83), (1, 0.19),
-                                                   (2, 0.66), (2, 0.35), (2, 0.90)]
+                                                   (2, 0.62), (2, 0.36), (2, 0.855)]
 
     var limbs: [Limb] {
         let h = size.height
         return [Limb(y: h * 0.865, rise: h * 0.03, sag: h * 0.035, thick: 15, from: 0, to: 1.04),
-                Limb(y: h * 0.575, rise: h * 0.045, sag: h * 0.02, thick: 10, from: 0.03, to: 0.97),
-                Limb(y: h * 0.305, rise: h * 0.03, sag: h * 0.012, thick: 7, from: 0.16, to: 1.0)]
+                Limb(y: h * 0.575, rise: h * 0.045, sag: h * 0.02, thick: 10, from: 0.09, to: 0.97),
+                Limb(y: h * 0.305, rise: h * 0.03, sag: h * 0.012, thick: 7, from: 0.21, to: 1.02)]
     }
 
     /// The biggest bird's width. The same for everyone, so a bigger bird always
     /// means a stronger signal, wherever it sits; smaller as the branch fills.
     var biggest: CGFloat {
-        let wide = size.width * (count <= 2 ? 0.44 : count <= 4 ? 0.34 : 0.285)
+        let wide = size.width * (top == 0 ? 0.46 : count <= 4 ? 0.34 : 0.285)
         // As tall as the room over the lowest limb in use, or between two limbs.
-        let room = count <= 2 ? size.height * 0.62 : size.height * 0.235
+        let room = top == 0 ? size.height * 0.62 : size.height * 0.235
         return min(wide, room * BirdRenderer.bounds.width / BirdRenderer.bounds.height)
     }
 
@@ -88,7 +90,8 @@ struct FlockScene: View {
 
     var body: some View {
         GeometryReader { geo in
-            let layout = FlockLayout(size: geo.size, count: flock.members.count + flock.departures.count + 1)
+            let seats = flock.members.map(\.seat) + flock.departures.map(\.member.seat)
+            let layout = FlockLayout(size: geo.size, count: seats.count + 1, top: seats.map { FlockLayout.seats[$0].limb }.max() ?? 0)
             Group {
                 if busy && !still {
                     TimelineView(.animation(minimumInterval: 1.0 / 40)) { tl in canvas(layout, now: tl.date) }
@@ -139,7 +142,6 @@ struct FlockScene: View {
 
     private func canvas(_ layout: FlockLayout, now: Date) -> some View {
         Canvas { ctx, _ in
-            FlockDrawing.air(&ctx, layout.size, dark: scheme == .dark)
             draw(&ctx, layout, now: now)
         }
     }
@@ -161,7 +163,8 @@ struct FlockScene: View {
             // Fixed where it leaves the trunk, free at the tip.
             dips.reduce(0) { $1.limb == limb ? $0 + $1.by * min(1, x / max(0.1, $1.x)) : $0 }
         }
-        FlockDrawing.branch(&ctx, layout, dip: dip)
+        let grown = (0..<3).map { i in i == 0 ? 1 : motion.ease("limb\(i)", to: i <= layout.top ? 1 : 0, now: now, still: still) }
+        FlockDrawing.branch(&ctx, layout, grown: grown, dip: dip)
 
         let level = level()
         func bird(_ seat: Int, id: String, palette: BirdPalette, size: Double, mood: Flock.Mood, singing: Bool, hearing: Bool, pose: FlockFlight.Pose) {
@@ -185,14 +188,15 @@ struct FlockScene: View {
             BirdRenderer.draw(&c, palette: palette, beakOpen: open,
                               center: CGPoint(x: feet.x, y: feet.y - BirdRenderer.feetY * k + 1), scale: k,
                               facingLeft: left, lookingAtYou: glance, asleep: mood == .asleep,
-                              wing: still ? nil : pose.wing, stretch: pose.stretch * sway)
+                              wing: still ? nil : pose.wing, stretch: pose.stretch * sway,
+                              tilt: pose.tilt, tucked: pose.tucked)
             if singing || pose.beakOpen {
                 FlockDrawing.song(&c, beak: CGPoint(x: feet.x + (left ? -1 : 1) * 172 * k, y: feet.y - 178 * k), left: left,
                                   k: k, t: still ? 0.5 : t, dark: scheme == .dark)
             }
             if mood == .asleep {
                 FlockDrawing.snore(&c, from: CGPoint(x: feet.x + (left ? -1 : 1) * 96 * k, y: feet.y - 236 * k), left: left,
-                                   size: max(13, 62 * k), t: still ? 1.2 : t)
+                                   size: max(12, 56 * k), t: still ? 1.2 : t)
             }
         }
 
@@ -215,7 +219,7 @@ struct FlockScene: View {
 
         // Names, unless the text is so large that they are written out under the scene.
         guard !typeSize.isAccessibilitySize else { return }
-        let room = layout.size.width * (layout.count <= 2 ? 0.42 : 0.31)
+        let room = layout.size.width * (layout.top == 0 ? 0.42 : 0.27)
         FlockDrawing.chip(&ctx, "You", at: layout.seat(0), dip: dip(0, FlockLayout.seats[0].x), room: room, strong: talking, check: false)
         for m in flock.members where still || now.timeIntervalSince(m.landedAt) > FlockFlight.touch - 0.1 {
             let s = FlockLayout.seats[m.seat]
@@ -253,37 +257,42 @@ struct FlockWords: View {
 }
 
 enum FlockDrawing {
-    /// The sun's glow and a few clouds, over the sky the whole screen has.
+    /// The sun's glow and a few clouds, on the whole screen's sky.
     static func air(_ ctx: inout GraphicsContext, _ size: CGSize, dark: Bool) {
         let w = size.width, h = size.height
-        SceneDrawing.glow(&ctx, center: CGPoint(x: w * 0.80, y: h * 0.10), radius: w * 0.36, dark: dark)
+        SceneDrawing.glow(&ctx, center: CGPoint(x: w * 0.78, y: h * 0.27), radius: w * 0.40, dark: dark)
         func cloud(_ x: CGFloat, _ y: CGFloat, _ k: CGFloat, _ o: Double) {
             SceneDrawing.clouds(&ctx, [(x - 26 * k, y + 5 * k, 14 * k), (x - 8 * k, y - 4 * k, 20 * k), (x + 14 * k, y, 17 * k), (x + 32 * k, y + 6 * k, 11 * k)],
                                 opacity: o, dark: dark)
         }
-        cloud(w * 0.17, h * 0.13, 1.1, 0.75)
-        cloud(w * 0.93, h * 0.43, 0.9, 0.55)
-        cloud(w * 0.05, h * 0.70, 1.2, 0.5)
-        cloud(w * 0.60, h * 0.70, 0.8, 0.45)
+        cloud(w * 0.20, h * 0.275, 1.15, 0.8)
+        cloud(w * 0.95, h * 0.37, 0.9, 0.55)
+        cloud(w * 0.04, h * 0.45, 1.2, 0.5)
+        cloud(w * 0.58, h * 0.44, 0.8, 0.45)
     }
 
-    /// The bough: two forks leave the trunk side and level out, then leaves.
-    static func branch(_ ctx: inout GraphicsContext, _ layout: FlockLayout, dip: (Int, CGFloat) -> CGFloat) {
+    /// The bough: two forks leave the trunk side and level out, then leaves. A limb
+    /// is there only once someone needs it, and grows in (`grown`, 0 to 1).
+    static func branch(_ ctx: inout GraphicsContext, _ layout: FlockLayout, grown: [CGFloat], dip: (Int, CGFloat) -> CGFloat) {
         let w = layout.size.width, limbs = layout.limbs
         func point(_ i: Int, _ u: CGFloat) -> CGPoint {
             CGPoint(x: u * w, y: FlockLayout.y(limbs[i], at: u * w, width: w) + dip(i, u) + limbs[i].thick * 0.32)
         }
         // Forks first, so the limbs lie over their feet.
-        func fork(from a: CGPoint, to b: CGPoint, lean: CGFloat, thick: CGFloat) {
+        func fork(from a: CGPoint, to b: CGPoint, lean: CGFloat, thick: CGFloat, grown g: CGFloat) {
+            guard g > 0.02 else { return }
             var p = Path()
             p.move(to: a)
             p.addCurve(to: b, control1: CGPoint(x: a.x + lean, y: a.y - (a.y - b.y) * 0.45), control2: CGPoint(x: b.x - w * 0.10, y: b.y + (a.y - b.y) * 0.06))
-            ctx.stroke(p, with: .color(Theme.bough), style: .init(lineWidth: thick, lineCap: .round))
+            ctx.stroke(p.trimmedPath(from: 0, to: min(1, g * 2)), with: .color(Theme.bough), style: .init(lineWidth: thick, lineCap: .round))
         }
-        fork(from: CGPoint(x: -8, y: point(0, 0).y + 4), to: point(1, 0.10), lean: 10, thick: 11)
-        fork(from: CGPoint(x: w * 0.03, y: point(1, 0.03).y + 8), to: point(2, 0.22), lean: 14, thick: 7.5)
+        fork(from: CGPoint(x: -8, y: point(0, 0).y + 4), to: point(1, 0.10), lean: 10, thick: 11, grown: grown[1])
+        fork(from: CGPoint(x: w * 0.055, y: point(1, 0.09).y + 6), to: point(2, 0.22), lean: 8, thick: 7.5, grown: grown[2])
         for i in limbs.indices.reversed() {
-            let l = limbs[i], steps = 30
+            var l = limbs[i]
+            let steps = 30, g = max(0, min(1, grown[i] * 2 - 1))
+            guard g > 0.02 else { continue }
+            l.to = l.from + (l.to - l.from) * g
             let us = (0...steps).map { l.from + (l.to - l.from) * CGFloat($0) / CGFloat(steps) }
             func half(_ u: CGFloat) -> CGFloat { l.thick * (1 - 0.62 * (u - l.from) / (l.to - l.from)) / 2 }
             var p = Path()
@@ -294,7 +303,12 @@ enum FlockDrawing {
             for u in us.reversed() { let q = point(i, u); p.addLine(to: CGPoint(x: q.x, y: q.y + half(u))) }
             p.closeSubpath()
             ctx.fill(p, with: .color(Theme.bough))
-            ctx.stroke(p, with: .color(Theme.bough), style: .init(lineWidth: 1.5, lineJoin: .round))
+            // Rounded where it starts and where it ends.
+            ctx.stroke(p, with: .color(Theme.bough), style: .init(lineWidth: 3, lineJoin: .round))
+            for u in [l.from, l.to] {
+                let q = point(i, u), r = half(u) + 1.5
+                ctx.fill(Path(ellipseIn: CGRect(x: q.x - r, y: q.y - r, width: r * 2, height: r * 2)), with: .color(Theme.bough))
+            }
             var shine = Path()
             for (n, u) in us.dropLast(3).enumerated() {
                 let q = point(i, u), at = CGPoint(x: q.x, y: q.y - half(u) * 0.45)
@@ -306,14 +320,16 @@ enum FlockDrawing {
         let leaves: [(limb: Int, u: CGFloat, angle: Double, size: CGFloat, light: Bool)] = [
             (0, 0.10, -62, 24, false), (0, 0.13, -20, 20, true), (0, 0.505, -58, 22, true), (0, 0.53, -112, 18, false), (0, 0.955, -40, 24, false), (0, 0.97, -86, 20, true),
             (1, 0.345, -66, 19, false), (1, 0.665, -105, 18, true), (1, 0.68, -52, 20, false), (1, 0.965, -30, 21, true), (1, 0.965, -72, 17, false),
-            (2, 0.505, -70, 16, true), (2, 0.785, -110, 15, false), (2, 0.985, -36, 17, true), (2, 0.20, -104, 17, false), (2, 0.985, -84, 15, false),
+            (2, 0.49, -70, 16, true), (2, 0.735, -110, 15, false), (2, 0.985, -36, 17, true), (2, 0.24, -104, 17, false), (2, 0.985, -84, 15, false),
         ]
         for f in leaves {
+            let open = max(0, min(1, grown[f.limb] * 4 - 3))
+            guard open > 0.02 else { continue }
             let q = point(f.limb, f.u)
             var c = ctx
             c.translateBy(x: q.x, y: q.y - 2)
             c.rotate(by: .degrees(f.angle))
-            let s = f.size
+            let s = f.size * open
             let leaf = Path { p in
                 p.move(to: .zero)
                 p.addQuadCurve(to: CGPoint(x: s, y: 0), control: CGPoint(x: s * 0.45, y: -s * 0.48))
@@ -342,7 +358,7 @@ enum FlockDrawing {
             var c = ctx
             c.opacity *= sin(.pi * u)
             let z = c.resolve(Text("z").font(.custom("Nunito", fixedSize: size * CGFloat(0.6 + 0.6 * u)).weight(.black)).foregroundStyle(Theme.ink))
-            c.draw(z, at: CGPoint(x: from.x + (left ? -1 : 1) * CGFloat(u) * size * 1.3, y: from.y - CGFloat(u) * size * 1.9))
+            c.draw(z, at: CGPoint(x: from.x + (left ? -1 : 1) * CGFloat(u) * size * 1.3, y: from.y - CGFloat(u) * size * 1.1))
         }
     }
 

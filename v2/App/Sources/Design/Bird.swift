@@ -45,10 +45,12 @@ enum BirdRenderer {
 
     static func draw(_ ctx: inout GraphicsContext, palette: BirdPalette, beakOpen: Bool,
                      center: CGPoint, scale: CGFloat, facingLeft: Bool = false, lookingAtYou: Bool = false,
-                     asleep: Bool = false, wing: Double? = nil, stretch: Double = 1) {
+                     asleep: Bool = false, wing: Double? = nil, stretch: Double = 1,
+                     tilt: Double = 0, tucked: Bool = false) {
         var c = ctx
         c.translateBy(x: center.x, y: center.y)
         c.scaleBy(x: facingLeft ? -scale : scale, y: scale)
+        if tilt != 0 { c.rotate(by: .degrees(-tilt)) }
         if stretch != 1 {
             // Squash and spring back, feet staying where they are.
             c.translateBy(x: 0, y: feetY)
@@ -85,9 +87,9 @@ enum BirdRenderer {
         } else {
             c.fill(Path(ellipseIn: CGRect(x: 73.8, y: -64.2, width: 8.4, height: 8.4)), with: .color(.white))
         }
-        if asleep {
+        if asleep || tucked {
             var feet = c
-            feet.translateBy(x: 0, y: -22)
+            feet.translateBy(x: tucked ? -10 : 0, y: -22)
             feet.stroke(BirdPaths.feet, with: .color(legs), style: .init(lineWidth: 6, lineCap: .round))
         } else {
             c.stroke(BirdPaths.legs, with: .color(legs), style: .init(lineWidth: 7, lineCap: .round))

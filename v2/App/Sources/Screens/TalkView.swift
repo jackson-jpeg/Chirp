@@ -407,6 +407,8 @@ struct TalkView: View {
         switch people.count {
         case 0: nil
         case 1: people[0].locked ? "\(people[0].name)'s phone is locked" : "\(people[0].name) closed the app"
+        // Some asleep, some elsewhere: what they share is that they can't hear.
+        case _ where people.contains(where: \.locked): "\(people.count) can't hear you"
         default: "\(people.count) closed the app"
         }
     }
@@ -754,9 +756,12 @@ struct TalkView: View {
 
 /// The whole Talk screen's sky, down to the morning color the button sits on.
 struct FlockSky: View {
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         LinearGradient(stops: [.init(color: Theme.sceneTop, location: 0), .init(color: Theme.sceneMid, location: 0.42),
                                .init(color: Theme.morning, location: 0.80)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in FlockDrawing.air(&ctx, size, dark: scheme == .dark) } }
+            .accessibilityHidden(true)
     }
 }
 
