@@ -65,6 +65,12 @@ final class FlockTests: XCTestCase {
         XCTAssertTrue(bird(app, "Sam is asleep. Their phone is locked", 15)); shot("small phone")
         // The words sit in the 45 points under the button; they end above the tab bar.
         XCTAssertLessThanOrEqual(app.buttons["Hold to talk"].frame.maxY + 45, app.buttons["Chat"].frame.minY, "Hold to talk is off the screen")
+        let b = app.buttons["Hold to talk"].frame
+        XCTAssertGreaterThanOrEqual(min(b.width, b.height) * 144 / 176, 88, "The talk button is too small to press without looking")
+        // An SE's own room: its status bar is 20 points, this simulator's 62, so 42 taller. Crop from 42.
+        app = open("eight", ["-window", "375x709"])
+        XCTAssertTrue(bird(app, "Sam is asleep. Their phone is locked", 15)); shot("small phone real")
+        XCTAssertLessThanOrEqual(app.buttons["Hold to talk"].frame.maxY + 58, app.buttons["Chat"].frame.minY, "The line under Hold to talk is cut off")
         app = open("sleep", ["-dark"])
         XCTAssertTrue(bird(app, "Jon is asleep. Their phone is locked", 20)); shot("dusk")
     }

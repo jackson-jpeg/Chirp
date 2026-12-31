@@ -21,13 +21,18 @@ struct FlockLayout {
     /// The lowest limb's seat line: just enough under it for a name.
     var low: CGFloat
 
-    init(size: CGSize, count: Int, top: Int) {
+    /// What a seat needs under it: a name, or at the largest text (names are written
+    /// out under the button) only the branch, so the birds get the rest.
+    let under: CGFloat
+
+    init(size: CGSize, count: Int, top: Int, named: Bool = true) {
+        under = named ? Self.nameRoom : 24
         self.size = size
         self.count = count
         self.top = top
-        let most = size.width * 0.34 * Self.tall + Self.nameRoom
-        low = size.height - (top == 0 ? 48 : 40)
-        gap = top >= 2 ? (size.height - 18) / 3 : min((size.height - 18) / 2, most)
+        let most = size.width * 0.34 * Self.tall + under
+        low = size.height - (!named ? 22 : top == 0 ? 48 : 40)
+        gap = top >= 2 ? (size.height - (named ? 18 : 10)) / 3 : min((size.height - 18) / 2, most)
     }
 
     /// A bird's height for its width.
@@ -46,7 +51,7 @@ struct FlockLayout {
     /// means a stronger signal, wherever it sits; smaller as the branch fills.
     var biggest: CGFloat {
         let wide = size.width * (top == 0 ? 0.46 : count <= 4 ? 0.34 : 0.285)
-        let room = top == 0 ? size.height * 0.62 : gap - Self.nameRoom
+        let room = top == 0 ? size.height * 0.62 : gap - under
         return min(wide, room / Self.tall)
     }
 
@@ -112,7 +117,8 @@ struct FlockScene: View {
     var body: some View {
         GeometryReader { geo in
             let seats = flock.members.map(\.seat) + flock.departures.map(\.member.seat)
-            let layout = FlockLayout(size: geo.size, count: seats.count + 1, top: seats.map { FlockLayout.seats[$0].limb }.max() ?? 0)
+            let layout = FlockLayout(size: geo.size, count: seats.count + 1, top: seats.map { FlockLayout.seats[$0].limb }.max() ?? 0,
+                                     named: !typeSize.isAccessibilitySize)
             Group {
                 if busy && !still {
                     TimelineView(.animation(minimumInterval: 1.0 / 40)) { tl in canvas(layout, now: tl.date) }
@@ -221,7 +227,7 @@ struct FlockScene: View {
             }
             if mood == .asleep {
                 FlockDrawing.snore(&c, from: CGPoint(x: feet.x + (left ? -1 : 1) * 96 * k, y: feet.y - 236 * k), left: left,
-                                   size: max(12, 56 * k), t: still ? 1.2 : t)
+                                   size: max(17, 66 * k), t: still ? 1.2 : t)
             }
         }
 
@@ -245,11 +251,11 @@ struct FlockScene: View {
         // Names, unless the text is so large that they are written out under the scene.
         guard !typeSize.isAccessibilitySize else { return }
         let room = layout.size.width * (layout.top == 0 ? 0.42 : 0.27)
-        FlockDrawing.chip(&ctx, "You", at: layout.seat(0), dip: dip(0, FlockLayout.seats[0].x), room: room, crowded: layout.top > 0, strong: talking, check: false)
+        FlockDrawing.chip(&ctx, "You", at: layout.seat(0), dip: dip(0, FlockLayout.seats[0].x), room: room, crowded: layout.top > 0, strong: talking, check: false, dark: scheme == .dark)
         for m in flock.members where still || now.timeIntervalSince(m.landedAt) > FlockFlight.touch - 0.1 {
             let s = FlockLayout.seats[m.seat]
-            FlockDrawing.chip(&ctx, m.name, note: m.mood == .elsewhere ? " \u{00B7} away" : "", at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, crowded: layout.top > 0, strong: m.id == singer,
-                              check: talking && m.mood == .awake)
+            FlockDrawing.chip(&ctx, m.name, note: m.mood == .elsewhere ? " \u{00B7} away" : "", extra: m.mood == .asleep ? " \u{00B7} asleep" : "", at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, crowded: layout.top > 0, strong: m.id == singer,
+                              check: talking && m.mood == .awake, dark: scheme == .dark)
         }
     }
 }
@@ -389,19 +395,24 @@ enum FlockDrawing {
         for i in 0..<3 {
             let u = (t * 0.28 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
             var c = ctx
-            c.opacity *= sin(.pi * u)
+            c.opacity *= min(1, 1.6 * sin(.pi * u))
             let z = c.resolve(Text("z").font(.custom("Nunito", fixedSize: size * CGFloat(0.6 + 0.6 * u)).weight(.black)).foregroundStyle(Theme.ink))
             c.draw(z, at: CGPoint(x: from.x + (left ? -1 : 1) * CGFloat(u) * size * 1.3, y: from.y - CGFloat(u) * size * 1.1))
         }
     }
 
-    static func chip(_ ctx: inout GraphicsContext, _ name: String, note: String = "", at seat: CGPoint, dip: CGFloat, room: CGFloat, crowded: Bool, strong: Bool, check: Bool) {
+    static func chip(_ ctx: inout GraphicsContext, _ name: String, note: String = "", extra more: String = "", at seat: CGPoint, dip: CGFloat, room: CGFloat, crowded: Bool, strong: Bool, check: Bool, dark: Bool) {
         let points = min(crowded ? 13 : 18, UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 14))
         func words(_ s: String) -> GraphicsContext.ResolvedText {
             ctx.resolve(Text(s).font(.custom("Nunito", fixedSize: points).weight(.black)).foregroundStyle(strong ? Theme.onSolid : Theme.ink))
         }
         let extra: CGFloat = check ? 36 : 20
         var short = name, text = words(name + note), width = text.measure(in: CGSize(width: 400, height: 40)).width
+        // "asleep" only where the whole name still fits beside it; the z's say it anyway.
+        if !more.isEmpty {
+            let longer = words(name + more), w = longer.measure(in: CGSize(width: 400, height: 40)).width
+            if w + extra <= room { text = longer; width = w }
+        }
         while width + extra > room, short.count > 2 {
             short.removeLast()
             text = words(short.trimmingCharacters(in: .whitespaces) + "\u{2026}" + note)
@@ -410,6 +421,8 @@ enum FlockDrawing {
         let high = points + 10
         let r = CGRect(x: seat.x - (width + extra) / 2, y: seat.y + FlockLayout.nameTop(crowded: crowded) + dip * 0.6, width: width + extra, height: high)
         ctx.fill(Path(roundedRect: r, cornerRadius: high / 2), with: .color(strong ? Theme.solid : Theme.chipOnScene))
+        // At dusk a dark tag on a dark sky needs an edge.
+        if dark, !strong { ctx.stroke(Path(roundedRect: r, cornerRadius: high / 2), with: .color(.white.opacity(0.38)), lineWidth: 1) }
         if check {
             var p = Path()
             p.move(to: CGPoint(x: r.minX + 10, y: r.midY)); p.addLine(to: CGPoint(x: r.minX + 14, y: r.midY + 4)); p.addLine(to: CGPoint(x: r.minX + 21, y: r.midY - 4))

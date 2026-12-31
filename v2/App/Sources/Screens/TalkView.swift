@@ -104,7 +104,7 @@ struct TalkView: View {
                     .padding(.horizontal, 16)
                     Spacer(minLength: 28)
                     }
-                    talkArea
+                    talkArea(button: flocking ? TalkButtonFace.size(screen: geo.size.height) : TalkButtonFace.full)
                     if flocking {
                         // Under the button, so talking never waits behind a list of names.
                         if typeSize.isAccessibilitySize {
@@ -131,8 +131,8 @@ struct TalkView: View {
                        talking ? engine.level : demo ? nil : engine.heardLevel
                    },
                    ask: { asked = $0 }, through: relayName)
-            // On the smallest phone the birds get smaller; "Hold to talk" never leaves the screen.
-            .frame(minHeight: 212, maxHeight: .infinity)
+            // On the smallest phone the button gets smaller, then the birds; "Hold to talk" never leaves the screen.
+            .frame(minHeight: typeSize.isAccessibilitySize ? 260 : 212, maxHeight: .infinity)
             .overlay(alignment: .top) {
                 if line != .quiet, card == .captioning, !mesh.inDemo, !typeSize.isAccessibilitySize {
                     captionCard.padding(.horizontal, 16).padding(.top, 10).transition(.opacity)
@@ -590,9 +590,9 @@ struct TalkView: View {
 
     // MARK: Talk button
 
-    private var talkArea: some View {
+    private func talkArea(button: CGFloat) -> some View {
         VStack(spacing: 8) {
-            TalkButtonFace(talking: talking, palette: birdhouse.you.palette)
+            TalkButtonFace(talking: talking, palette: birdhouse.you.palette, size: button)
                 .contentShape(Circle())
                 .gesture(holdGesture)
                 .accessibilityElement(children: .ignore)

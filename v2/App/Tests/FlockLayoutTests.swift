@@ -22,4 +22,26 @@ import Testing
             }
         }
     }
+
+    /// A real iPhone SE: 321 points for the branch once the button gives way, 277 with the demo strip.
+    @Test func eightBirdsCanBeSeenOnTheSmallestPhone() {
+        #expect(FlockLayout(size: CGSize(width: 375, height: 321), count: 8, top: 2).biggest > 70)
+        #expect(FlockLayout(size: CGSize(width: 375, height: 277), count: 8, top: 2).biggest > 54)
+    }
+
+    /// At the largest text no names are drawn, and the birds take their room.
+    @Test func largestTextGivesTheNamesRoomToTheBirds() {
+        let size = CGSize(width: 375, height: 260), l = FlockLayout(size: size, count: 8, top: 2, named: false)
+        #expect(l.biggest > FlockLayout(size: size, count: 8, top: 2).biggest * 1.25)
+        for i in FlockLayout.seats.indices { #expect(l.seat(i).y - l.biggest * FlockLayout.tall >= -1, "bird \(i) is cut off") }
+    }
+
+    /// Pressed without looking: the yellow disc never goes under 88 points.
+    @Test func theTalkButtonStaysBig() {
+        let least = TalkButtonFace.size(screen: 543)
+        #expect(least < TalkButtonFace.full)
+        #expect(least * 144 / 176 >= 88)
+        #expect(TalkButtonFace.size(screen: 585) == least)
+        #expect(TalkButtonFace.size(screen: 665) == TalkButtonFace.full)
+    }
 }

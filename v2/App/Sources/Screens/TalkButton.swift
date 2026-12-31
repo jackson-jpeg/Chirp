@@ -8,6 +8,20 @@ import SwiftUI
 struct TalkButtonFace: View {
     var talking: Bool
     var palette: BirdPalette
+    /// The white disc's width; everything on it keeps its proportions.
+    var size: CGFloat = Self.full
+
+    static let full: CGFloat = 176
+    /// On the smallest phone the button gives its room to the birds (the lead, 2026-12-31),
+    /// but people press it without looking: at 112 the yellow disc alone is 91 points across,
+    /// never under 88.
+    static let least: CGFloat = 112
+
+    /// The width for a Talk screen this tall (between the status bar and the tabs):
+    /// an iPhone SE has about 585 points, the next phone up about 665.
+    static func size(screen height: CGFloat) -> CGFloat {
+        min(full, max(least, least + (height - 590) * (full - least) / 60))
+    }
 
     var body: some View {
         ZStack {
@@ -31,7 +45,9 @@ struct TalkButtonFace: View {
             TalkButtonBird(palette: palette, talking: talking)
                 .frame(width: 112, height: 96)
         }
-        .frame(width: 176, height: 176)
+        .frame(width: Self.full, height: Self.full)
+        .scaleEffect(size / Self.full)
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 }
