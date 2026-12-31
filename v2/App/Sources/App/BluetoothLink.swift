@@ -30,6 +30,10 @@ final class BluetoothLink: NSObject {
     var onPacket: ((Packet, PeerID) -> Void)?
     var sandboxed = false
     private(set) var running = false
+    /// How strong a phone's signal is here, in dBm, for the flock's bird sizes.
+    /// Named by the peer whose signed presence came straight over that link.
+    var onSignal: ((PeerID, Int) -> Void)?
+    private var peerOf: [UUID: PeerID] = [:]
 
     private var central: CBCentralManager?
     private var peripheralManager: CBPeripheralManager?
@@ -76,6 +80,7 @@ final class BluetoothLink: NSObject {
         central?.stopScan()
         for p in peripherals.values { central?.cancelPeripheralConnection(p) }
         peripherals.removeAll()
+        peerOf.removeAll()
         remoteCharacteristic.removeAll()
         peripheralManager?.stopAdvertising()
         peripheralManager?.removeAllServices()
@@ -84,6 +89,23 @@ final class BluetoothLink: NSObject {
         reassemblers.removeAll()
         toCentrals.removeAll()
         toPeripherals.removeAll()
+    }
+
+    // MARK: Signal
+
+    /// Asks each connected phone's signal; the answers come to `onSignal`. It
+    /// works while the other phone is locked, too: iOS keeps the link.
+    func readSignals() {
+        guard running else { return }
+        for (id, p) in peripherals where p.state == .connected && peerOf[id] != nil { p.readRSSI() }
+    }
+
+    /// The phone at the other end of a link: whoever's signed presence came over
+    /// it without a relay.
+    private func learn(_ packet: Packet, on link: UUID) {
+        guard packet.kind == .presence, packet.hops == 0, peripherals[link] != nil, peerOf[link] != packet.origin,
+              Presence.verify(packet.payload, origin: packet.origin, now: .now) != nil else { return }
+        peerOf[link] = packet.origin
     }
 
     // MARK: Sending
@@ -150,6 +172,7 @@ final class BluetoothLink: NSObject {
         reassemblers[link] = r
         guard let whole, let packet = Packet.decode(whole), Bluetooth.carries(packet),
               SendGate.allowsReceive(packet, sandboxed: sandboxed) else { return }
+        learn(packet, on: link)
         onPacket?(packet, packet.origin)
     }
 
@@ -187,6 +210,7 @@ final class BluetoothLink: NSObject {
         remoteCharacteristic[uuid] = nil
         toPeripherals[uuid] = nil
         reassemblers[uuid] = nil
+        peerOf[uuid] = nil
     }
 }
 
@@ -266,6 +290,14 @@ extension BluetoothLink: CBPeripheralDelegate {
         MainActor.assumeIsolated {
             guard error == nil, let value else { return }
             received(value, from: peripheral.identifier)
+        }
+    }
+
+    nonisolated func peripheral(_ peripheral: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
+        let dBm = RSSI.intValue
+        MainActor.assumeIsolated {
+            guard error == nil, let peer = peerOf[peripheral.identifier] else { return }
+            onSignal?(peer, dBm)
         }
     }
 

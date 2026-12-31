@@ -86,6 +86,8 @@ public struct Roster: Sendable {
         /// When this person said they closed the app (`Away`, their clock): they
         /// cannot hear anyone talk until a presence sent after it, which clears it.
         public var awaySince: Date? = nil
+        /// Away because the phone was locked (it said so). False: they left the app.
+        public var locked = false
         /// The phone the newest presence came in on, when it was relayed
         /// (`hops` > 0): "Through Jon's phone". Nil when direct.
         public var via: PeerID? = nil
@@ -117,9 +119,12 @@ public struct Roster: Sendable {
     /// They closed the app. Returns false for someone not on the list, or
     /// already marked.
     @discardableResult
-    public mutating func markAway(_ peer: PeerID, sentAt: Date, now: Date) -> Bool {
-        guard people[peer] != nil, people[peer]?.awaySince == nil else { return false }
+    public mutating func markAway(_ peer: PeerID, sentAt: Date, locked: Bool = false, now: Date) -> Bool {
+        guard let was = people[peer] else { return false }
+        // Already away: only a newer word on the lock changes anything.
+        if let since = was.awaySince, sentAt < since || locked == was.locked { return false }
         people[peer]?.awaySince = sentAt
+        people[peer]?.locked = locked
         people[peer]?.lastSeen = now
         return true
     }
@@ -155,17 +160,27 @@ public enum Away {
     /// How old an away may be when it arrives (relays and Bluetooth included).
     public static let maxAge: TimeInterval = 60
 
-    public static func body(at: Date) -> Data {
+    /// `locked`: one more byte, sent only as a second word after the plain away.
+    /// Phones on 2.0 take the first and drop the longer one, so they lose nothing.
+    public static func body(at: Date, locked: Bool? = nil) -> Data {
         var out = Data()
         out.appendBigEndian(UInt64(max(0, at.timeIntervalSince1970 * 1000)))
+        if let locked { out.append(locked ? 1 : 0) }
         return out
     }
 
     /// Nil unless well formed and sent within `maxAge` of `now` (either way).
-    public static func sentAt(_ body: Data, now: Date) -> Date? {
+    public static func sentAt(_ body: Data, now: Date) -> Date? { read(body, now: now)?.at }
+
+    public static func read(_ body: Data, now: Date) -> (at: Date, locked: Bool)? {
         var r = ByteReader(body)
-        guard let ms = r.u64(), r.isAtEnd else { return nil }
+        guard let ms = r.u64() else { return nil }
+        var locked = false
+        if !r.isAtEnd {
+            guard let b = r.u8(), b <= 1, r.isAtEnd else { return nil }
+            locked = b == 1
+        }
         let at = Date(timeIntervalSince1970: Double(ms) / 1000)
-        return abs(at.timeIntervalSince(now)) <= maxAge ? at : nil
+        return abs(at.timeIntervalSince(now)) <= maxAge ? (at, locked) : nil
     }
 }

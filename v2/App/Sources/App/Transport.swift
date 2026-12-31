@@ -38,6 +38,8 @@ final class Transport {
 
     /// Every packet that arrives, with the phone it came from.
     @ObservationIgnored var onPacket: ((Packet, PeerID) -> Void)?
+    /// A phone's Bluetooth signal here, in dBm.
+    @ObservationIgnored var onSignal: ((PeerID, Int) -> Void)?
 
     @ObservationIgnored private let local: PeerID
     @ObservationIgnored private var listener: NWListener?
@@ -50,6 +52,7 @@ final class Transport {
     init(local: PeerID) {
         self.local = local
         bluetooth.onPacket = { [weak self] packet, link in self?.onPacket?(packet, link) }
+        bluetooth.onSignal = { [weak self] peer, dBm in self?.onSignal?(peer, dBm) }
     }
 
     private static func parameters() -> NWParameters {

@@ -14,6 +14,8 @@ struct Person: Identifiable, Hashable {
     /// They closed ChirpChirps (their phone said so): they cannot hear anyone
     /// talk until they open it again. Texts may still reach them over Bluetooth.
     var appClosed = false
+    /// Closed because their phone is locked (it said so).
+    var locked = false
     /// How their presence reached you: 0 straight from their phone, 1 through
     /// another phone (`via`, when it is someone you know).
     var hops = 0
@@ -26,7 +28,7 @@ struct Person: Identifiable, Hashable {
     /// on the id, which equal people always share.
     static func == (a: Person, b: Person) -> Bool {
         a.id == b.id && a.name == b.name && a.palette == b.palette && a.chirp == b.chirp
-            && a.isYou == b.isYou && a.peer == b.peer && a.appClosed == b.appClosed
+            && a.isYou == b.isYou && a.peer == b.peer && a.appClosed == b.appClosed && a.locked == b.locked
             && a.hops == b.hops && a.via == b.via
     }
     func hash(into h: inout Hasher) { h.combine(id) }
@@ -103,7 +105,7 @@ final class Birdhouse {
             let id = p.id.hex
             guard !isBlocked(id) else { return true }
             let person = Person(id: id, name: p.name, palette: BirdPalette[p.bird], chirp: Int(p.bird.chirp), peer: p.id,
-                                appClosed: p.awaySince != nil, hops: Int(p.hops), via: p.via)
+                                appClosed: p.awaySince != nil, locked: p.locked, hops: Int(p.hops), via: p.via)
             if let i = others.firstIndex(where: { $0.id == id }) {
                 if person.appClosed && !others[i].appClosed { note(.closedApp, person) }
                 others[i] = person

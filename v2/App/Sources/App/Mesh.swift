@@ -134,6 +134,7 @@ final class Mesh {
             if let current = saved.current { dispatch.join(current) }
         }
         transport.onPacket = { [weak self] packet, link in self?.receive(packet, from: link) }
+        transport.onSignal = { [weak self] peer, dBm in self?.signal(peer, dBm) }
         syncBlocked()
         find.send = { [weak self] m, peer in
             self?.send { try $0.toFriend(.find, m.encode(), peer: peer, now: .now) }
@@ -141,6 +142,42 @@ final class Mesh {
         find.chirpOf = { [weak self] peer in self?.dispatch.roster.person(peer).map { Int($0.bird.chirp) } ?? 0 }
         find.inDemo = { [weak self] in self?.inDemo ?? false }
         find.fallbackOf = { [weak self] peer in self?.fallback(for: peer) ?? .outOfRange(lastSeen: nil) }
+    }
+
+    // MARK: The flock
+
+    /// Everybody in your group in reach, as birds on Talk's branch (ChirpCore `Flock`).
+    private(set) var flock = Flock()
+    /// What just happened on the branch, for the sound and VoiceOver.
+    @ObservationIgnored var onFlock: ((Flock.Change) -> Void)?
+    @ObservationIgnored private var flockChannel: ChannelID?
+
+    /// The group on Talk: your birdhouse's people, or on Nearby everyone heard.
+    private var flockPeople: [Roster.Person] {
+        let all = dispatch.roster.visible(excluding: dispatch.blocked)
+        let channel = talkChannel
+        guard channel != .nearby else { return all }
+        return all.filter { dispatch.members[channel]?.contains($0.id) == true }
+    }
+
+    private func updateFlock(now: Date = .now) {
+        if flockChannel != talkChannel {
+            // Another birdhouse is another branch: nobody flew anywhere.
+            flockChannel = talkChannel
+            flock.clear()
+        }
+        var next = flock
+        let changes = next.update(flockPeople, now: now)
+        if next != flock { flock = next }
+        guard !inBackground else { return }
+        for c in changes { onFlock?(c) }
+    }
+
+    /// A Bluetooth reading: the bird's size, and proof that a sleeping phone is still here.
+    private func signal(_ peer: PeerID, _ dBm: Int, now: Date = .now) {
+        guard dBm < 0, dispatch.roster.person(peer) != nil else { return }
+        flock.read(peer, dBm: dBm, now: now)
+        dispatch.stillHere(peer, now: now)
     }
 
     // MARK: In
@@ -174,6 +211,7 @@ final class Mesh {
                 onEvent?(e)
             }
         }
+        if out.events.contains(where: { if case .presence = $0 { true } else if case .friend = $0 { true } else { false } }) { updateFlock() }
     }
 
     // MARK: Find
@@ -295,19 +333,46 @@ final class Mesh {
 
     /// One heartbeat: a fresh presence, and people not heard lately leave.
     private func beat() {
+        #if DEBUG
+        rehearseAir()
+        #endif
         guard transport.running else { return }
         send { try $0.presence(now: .now) }
         // "I am on this channel" on each locked channel: how its people become
         // friends (ping, battery, Find) before anyone says anything.
         for p in dispatch.memberships(now: .now) { transport.send(p) }
-        for gone in dispatch.prune(now: .now) {
-            birdhouse?.left(gone)
-            onPeerGone?(gone)
-        }
+        prune()
+        transport.bluetooth.readSignals()
         if !checkIns.entries.isEmpty { checkIns.expire(now: .now) }
         rollCalls.expire(now: .now)
         // Checked here, so it starts only while the app is open and the radio is on.
         syncLiveCard()
+    }
+
+    #if DEBUG
+    /// Two simulators have no Bluetooth and never drift apart, so a film writes the
+    /// air down: `-FlockAir <file>` holds a reading in dBm, or "gone", which turns
+    /// this phone's radio off as walking out of reach would. Everything after the
+    /// reading is the app's own path.
+    private func rehearseAir() {
+        guard let path = UserDefaults.standard.string(forKey: "FlockAir"),
+              let word = try? String(contentsOfFile: path, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+        if word == "gone" {
+            if transport.running { transport.stop() }
+            prune()
+        } else if !inBackground {
+            if !transport.running { transport.start() }
+            if let dBm = Int(word) { for p in dispatch.roster.visible(excluding: []) where p.hops == 0 && p.awaySince == nil { signal(p.id, dBm) } }
+        }
+    }
+    #endif
+
+    private func prune() {
+        for gone in dispatch.prune(now: .now) {
+            birdhouse?.left(gone)
+            onPeerGone?(gone)
+        }
+        updateFlock()
     }
 
     /// The Lock Screen card follows your birdhouse (or the demo's): up, down,
@@ -322,6 +387,8 @@ final class Mesh {
 
     @ObservationIgnored private var demo: DemoBirdhouse?
     @ObservationIgnored private var demoLoop: Task<Void, Never>?
+    /// Pictures, films and tests of the flock (`-demo -FlockCast eight`): these friends instead of the demo's.
+    @ObservationIgnored private var cast: FlockCast?
     /// Stored (not derived from `demo`, which observation ignores) so Talk's
     /// demo banner appears and goes with it.
     private(set) var inDemo = false
@@ -334,6 +401,7 @@ final class Mesh {
         transport.sandboxed = true
         dispatch.join(DemoBirdhouse.channel)
         demo = DemoBirdhouse(now: .now)
+        cast = UserDefaults.standard.string(forKey: "FlockCast").flatMap(FlockCast.named).map { FlockCast($0, now: .now) }
         inDemo = true
         demoLoop = Task { [weak self] in
             while !Task.isCancelled {
@@ -349,6 +417,7 @@ final class Mesh {
         demoLoop?.cancel()
         demoLoop = nil
         demo = nil
+        cast = nil
         inDemo = false
         dispatch.leave(DemoBirdhouse.channel.id)
         transport.sandboxed = false
@@ -362,6 +431,14 @@ final class Mesh {
     private func demoBeat() {
         guard var d = demo else { return }
         let now = Date.now
+        if var c = cast {
+            let beat = c.tick(now: now)
+            cast = c
+            for (p, link) in beat.packets { receive(p, from: link) }
+            for (peer, dBm) in beat.readings { signal(peer, dBm, now: now) }
+            prune()
+            return
+        }
         var packets = d.tick(now: now)
         if UserDefaults.standard.bool(forKey: "FindJonAsks"), !demoLoopFindAsked,
            case .on(let peer, let since, _, _) = find.line.phase, peer == d.ids.first,
@@ -398,11 +475,25 @@ final class Mesh {
     func sayAway() {
         guard !inDemo, transport.running else { return }
         send { try $0.away(now: .now) }
+        #if DEBUG
+        // A simulator never locks its files: the film's stand-in for the side button.
+        if UserDefaults.standard.bool(forKey: "FlockPretendLock") { send { try $0.away(locked: true, now: .now.addingTimeInterval(0.01)) } }
+        #endif
     }
+
+    /// The phone was locked or unlocked while the app is away: a second word after
+    /// `sayAway`, over Bluetooth, so the others' bird for you sleeps (`Away`).
+    func say(locked: Bool) {
+        guard !inDemo, inBackground, locked != saidLocked else { return }
+        saidLocked = locked
+        send { try $0.away(locked: locked, now: .now) }
+    }
+    @ObservationIgnored private var saidLocked = false
 
     /// Back on the screen: a presence now, not at the next beat, so the
     /// others see this phone hearing them again at once.
     func sayBack() {
+        saidLocked = false
         guard heartbeat != nil else { return }
         beat()
     }

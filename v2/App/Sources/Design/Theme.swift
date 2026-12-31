@@ -50,6 +50,12 @@ enum Theme {
     static let wire = dyn(0x14233F, 0x0A1222)
     static let chipOnScene = dyn(0xFFFFFF, 0x17253D)
 
+    // The flock's branch
+    static let bough = dyn(0x8F6240, 0x4B3A3F)
+    static let boughLight = dyn(0xB58456, 0x6B545A)
+    static let leaf = dyn(0x4FAE82, 0x2E7A5A)
+    static let leafLight = dyn(0x6CC49A, 0x3E9670)
+
     // Welcome's full-bleed sky: its own stops, ending in `morning` (dark shares the dusk sky).
     static let welcomeSkyTop = dyn(0x5DB8EA, 0x1B3463)
     static let welcomeSkyMid = dyn(0xA3DAF4, 0x3A4F86)

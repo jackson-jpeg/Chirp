@@ -16,6 +16,7 @@ struct TalkView: View {
     /// comes back only when the birdhouse grows again.
     @AppStorage("bigBirdhouseCardSeenAt") private var bigBirdhouseCardSeenAt = 0
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var holding = false
     /// Let go with nobody there to hear it (the lead, 2026-12-24): Talk says so
@@ -25,6 +26,17 @@ struct TalkView: View {
     @State private var holdStart: Date?
     /// Set when a hold slid away; stays set until the finger lifts.
     @State private var cancelled = false
+    /// A bird you tapped: its words show in the status line for a moment.
+    @State private var asked: PeerID?
+
+    /// The branch (the lead, 2026-12-31). The approved design's pictures keep the wire.
+    private var flocking: Bool { !router.screenshotRun }
+    private var singer: PeerID? { if case .listening = line { voice.floor.speaker?.peer } else { nil } }
+    /// The friend a relayed bird is heard through.
+    private func through(_ m: Flock.Member) -> String? {
+        mesh.dispatch.roster.person(m.id)?.via.flatMap { mesh.dispatch.roster.person($0)?.name }
+    }
+    private var relayName: String? { mesh.flock.members.first(where: \.relayed).flatMap(through) }
 
     private enum Line: Equatable {
         case you
@@ -78,6 +90,9 @@ struct TalkView: View {
                     statusRow
                         .padding(.top, 2)
                         .padding(.horizontal, 20)
+                    if flocking {
+                        flockArea
+                    } else {
                     SceneCard { TalkScene(mode: sceneMode, birds: wireBirds) }
                         .padding(.top, 16)
                         .padding(.horizontal, 16)
@@ -88,16 +103,48 @@ struct TalkView: View {
                     .padding(.top, 12)
                     .padding(.horizontal, 16)
                     Spacer(minLength: 28)
+                    }
                     talkArea
-                    Spacer(minLength: 24)
+                    if flocking { Color.clear.frame(height: 10) } else { Spacer(minLength: 24) }
                 }
                 .frame(minHeight: geo.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+        .background { if flocking { FlockSky().ignoresSafeArea(edges: .top) } }
         .foregroundStyle(Theme.ink)
         .sensoryFeedback(.impact(weight: .medium), trigger: holding)
         .animation(.snappy(duration: 0.15), value: talking)
+    }
+
+    /// The branch, and under it only what the moment needs: an invite while you
+    /// are alone, or the words of whoever is talking once captions are on.
+    @ViewBuilder private var flockArea: some View {
+        FlockScene(flock: mesh.flock, you: birdhouse.you, talking: talking, singer: singer,
+                   level: { [engine = voice.engine, demo = mesh.inDemo, talking] in
+                       talking ? engine.level : demo ? nil : engine.heardLevel
+                   },
+                   ask: { asked = $0 }, through: relayName)
+            .frame(minHeight: typeSize.isAccessibilitySize ? 230 : 250, maxHeight: .infinity)
+            .overlay(alignment: .top) {
+                if line != .quiet, card == .captioning, !mesh.inDemo, !typeSize.isAccessibilitySize {
+                    captionCard.padding(.horizontal, 16).padding(.top, 10).transition(.opacity)
+                }
+            }
+            .task(id: asked) {
+                guard asked != nil else { return }
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled { asked = nil }
+            }
+        if let words = spokeToNobodyWords {
+            spokeToNobodyCard(words).padding(.horizontal, 16).padding(.bottom, 14)
+        } else if let invite = aloneInvite {
+            inviteCard(invite.channel, link: invite.link).padding(.horizontal, 16).padding(.bottom, 14)
+        }
+        if typeSize.isAccessibilitySize {
+            FlockWords(flock: mesh.flock, singer: singer, through: relayName).padding(.horizontal, 16).padding(.bottom, 14)
+            if line != .quiet, card == .captioning, !mesh.inDemo { captionCard.padding(.horizontal, 16).padding(.bottom, 14) }
+        }
     }
 
     private var sceneMode: TalkScene.Mode {
@@ -248,6 +295,12 @@ struct TalkView: View {
                 Label("Roll call: everyone OK?", systemImage: "person.3")
             }
         }
+        // The caption card is on the branch only once captions are on, so they are turned on here.
+        if flocking, captions.card == .offer {
+            Button { captions.send(.tappedCaptions) } label: { Label("Turn on captions", systemImage: "captions.bubble") }
+        } else if flocking, captions.card == .captioning {
+            Button { captions.send(.chose(.off)) } label: { Label("Turn off captions", systemImage: "captions.bubble") }
+        }
         if mesh.inDemo {
             Text("Pretend birdhouse. Leave the demo to use your own.")
         } else if let channel = mesh.birdhouseChannel, let link = BirdhouseInvite.link(for: channel) {
@@ -305,10 +358,12 @@ struct TalkView: View {
     }
 
     private var statusRow: some View {
-        let n = birdhouse.hearing.count
+        let n = flocking ? mesh.flock.members.count { $0.mood == .awake } : birdhouse.hearing.count
         let radio: LineRadio = transport.localNetworkBlocked ? .blocked : transport.running ? .looking : .off
-        let words = Self.statusWords(hearing: n, closed: Self.closedWords(birdhouse.appClosed),
-                                     holding: line == .you, radio: radio)
+        let words = asked.flatMap { id in mesh.flock.members.first { $0.id == id } }
+            .map { Flock.words($0, singing: $0.id == singer, through: through($0)) }
+            ?? Self.statusWords(hearing: n, closed: Self.closedWords(birdhouse.appClosed),
+                                holding: line == .you, radio: radio)
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 if line == .you {
@@ -316,7 +371,7 @@ struct TalkView: View {
                     Text(words).foregroundStyle(Theme.danger)
                 } else {
                     LineBars()
-                    Text(words).foregroundStyle(radio == .blocked ? Theme.danger : Theme.inkSecondary)
+                    Text(words).foregroundStyle(radio == .blocked ? Theme.danger : flocking ? Theme.ink : Theme.inkSecondary)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -351,7 +406,7 @@ struct TalkView: View {
     static func closedWords(_ people: [Person]) -> String? {
         switch people.count {
         case 0: nil
-        case 1: "\(people[0].name) closed the app"
+        case 1: people[0].locked ? "\(people[0].name)'s phone is locked" : "\(people[0].name) closed the app"
         default: "\(people.count) closed the app"
         }
     }
@@ -694,6 +749,14 @@ struct TalkView: View {
         // Live voice is already out, so a slide-away ends the turn like a
         // release; what matters is that the microphone closes now.
         voice.release()
+    }
+}
+
+/// The whole Talk screen's sky, down to the morning color the button sits on.
+struct FlockSky: View {
+    var body: some View {
+        LinearGradient(stops: [.init(color: Theme.sceneTop, location: 0), .init(color: Theme.sceneMid, location: 0.42),
+                               .init(color: Theme.morning, location: 0.80)], startPoint: .top, endPoint: .bottom)
     }
 }
 

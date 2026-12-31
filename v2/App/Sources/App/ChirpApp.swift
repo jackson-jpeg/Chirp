@@ -60,6 +60,8 @@ struct ChirpApp: App {
                 .environment(checkIn)
                 .environment(voice)
                 .environment(store)
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in mesh.say(locked: true) }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in mesh.say(locked: false) }
                 .preferredColorScheme(router.forcedScheme)
                 .tint(Theme.ink)
                 .onOpenURL { url in
@@ -81,6 +83,7 @@ struct ChirpApp: App {
                         mesh.sendCheckIn(latitude: lat, longitude: lon, accuracy: accuracy, state: state)
                     }
                     checkIn.sendStopped = { [mesh] in mesh.sendCheckInStopped() }
+                    mesh.onFlock = { [voice] change in FlockSounds.play(change, talking: voice.floor.microphoneIsOpen) }
                     checkIn.willShare = { [transport] in transport.start() }
                     // Demo Mode by launch argument (UI tests). People and App Review
                     // come in by Welcome's "Try it with pretend friends".
@@ -118,6 +121,7 @@ struct ChirpApp: App {
             transport.follow(phase)
             if phase == .active { mesh.sayBack() }
             mesh.inBackground = phase == .background
+            LockWatch.follow(phase, mesh: mesh)
             checkIn.follow(phase)
             if phase == .active { captions.refresh() }
         }

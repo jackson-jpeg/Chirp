@@ -49,6 +49,22 @@ enum ChirpPlayer {
         p.play()
     }
 
+    /// A friend's bird landing on the branch, or its last chirp as it goes (lower, softer).
+    static func flock(_ chirp: Int, leaving: Bool) {
+        let n = max(0, min(Int(Bird.chirpCount) - 1, chirp))
+        let pitch = leaving ? 0.82 : 1.0, key = "flock-\(n)-\(pitch)"
+        let p = calls[key] ?? {
+            let p = try? AVAudioPlayer(data: ChirpSound.callWav(n, calls: leaving ? 1 : 2, pitch: pitch), fileTypeHint: AVFileType.wav.rawValue)
+            p?.prepareToPlay()
+            calls[key] = p
+            return p
+        }()
+        guard let p else { return }
+        p.volume = leaving ? 0.45 : 0.7
+        p.currentTime = 0
+        p.play()
+    }
+
     private static func player(_ n: Int) -> AVAudioPlayer? {
         if let p = players[n] { return p }
         let p = try? AVAudioPlayer(data: ChirpSound.wav(n), fileTypeHint: AVFileType.wav.rawValue)

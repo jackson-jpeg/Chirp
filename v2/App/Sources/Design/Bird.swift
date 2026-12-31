@@ -44,20 +44,38 @@ enum BirdRenderer {
     static let cheek = Color.hex(0xFF8A7A)
 
     static func draw(_ ctx: inout GraphicsContext, palette: BirdPalette, beakOpen: Bool,
-                     center: CGPoint, scale: CGFloat, facingLeft: Bool = false, lookingAtYou: Bool = false) {
+                     center: CGPoint, scale: CGFloat, facingLeft: Bool = false, lookingAtYou: Bool = false,
+                     asleep: Bool = false, wing: Double? = nil, stretch: Double = 1) {
         var c = ctx
         c.translateBy(x: center.x, y: center.y)
         c.scaleBy(x: facingLeft ? -scale : scale, y: scale)
+        if stretch != 1 {
+            // Squash and spring back, feet staying where they are.
+            c.translateBy(x: 0, y: feetY)
+            c.scaleBy(x: 1 + (1 - stretch) * 0.6, y: stretch)
+            c.translateBy(x: 0, y: -feetY)
+        }
+        // Asleep it settles down over its feet.
+        if asleep { c.translateBy(x: 0, y: 22) }
+        if let wing { drawRaisedWing(c, wing: wing * 0.85 + 0.1, color: palette.tail) }
         c.fill(BirdPaths.tail, with: .color(palette.tail))
         c.fill(BirdPaths.body, with: .color(palette.body))
         if let tuft = palette.tuft { c.fill(BirdPaths.tuft, with: .color(tuft)) }
         c.fill(BirdPaths.belly, with: .color(palette.belly))
         c.fill(BirdPaths.cap, with: .color(palette.cap))
-        c.fill(BirdPaths.wing, with: .color(palette.wing))
-        c.stroke(BirdPaths.wingLines, with: .color(ink.opacity(0.28)), style: .init(lineWidth: 3.5, lineCap: .round))
+        if wing == nil {
+            c.fill(BirdPaths.wing, with: .color(palette.wing))
+            c.stroke(BirdPaths.wingLines, with: .color(ink.opacity(0.28)), style: .init(lineWidth: 3.5, lineCap: .round))
+        }
         c.fill(Path(ellipseIn: CGRect(x: 62, y: -36, width: 28, height: 20)), with: .color(cheek.opacity(0.55)))
-        c.fill(Path(ellipseIn: CGRect(x: 62, y: -68, width: 24, height: 24)), with: .color(ink))
-        if lookingAtYou {
+        if !asleep { c.fill(Path(ellipseIn: CGRect(x: 62, y: -68, width: 24, height: 24)), with: .color(ink)) }
+        if asleep {
+            let lid = Path { p in
+                p.move(to: CGPoint(x: 60, y: -56))
+                p.addQuadCurve(to: CGPoint(x: 88, y: -56), control: CGPoint(x: 74, y: -42))
+            }
+            c.stroke(lid, with: .color(ink), style: .init(lineWidth: 6, lineCap: .round))
+        } else if lookingAtYou {
             // Find's "Almost there": the head turned to you, both eyes and both
             // cheeks showing, the shine toward you.
             c.fill(Path(ellipseIn: CGRect(x: 20, y: -36, width: 24, height: 18)), with: .color(cheek.opacity(0.55)))
@@ -67,8 +85,15 @@ enum BirdRenderer {
         } else {
             c.fill(Path(ellipseIn: CGRect(x: 73.8, y: -64.2, width: 8.4, height: 8.4)), with: .color(.white))
         }
-        c.stroke(BirdPaths.legs, with: .color(legs), style: .init(lineWidth: 7, lineCap: .round))
-        c.stroke(BirdPaths.feet, with: .color(legs), style: .init(lineWidth: 6, lineCap: .round))
+        if asleep {
+            var feet = c
+            feet.translateBy(x: 0, y: -22)
+            feet.stroke(BirdPaths.feet, with: .color(legs), style: .init(lineWidth: 6, lineCap: .round))
+        } else {
+            c.stroke(BirdPaths.legs, with: .color(legs), style: .init(lineWidth: 7, lineCap: .round))
+            c.stroke(BirdPaths.feet, with: .color(legs), style: .init(lineWidth: 6, lineCap: .round))
+        }
+        if let wing { drawRaisedWing(c, wing: wing, color: palette.wing) }
         c.translateBy(x: 112, y: -52)
         if beakOpen {
             c.fill(BirdPaths.beakOpenUpper, with: .color(.hex(0xFF7A45)))
@@ -78,6 +103,20 @@ enum BirdRenderer {
             c.fill(BirdPaths.beakClosedUpper, with: .color(.hex(0xFF7A45)))
             c.stroke(BirdPaths.beakClosedLine, with: .color(.hex(0xC4502A)), lineWidth: 2.5)
         }
+    }
+
+    /// Where the feet stand, in the bird's own coordinates.
+    static let feetY: CGFloat = 126
+
+    /// The wing open in flight, turning at the shoulder: 0 is down, 1 is up.
+    private static func drawRaisedWing(_ ctx: GraphicsContext, wing: Double, color: Color) {
+        var c = ctx
+        c.translateBy(x: 26, y: -2)
+        c.rotate(by: .degrees(-38 + 122 * wing))
+        c.scaleBy(x: 1.28, y: 1.05)
+        c.translateBy(x: -26, y: 2)
+        c.fill(BirdPaths.wing, with: .color(color))
+        c.stroke(BirdPaths.wingLines, with: .color(ink.opacity(0.2)), style: .init(lineWidth: 3.5, lineCap: .round))
     }
 
     /// The two sound arcs drawn in front of a talking bird (`)))` in the files),

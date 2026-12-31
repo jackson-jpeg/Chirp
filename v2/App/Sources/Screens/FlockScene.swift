@@ -1,0 +1,371 @@
+import ChirpCore
+import SwiftUI
+
+/// Where the birds sit and what the branch does, for any size of scene. One bough
+/// that forks twice: you and the first friend low and large, the others above.
+struct FlockLayout {
+    struct Limb { var y, rise, sag, thick, from, to: CGFloat }
+
+    let size: CGSize
+    /// Birds on the branch, you included.
+    let count: Int
+
+    /// Seat 0 is yours. `x` is a part of the width.
+    static let seats: [(limb: Int, x: CGFloat)] = [(0, 0.29), (0, 0.72), (1, 0.50), (1, 0.83), (1, 0.19),
+                                                   (2, 0.66), (2, 0.35), (2, 0.90)]
+
+    var limbs: [Limb] {
+        let h = size.height
+        return [Limb(y: h * 0.865, rise: h * 0.03, sag: h * 0.035, thick: 15, from: 0, to: 1.04),
+                Limb(y: h * 0.575, rise: h * 0.045, sag: h * 0.02, thick: 10, from: 0.03, to: 0.97),
+                Limb(y: h * 0.305, rise: h * 0.03, sag: h * 0.012, thick: 7, from: 0.16, to: 1.0)]
+    }
+
+    /// The biggest bird's width. The same for everyone, so a bigger bird always
+    /// means a stronger signal, wherever it sits; smaller as the branch fills.
+    var biggest: CGFloat {
+        let wide = size.width * (count <= 2 ? 0.44 : count <= 4 ? 0.34 : 0.285)
+        // As tall as the room over the lowest limb in use, or between two limbs.
+        let room = count <= 2 ? size.height * 0.62 : size.height * 0.235
+        return min(wide, room * BirdRenderer.bounds.width / BirdRenderer.bounds.height)
+    }
+
+    static func y(_ l: Limb, at x: CGFloat, width: CGFloat) -> CGFloat {
+        let u = x / width
+        return l.y - l.rise * u + l.sag * 4 * u * (1 - u)
+    }
+
+    func seat(_ i: Int) -> CGPoint {
+        let s = Self.seats[min(max(0, i), Self.seats.count - 1)]
+        let x = s.x * size.width
+        return CGPoint(x: x, y: Self.y(limbs[s.limb], at: x, width: size.width))
+    }
+}
+
+/// Eases each bird to its size from frame to frame. A reference, so drawing can
+/// keep it without asking SwiftUI to lay out again.
+private final class FlockMotion {
+    private var width: [String: (value: CGFloat, at: Date)] = [:]
+    func ease(_ id: String, to target: CGFloat, now: Date, still: Bool) -> CGFloat {
+        guard !still, let was = width[id], now.timeIntervalSince(was.at) < 5 else {
+            width[id] = (target, now)
+            return target
+        }
+        let dt = max(0, now.timeIntervalSince(was.at))
+        let v = was.value + (target - was.value) * (1 - exp(-4.5 * dt))
+        width[id] = (v, now)
+        return v
+    }
+}
+
+/// The flock on its branch (the lead, 2026-12-31): everybody in your group in
+/// reach, nothing else. What each part means is in ChirpCore `Flock`.
+struct FlockScene: View {
+    var flock: Flock
+    var you: Person
+    /// You have the line.
+    var talking: Bool
+    /// Who is singing, when it is a friend.
+    var singer: PeerID?
+    /// How loud the voice on the line is now, 0...1; nil when it has none (pretend friends).
+    var level: () -> Float?
+    /// Tapping a bird asks about it.
+    var ask: (PeerID) -> Void = { _ in }
+    var through: String?
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var motion = FlockMotion()
+    @State private var busy = true
+
+    /// Everything that sets the branch moving, so it is drawn often only then:
+    /// in a field with no charger a quiet branch should cost next to nothing.
+    private var stir: String {
+        flock.members.map { "\($0.seat)\($0.signal?.rawValue ?? 9)\($0.mood)\($0.landedAt.timeIntervalSince1970)" }.joined()
+            + "|\(flock.departures.count)|\(singer?.hex ?? "")|\(talking)"
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let layout = FlockLayout(size: geo.size, count: flock.members.count + flock.departures.count + 1)
+            Group {
+                if busy && !still {
+                    TimelineView(.animation(minimumInterval: 1.0 / 40)) { tl in canvas(layout, now: tl.date) }
+                } else {
+                    TimelineView(.periodic(from: .now, by: 1)) { tl in canvas(layout, now: tl.date) }
+                }
+            }
+            .accessibilityHidden(true)
+            .overlay { spoken(layout) }
+        }
+        .task(id: stir) {
+            busy = true
+            guard !talking, singer == nil else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { busy = false }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("talk.flock")
+    }
+
+    // MARK: For VoiceOver, and for a tap
+
+    private func spoken(_ layout: FlockLayout) -> some View {
+        ZStack(alignment: .topLeading) {
+            target(layout, seat: 0, words: talking ? "You are singing" : "You, on the branch") {}
+            ForEach(flock.members) { m in
+                target(layout, seat: m.seat, words: Flock.words(m, singing: m.id == singer, through: through)) { ask(m.id) }
+                    .accessibilityIdentifier("flock.bird.\(m.name)")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func target(_ layout: FlockLayout, seat: Int, words: String, tap: @escaping () -> Void) -> some View {
+        let p = layout.seat(seat), w = max(56, layout.biggest * 0.8), h = max(56, layout.biggest * 0.8)
+        return Color.clear
+            .frame(width: w, height: h)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: tap)
+            .offset(x: p.x - w / 2, y: p.y - h + 8)
+            .accessibilityElement()
+            .accessibilityLabel(words)
+            .accessibilityAddTraits(.isImage)
+            .accessibilitySortPriority(Double(10 - seat))
+    }
+
+    // MARK: Drawing
+
+    private func canvas(_ layout: FlockLayout, now: Date) -> some View {
+        Canvas { ctx, _ in
+            FlockDrawing.air(&ctx, layout.size, dark: scheme == .dark)
+            draw(&ctx, layout, now: now)
+        }
+    }
+
+    private func draw(_ ctx: inout GraphicsContext, _ layout: FlockLayout, now: Date) {
+        // How far each limb gives under a bird that just landed or left.
+        var dips: [(limb: Int, x: CGFloat, by: CGFloat)] = []
+        if !still {
+            for m in flock.members {
+                let d = FlockFlight.dip(now.timeIntervalSince(m.landedAt))
+                if d != 0 { dips.append((FlockLayout.seats[m.seat].limb, FlockLayout.seats[m.seat].x, CGFloat(d * m.size) * layout.biggest)) }
+            }
+            for g in flock.departures {
+                let d = FlockFlight.dip(now.timeIntervalSince(g.at), lift: true)
+                if d != 0 { dips.append((FlockLayout.seats[g.member.seat].limb, FlockLayout.seats[g.member.seat].x, CGFloat(d * g.member.size) * layout.biggest)) }
+            }
+        }
+        func dip(_ limb: Int, _ x: CGFloat) -> CGFloat {
+            // Fixed where it leaves the trunk, free at the tip.
+            dips.reduce(0) { $1.limb == limb ? $0 + $1.by * min(1, x / max(0.1, $1.x)) : $0 }
+        }
+        FlockDrawing.branch(&ctx, layout, dip: dip)
+
+        let level = level()
+        func bird(_ seat: Int, id: String, palette: BirdPalette, size: Double, mood: Flock.Mood, singing: Bool, hearing: Bool, pose: FlockFlight.Pose) {
+            let s = FlockLayout.seats[seat], base = layout.seat(seat)
+            let w = motion.ease(id, to: layout.biggest * CGFloat(size), now: now, still: still)
+            let outward: CGFloat = s.x < 0.5 ? -1 : 1
+            let t = now.timeIntervalSinceReferenceDate + Double(seat) * 2.3
+            var c = ctx
+            c.opacity = pose.opacity * (mood == .elsewhere ? 0.6 : 1)
+            let k = w * CGFloat(pose.scale) / BirdRenderer.bounds.width
+            let feet = CGPoint(x: base.x + CGFloat(pose.x) * w * outward,
+                               y: base.y + dip(s.limb, s.x) + CGFloat(pose.y) * w)
+            // Singing: the beak follows the voice itself; with no voice to follow, a trill.
+            let loud = level.map { Double($0) } ?? (sin(t * 19) > -0.2 ? 0.6 : 0)
+            let open = pose.beakOpen || (singing && (still || loud > 0.08))
+            let sway = singing && !still ? 1 + 0.035 * sin(t * 9) * min(1, 0.4 + loud) : mood == .asleep && !still ? 1 + 0.012 * sin(t * 1.4) : 1
+            // Looking at you: when you talk, and now and then.
+            let glance = pose.wing == nil && mood == .awake && !singing && (hearing || (!still && t.truncatingRemainder(dividingBy: 11) < 2.2))
+            // Awake birds face each other; one whose app is closed has turned away.
+            let left = (outward > 0) != (mood == .elsewhere)
+            BirdRenderer.draw(&c, palette: palette, beakOpen: open,
+                              center: CGPoint(x: feet.x, y: feet.y - BirdRenderer.feetY * k + 1), scale: k,
+                              facingLeft: left, lookingAtYou: glance, asleep: mood == .asleep,
+                              wing: still ? nil : pose.wing, stretch: pose.stretch * sway)
+            if singing || pose.beakOpen {
+                FlockDrawing.song(&c, beak: CGPoint(x: feet.x + (left ? -1 : 1) * 172 * k, y: feet.y - 178 * k), left: left,
+                                  k: k, t: still ? 0.5 : t, dark: scheme == .dark)
+            }
+            if mood == .asleep {
+                FlockDrawing.snore(&c, from: CGPoint(x: feet.x + (left ? -1 : 1) * 96 * k, y: feet.y - 236 * k), left: left,
+                                   size: max(13, 62 * k), t: still ? 1.2 : t)
+            }
+        }
+
+        let calm = FlockFlight.Pose.resting
+        for m in flock.members.reversed() {
+            var pose = calm
+            let age = now.timeIntervalSince(m.landedAt)
+            if still { pose.opacity = min(1, max(0, age / 0.4)) } else if age < 3 { pose = FlockFlight.landing(age) }
+            bird(m.seat, id: m.id.hex, palette: BirdPalette[m.bird], size: m.size, mood: m.mood,
+                 singing: m.id == singer, hearing: talking, pose: pose)
+        }
+        bird(0, id: "you", palette: you.palette, size: 0.82, mood: .awake, singing: talking, hearing: false, pose: calm)
+        for g in flock.departures {
+            var pose = calm
+            let age = now.timeIntervalSince(g.at)
+            if still { pose.opacity = max(0, 1 - age / 0.4) } else { pose = FlockFlight.leaving(age) }
+            bird(g.member.seat, id: g.id.hex, palette: BirdPalette[g.member.bird], size: g.member.size, mood: .awake,
+                 singing: false, hearing: false, pose: pose)
+        }
+
+        // Names, unless the text is so large that they are written out under the scene.
+        guard !typeSize.isAccessibilitySize else { return }
+        let room = layout.size.width * (layout.count <= 2 ? 0.42 : 0.31)
+        FlockDrawing.chip(&ctx, "You", at: layout.seat(0), dip: dip(0, FlockLayout.seats[0].x), room: room, strong: talking, check: false)
+        for m in flock.members where still || now.timeIntervalSince(m.landedAt) > FlockFlight.touch - 0.1 {
+            let s = FlockLayout.seats[m.seat]
+            FlockDrawing.chip(&ctx, m.name, at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, strong: m.id == singer,
+                              check: talking && m.mood == .awake)
+        }
+    }
+}
+
+/// The flock at the largest text sizes, in words: names in the picture would be
+/// too small to read, so each bird gets a line.
+struct FlockWords: View {
+    var flock: Flock
+    var singer: PeerID?
+    var through: String?
+
+    var body: some View {
+        if !flock.members.isEmpty {
+            Card {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(flock.members) { m in
+                        VStack(alignment: .leading, spacing: 6) {
+                            BirdView(palette: BirdPalette[m.bird]).frame(width: 64, height: 52)
+                            Text(Flock.words(m, singing: m.id == singer, through: through))
+                                .font(.bodyHeavy)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+            // VoiceOver reads the birds on the branch; this is the same, for eyes.
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+enum FlockDrawing {
+    /// The sun's glow and a few clouds, over the sky the whole screen has.
+    static func air(_ ctx: inout GraphicsContext, _ size: CGSize, dark: Bool) {
+        let w = size.width, h = size.height
+        SceneDrawing.glow(&ctx, center: CGPoint(x: w * 0.80, y: h * 0.10), radius: w * 0.36, dark: dark)
+        func cloud(_ x: CGFloat, _ y: CGFloat, _ k: CGFloat, _ o: Double) {
+            SceneDrawing.clouds(&ctx, [(x - 26 * k, y + 5 * k, 14 * k), (x - 8 * k, y - 4 * k, 20 * k), (x + 14 * k, y, 17 * k), (x + 32 * k, y + 6 * k, 11 * k)],
+                                opacity: o, dark: dark)
+        }
+        cloud(w * 0.17, h * 0.13, 1.1, 0.75)
+        cloud(w * 0.93, h * 0.43, 0.9, 0.55)
+        cloud(w * 0.05, h * 0.70, 1.2, 0.5)
+        cloud(w * 0.60, h * 0.70, 0.8, 0.45)
+    }
+
+    /// The bough: two forks leave the trunk side and level out, then leaves.
+    static func branch(_ ctx: inout GraphicsContext, _ layout: FlockLayout, dip: (Int, CGFloat) -> CGFloat) {
+        let w = layout.size.width, limbs = layout.limbs
+        func point(_ i: Int, _ u: CGFloat) -> CGPoint {
+            CGPoint(x: u * w, y: FlockLayout.y(limbs[i], at: u * w, width: w) + dip(i, u) + limbs[i].thick * 0.32)
+        }
+        // Forks first, so the limbs lie over their feet.
+        func fork(from a: CGPoint, to b: CGPoint, lean: CGFloat, thick: CGFloat) {
+            var p = Path()
+            p.move(to: a)
+            p.addCurve(to: b, control1: CGPoint(x: a.x + lean, y: a.y - (a.y - b.y) * 0.45), control2: CGPoint(x: b.x - w * 0.10, y: b.y + (a.y - b.y) * 0.06))
+            ctx.stroke(p, with: .color(Theme.bough), style: .init(lineWidth: thick, lineCap: .round))
+        }
+        fork(from: CGPoint(x: -8, y: point(0, 0).y + 4), to: point(1, 0.10), lean: 10, thick: 11)
+        fork(from: CGPoint(x: w * 0.03, y: point(1, 0.03).y + 8), to: point(2, 0.22), lean: 14, thick: 7.5)
+        for i in limbs.indices.reversed() {
+            let l = limbs[i], steps = 30
+            let us = (0...steps).map { l.from + (l.to - l.from) * CGFloat($0) / CGFloat(steps) }
+            func half(_ u: CGFloat) -> CGFloat { l.thick * (1 - 0.62 * (u - l.from) / (l.to - l.from)) / 2 }
+            var p = Path()
+            for (n, u) in us.enumerated() {
+                let q = point(i, u), at = CGPoint(x: q.x, y: q.y - half(u))
+                if n == 0 { p.move(to: at) } else { p.addLine(to: at) }
+            }
+            for u in us.reversed() { let q = point(i, u); p.addLine(to: CGPoint(x: q.x, y: q.y + half(u))) }
+            p.closeSubpath()
+            ctx.fill(p, with: .color(Theme.bough))
+            ctx.stroke(p, with: .color(Theme.bough), style: .init(lineWidth: 1.5, lineJoin: .round))
+            var shine = Path()
+            for (n, u) in us.dropLast(3).enumerated() {
+                let q = point(i, u), at = CGPoint(x: q.x, y: q.y - half(u) * 0.45)
+                if n == 0 { shine.move(to: at) } else { shine.addLine(to: at) }
+            }
+            ctx.stroke(shine, with: .color(Theme.boughLight), style: .init(lineWidth: max(1.5, l.thick * 0.16), lineCap: .round))
+        }
+        // Leaves sit between the seats, so none is ever behind a name.
+        let leaves: [(limb: Int, u: CGFloat, angle: Double, size: CGFloat, light: Bool)] = [
+            (0, 0.10, -62, 24, false), (0, 0.13, -20, 20, true), (0, 0.505, -58, 22, true), (0, 0.53, -112, 18, false), (0, 0.955, -40, 24, false), (0, 0.97, -86, 20, true),
+            (1, 0.345, -66, 19, false), (1, 0.665, -105, 18, true), (1, 0.68, -52, 20, false), (1, 0.965, -30, 21, true), (1, 0.965, -72, 17, false),
+            (2, 0.505, -70, 16, true), (2, 0.785, -110, 15, false), (2, 0.985, -36, 17, true), (2, 0.20, -104, 17, false), (2, 0.985, -84, 15, false),
+        ]
+        for f in leaves {
+            let q = point(f.limb, f.u)
+            var c = ctx
+            c.translateBy(x: q.x, y: q.y - 2)
+            c.rotate(by: .degrees(f.angle))
+            let s = f.size
+            let leaf = Path { p in
+                p.move(to: .zero)
+                p.addQuadCurve(to: CGPoint(x: s, y: 0), control: CGPoint(x: s * 0.45, y: -s * 0.48))
+                p.addQuadCurve(to: .zero, control: CGPoint(x: s * 0.45, y: s * 0.48))
+            }
+            c.fill(leaf, with: .color(f.light ? Theme.leafLight : Theme.leaf))
+        }
+    }
+
+    /// Sound leaving the beak: three arcs that grow and fade, one after another.
+    static func song(_ ctx: inout GraphicsContext, beak: CGPoint, left: Bool, k: CGFloat, t: Double, dark: Bool) {
+        for i in 0..<3 {
+            let u = (t * 1.5 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
+            let r = CGFloat(18 + 78 * u) * max(k, 0.2)
+            var p = Path()
+            p.addArc(center: beak, radius: r, startAngle: .degrees(left ? 145 : -35), endAngle: .degrees(left ? 215 : 35), clockwise: false)
+            var c = ctx
+            c.opacity *= sin(.pi * min(1, u * 1.05))
+            c.stroke(p, with: .color(dark ? .white : BirdRenderer.ink), style: .init(lineWidth: max(2.2, 9 * k), lineCap: .round))
+        }
+    }
+
+    static func snore(_ ctx: inout GraphicsContext, from: CGPoint, left: Bool, size: CGFloat, t: Double) {
+        for i in 0..<3 {
+            let u = (t * 0.28 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
+            var c = ctx
+            c.opacity *= sin(.pi * u)
+            let z = c.resolve(Text("z").font(.custom("Nunito", fixedSize: size * CGFloat(0.6 + 0.6 * u)).weight(.black)).foregroundStyle(Theme.ink))
+            c.draw(z, at: CGPoint(x: from.x + (left ? -1 : 1) * CGFloat(u) * size * 1.3, y: from.y - CGFloat(u) * size * 1.9))
+        }
+    }
+
+    static func chip(_ ctx: inout GraphicsContext, _ name: String, at seat: CGPoint, dip: CGFloat, room: CGFloat, strong: Bool, check: Bool) {
+        let points = min(18, UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 14))
+        func words(_ s: String) -> GraphicsContext.ResolvedText {
+            ctx.resolve(Text(s).font(.custom("Nunito", fixedSize: points).weight(.black)).foregroundStyle(strong ? Theme.onSolid : Theme.ink))
+        }
+        let extra: CGFloat = check ? 36 : 20
+        var short = name, text = words(name), width = text.measure(in: CGSize(width: 400, height: 40)).width
+        while width + extra > room, short.count > 2 {
+            short.removeLast()
+            text = words(short.trimmingCharacters(in: .whitespaces) + "\u{2026}")
+            width = text.measure(in: CGSize(width: 400, height: 40)).width
+        }
+        let high = points + 10
+        let r = CGRect(x: seat.x - (width + extra) / 2, y: seat.y + 13 + dip * 0.6, width: width + extra, height: high)
+        ctx.fill(Path(roundedRect: r, cornerRadius: high / 2), with: .color(strong ? Theme.solid : Theme.chipOnScene))
+        if check {
+            var p = Path()
+            p.move(to: CGPoint(x: r.minX + 10, y: r.midY)); p.addLine(to: CGPoint(x: r.minX + 14, y: r.midY + 4)); p.addLine(to: CGPoint(x: r.minX + 21, y: r.midY - 4))
+            ctx.stroke(p, with: .color(Theme.signal), style: .init(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+        }
+        ctx.draw(text, at: CGPoint(x: check ? r.minX + 26 : r.midX, y: r.midY), anchor: check ? .leading : .center)
+    }
+}

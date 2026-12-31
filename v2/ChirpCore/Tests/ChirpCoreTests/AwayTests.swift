@@ -70,6 +70,6 @@ import Testing
     @Test func awayRidesBluetoothAndAtMostOneRelay() {
         #expect(Bluetooth.carried.contains(.away))
         #expect(PacketKind.away.initialTTL == PacketKind.presence.initialTTL)
-        #expect(Away.sentAt(Away.body(at: t0) + Data([0]), now: t0) == nil)
+        #expect(Away.sentAt(Away.body(at: t0) + Data([7]), now: t0) == nil && Away.sentAt(Away.body(at: t0) + Data([0, 0]), now: t0) == nil)
     }
 }

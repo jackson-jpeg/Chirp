@@ -125,6 +125,9 @@ public struct Dispatch: Sendable {
         router.blocked = peers
     }
 
+    /// Bluetooth still reads this phone, so it is still here, whatever it says.
+    public mutating func stillHere(_ peer: PeerID, now: Date) { roster.heard(peer, now: now) }
+
     /// Forget people not heard for `Roster.staleAfter`.
     public mutating func prune(now: Date) -> [PeerID] { roster.prune(now: now) }
 
@@ -226,7 +229,8 @@ public struct Dispatch: Sendable {
             }
         case .away:
             // Nearby only, like the presence it pauses.
-            if packet.channel.isNearby, let at = Away.sentAt(body, now: now), roster.markAway(packet.origin, sentAt: at, now: now),
+            if packet.channel.isNearby, let away = Away.read(body, now: now),
+               roster.markAway(packet.origin, sentAt: away.at, locked: away.locked, now: now),
                let p = roster.person(packet.origin) {
                 out.events.append(.presence(p))
             }
@@ -312,8 +316,9 @@ public struct Dispatch: Sendable {
     }
 
     /// "I closed the app", once, as the app leaves the screen (`PacketKind.away`).
-    public mutating func away(now: Date) throws -> Packet {
-        try make(.away, on: .nearby, body: Away.body(at: now), now: now)
+    /// `locked`, after it: whether that was the phone being locked.
+    public mutating func away(locked: Bool? = nil, now: Date) throws -> Packet {
+        try make(.away, on: .nearby, body: Away.body(at: now, locked: locked), now: now)
     }
 
     /// A text, recorded with one tick. Its signature covers the body and the
