@@ -90,4 +90,12 @@ final class FlockTests: XCTestCase {
             shot("width \(w)")
         }
     }
+
+    /// Captions left the screen for the birdhouse menu: someone who can't hear must find them there.
+    @MainActor func test7CaptionsAreInTheMenu() {
+        let app = open("eight")
+        app.buttons["talk.birdhouseMenu"].tap()
+        XCTAssertTrue(app.buttons["Turn on captions"].waitForExistence(timeout: 5), "No way to turn captions on from Talk")
+        shot("menu")
+    }
 }

@@ -300,12 +300,6 @@ struct TalkView: View {
                 Label("Roll call: everyone OK?", systemImage: "person.3")
             }
         }
-        // The caption card is on the branch only once captions are on, so they are turned on here.
-        if flocking, captions.card == .offer {
-            Button { captions.send(.tappedCaptions) } label: { Label("Turn on captions", systemImage: "captions.bubble") }
-        } else if flocking, captions.card == .captioning {
-            Button { captions.send(.chose(.off)) } label: { Label("Turn off captions", systemImage: "captions.bubble") }
-        }
         if mesh.inDemo {
             Text("Pretend birdhouse. Leave the demo to use your own.")
         } else if let channel = mesh.birdhouseChannel, let link = BirdhouseInvite.link(for: channel) {
@@ -341,6 +335,17 @@ struct TalkView: View {
             keptBirdhouses
             Button { router.birdhouseSetup = .start } label: { Label("Start a birdhouse", systemImage: "plus") }
             Button { router.birdhouseSetup = .join } label: { Label("Join a birdhouse", systemImage: "link") }
+        }
+        captionsToggle
+    }
+
+    /// The caption card is on the branch only once captions are on, so they are turned
+    /// on here. Last, so at the largest text Leave and Invite stay in view above it.
+    @ViewBuilder private var captionsToggle: some View {
+        if flocking, captions.card == .offer {
+            Button { captions.send(.tappedCaptions) } label: { Label("Turn on captions", systemImage: "captions.bubble") }
+        } else if flocking, captions.card == .captioning {
+            Button { captions.send(.chose(.off)) } label: { Label("Turn off captions", systemImage: "captions.bubble") }
         }
     }
 
