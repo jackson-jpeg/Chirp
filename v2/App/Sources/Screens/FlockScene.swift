@@ -16,21 +16,39 @@ struct FlockLayout {
     static let seats: [(limb: Int, x: CGFloat)] = [(0, 0.29), (0, 0.72), (1, 0.50), (1, 0.83), (1, 0.19),
                                                    (2, 0.62), (2, 0.36), (2, 0.855)]
 
+    /// Between two limbs: room for a bird and the name of the one above it.
+    var gap: CGFloat
+
+    init(size: CGSize, count: Int, top: Int) {
+        self.size = size
+        self.count = count
+        self.top = top
+        let most = size.width * 0.34 * Self.tall + Self.nameRoom
+        gap = top >= 2 ? (size.height - 26) / 3 : min((size.height - 26) / 2, most)
+    }
+
+    /// A bird's height for its width.
+    static let tall = BirdRenderer.bounds.height / BirdRenderer.bounds.width
+    /// From a seat down to the bottom of its name, with a little air.
+    static let nameRoom: CGFloat = 36
+
     var limbs: [Limb] {
-        let h = size.height
-        return [Limb(y: h - 48, rise: h * 0.03, sag: h * 0.035, thick: 15, from: 0, to: 1.04),
-                Limb(y: h * 0.575, rise: h * 0.045, sag: h * 0.02, thick: 10, from: 0.09, to: 0.97),
-                Limb(y: h * 0.305, rise: h * 0.03, sag: h * 0.012, thick: 7, from: 0.21, to: 1.02)]
+        let h = size.height, low = h - 48
+        return [Limb(y: low, rise: h * 0.03, sag: h * 0.035, thick: 15, from: 0, to: 1.04),
+                Limb(y: low - gap, rise: h * 0.045, sag: h * 0.02, thick: 10, from: 0.09, to: 0.97),
+                Limb(y: low - gap * 2, rise: h * 0.045, sag: h * 0.012, thick: 7, from: 0.21, to: 1.02)]
     }
 
     /// The biggest bird's width. The same for everyone, so a bigger bird always
     /// means a stronger signal, wherever it sits; smaller as the branch fills.
     var biggest: CGFloat {
         let wide = size.width * (top == 0 ? 0.46 : count <= 4 ? 0.34 : 0.285)
-        // As tall as the room over the lowest limb in use, or between two limbs.
-        let room = top == 0 ? size.height * 0.62 : size.height * 0.235
-        return min(wide, room * BirdRenderer.bounds.width / BirdRenderer.bounds.height)
+        let room = top == 0 ? size.height * 0.62 : gap - Self.nameRoom
+        return min(wide, room / Self.tall)
     }
+
+    /// The name under a seat, `points` tall text: it starts just under the branch.
+    static func nameTop(crowded: Bool) -> CGFloat { crowded ? 8 : 13 }
 
     static func y(_ l: Limb, at x: CGFloat, width: CGFloat) -> CGFloat {
         let u = x / width
@@ -147,7 +165,10 @@ struct FlockScene: View {
         }
     }
 
-    private func draw(_ ctx: inout GraphicsContext, _ layout: FlockLayout, now: Date) {
+    private func draw(_ ctx: inout GraphicsContext, _ settled: FlockLayout, now: Date) {
+        // The limbs glide apart or together as the branch grows, never jump.
+        var layout = settled
+        layout.gap = motion.ease("gap", to: settled.gap, now: now, still: still)
         // How far each limb gives under a bird that just landed or left.
         var dips: [(limb: Int, x: CGFloat, by: CGFloat)] = []
         if !still {
@@ -220,10 +241,10 @@ struct FlockScene: View {
         // Names, unless the text is so large that they are written out under the scene.
         guard !typeSize.isAccessibilitySize else { return }
         let room = layout.size.width * (layout.top == 0 ? 0.42 : 0.27)
-        FlockDrawing.chip(&ctx, "You", at: layout.seat(0), dip: dip(0, FlockLayout.seats[0].x), room: room, strong: talking, check: false)
+        FlockDrawing.chip(&ctx, "You", at: layout.seat(0), dip: dip(0, FlockLayout.seats[0].x), room: room, crowded: layout.top > 0, strong: talking, check: false)
         for m in flock.members where still || now.timeIntervalSince(m.landedAt) > FlockFlight.touch - 0.1 {
             let s = FlockLayout.seats[m.seat]
-            FlockDrawing.chip(&ctx, m.name, note: m.mood == .elsewhere ? " \u{00B7} away" : "", at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, strong: m.id == singer,
+            FlockDrawing.chip(&ctx, m.name, note: m.mood == .elsewhere ? " \u{00B7} away" : "", at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, crowded: layout.top > 0, strong: m.id == singer,
                               check: talking && m.mood == .awake)
         }
     }
@@ -370,8 +391,8 @@ enum FlockDrawing {
         }
     }
 
-    static func chip(_ ctx: inout GraphicsContext, _ name: String, note: String = "", at seat: CGPoint, dip: CGFloat, room: CGFloat, strong: Bool, check: Bool) {
-        let points = min(18, UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 14))
+    static func chip(_ ctx: inout GraphicsContext, _ name: String, note: String = "", at seat: CGPoint, dip: CGFloat, room: CGFloat, crowded: Bool, strong: Bool, check: Bool) {
+        let points = min(crowded ? 13 : 18, UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 14))
         func words(_ s: String) -> GraphicsContext.ResolvedText {
             ctx.resolve(Text(s).font(.custom("Nunito", fixedSize: points).weight(.black)).foregroundStyle(strong ? Theme.onSolid : Theme.ink))
         }
@@ -383,7 +404,7 @@ enum FlockDrawing {
             width = text.measure(in: CGSize(width: 400, height: 40)).width
         }
         let high = points + 10
-        let r = CGRect(x: seat.x - (width + extra) / 2, y: seat.y + 13 + dip * 0.6, width: width + extra, height: high)
+        let r = CGRect(x: seat.x - (width + extra) / 2, y: seat.y + FlockLayout.nameTop(crowded: crowded) + dip * 0.6, width: width + extra, height: high)
         ctx.fill(Path(roundedRect: r, cornerRadius: high / 2), with: .color(strong ? Theme.solid : Theme.chipOnScene))
         if check {
             var p = Path()

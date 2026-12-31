@@ -131,7 +131,7 @@ struct TalkView: View {
                        talking ? engine.level : demo ? nil : engine.heardLevel
                    },
                    ask: { asked = $0 }, through: relayName)
-            .frame(minHeight: 212, maxHeight: .infinity)
+            .frame(minHeight: mesh.flock.members.count > 4 ? 252 : 212, maxHeight: .infinity)
             .overlay(alignment: .top) {
                 if line != .quiet, card == .captioning, !mesh.inDemo, !typeSize.isAccessibilitySize {
                     captionCard.padding(.horizontal, 16).padding(.top, 10).transition(.opacity)
