@@ -18,13 +18,16 @@ struct FlockLayout {
 
     /// Between two limbs: room for a bird and the name of the one above it.
     var gap: CGFloat
+    /// The lowest limb's seat line: just enough under it for a name.
+    var low: CGFloat
 
     init(size: CGSize, count: Int, top: Int) {
         self.size = size
         self.count = count
         self.top = top
         let most = size.width * 0.34 * Self.tall + Self.nameRoom
-        gap = top >= 2 ? (size.height - 26) / 3 : min((size.height - 26) / 2, most)
+        low = size.height - (top == 0 ? 48 : 40)
+        gap = top >= 2 ? (size.height - 18) / 3 : min((size.height - 18) / 2, most)
     }
 
     /// A bird's height for its width.
@@ -33,7 +36,7 @@ struct FlockLayout {
     static let nameRoom: CGFloat = 36
 
     var limbs: [Limb] {
-        let h = size.height, low = h - 48
+        let h = size.height
         return [Limb(y: low, rise: h * 0.03, sag: h * 0.035, thick: 15, from: 0, to: 1.04),
                 Limb(y: low - gap, rise: h * 0.045, sag: h * 0.02, thick: 10, from: 0.09, to: 0.97),
                 Limb(y: low - gap * 2, rise: h * 0.045, sag: h * 0.012, thick: 7, from: 0.21, to: 1.02)]
@@ -169,6 +172,7 @@ struct FlockScene: View {
         // The limbs glide apart or together as the branch grows, never jump.
         var layout = settled
         layout.gap = motion.ease("gap", to: settled.gap, now: now, still: still)
+        layout.low = motion.ease("low", to: settled.low, now: now, still: still)
         // How far each limb gives under a bird that just landed or left.
         var dips: [(limb: Int, x: CGFloat, by: CGFloat)] = []
         if !still {

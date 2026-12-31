@@ -63,7 +63,8 @@ final class FlockTests: XCTestCase {
     @MainActor func test5SmallPhoneAndDusk() {
         var app = open("eight", ["-seWindow"])
         XCTAssertTrue(bird(app, "Sam is asleep. Their phone is locked", 15)); shot("small phone")
-        XCTAssertTrue(app.buttons["Hold to talk"].isHittable)
+        // The words sit in the 45 points under the button; they end above the tab bar.
+        XCTAssertLessThanOrEqual(app.buttons["Hold to talk"].frame.maxY + 45, app.buttons["Chat"].frame.minY, "Hold to talk is off the screen")
         app = open("sleep", ["-dark"])
         XCTAssertTrue(bird(app, "Jon is asleep. Their phone is locked", 20)); shot("dusk")
     }
