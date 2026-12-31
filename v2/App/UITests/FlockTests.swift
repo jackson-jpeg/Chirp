@@ -36,6 +36,7 @@ final class FlockTests: XCTestCase {
         XCTAssertTrue(bird(app, "Theo left the app and can't hear you"))
         XCTAssertTrue(bird(app, "Priya, heard through Maya's phone"))
         XCTAssertTrue(bird(app, "Maya is singing", 12))
+        XCTAssertEqual(app.buttons["Hold to talk"].value as? String, "Maya is talking", "The button looks free while Maya talks")
         shot("eight")
         XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'flock.bird.'")).count, 7)
     }

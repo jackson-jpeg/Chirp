@@ -291,6 +291,7 @@ struct TalkView: View {
     private var statusRow: some View {
         let n = flocking ? mesh.flock.members.count { $0.mood == .awake } : birdhouse.hearing.count
         let radio: LineRadio = transport.localNetworkBlocked ? .blocked : transport.running ? .looking : .off
+        let deaf = flocking && asked == nil && line != .you ? Self.closedWords(birdhouse.appClosed) : nil
         let words = asked.flatMap { id in mesh.flock.members.first { $0.id == id } }
             .map { Flock.words($0, singing: $0.id == singer, through: through($0)) }
             ?? Self.statusWords(hearing: n, closed: Self.closedWords(birdhouse.appClosed),
@@ -301,8 +302,11 @@ struct TalkView: View {
                     TalkDot(fill: Theme.coralHot, ring: Theme.coralSoft)
                     Text(words).foregroundStyle(Theme.danger)
                 } else {
-                    LineBars()
-                    Text(words).foregroundStyle(radio == .blocked ? Theme.danger : flocking ? Theme.ink : Theme.inkSecondary)
+                    if deaf == nil { LineBars() } else {
+                        // Full green bars next to "can't hear you" read as good news.
+                        Image(systemName: "speaker.slash.fill").foregroundStyle(Theme.turnText).accessibilityHidden(true)
+                    }
+                    Text(Self.warned(words, about: deaf)).foregroundStyle(radio == .blocked ? Theme.danger : flocking ? Theme.ink : Theme.inkSecondary)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -332,6 +336,13 @@ struct TalkView: View {
             return radio == .looking ? "Just you on the line · looking for friends nearby" : "Just you on the line"
         }
         return "You + \(n) on the line · \(closed ?? "all in range")"
+    }
+
+    /// The status line with the part about who can't hear you in the warning color.
+    static func warned(_ words: String, about deaf: String?) -> AttributedString {
+        var s = AttributedString(words)
+        if let deaf, let r = s.range(of: deaf) { s[r].foregroundColor = Theme.turnText }
+        return s
     }
 
     static func closedWords(_ people: [Person]) -> String? {
@@ -592,11 +603,12 @@ struct TalkView: View {
 
     private func talkArea(button: CGFloat) -> some View {
         VStack(spacing: 8) {
-            TalkButtonFace(talking: talking, palette: birdhouse.you.palette, size: button)
+            TalkButtonFace(talking: talking, palette: birdhouse.you.palette, size: button, busy: talkingFriend?.palette)
                 .contentShape(Circle())
                 .gesture(holdGesture)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(talking ? "Talking, let go to send" : "Hold to talk")
+                .accessibilityValue(talkingFriend.map { "\($0.name) is talking" } ?? "")
                 .accessibilityHint(talking
                     ? "Double tap to send. Or use the Cancel action."
                     : "Touch and hold to talk to everyone on the line. With VoiceOver, double tap to start and double tap again to send.")
@@ -610,7 +622,9 @@ struct TalkView: View {
                     }
                 }
 
-            Text(talking ? "Talking\u{2026} let go to send" : "Hold to talk")
+            Text(talking ? "Talking\u{2026} let go to send" : talkingFriend.map { "\($0.name) is talking" } ?? "Hold to talk")
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(0.7)
                 .font(.nunito(21, .black, relativeTo: .title3))
                 .padding(.top, talking ? 6 : 0)
                 .accessibilityHidden(true)
@@ -624,10 +638,16 @@ struct TalkView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// On the branch, whoever else has the line now: the button and its words say so.
+    private var talkingFriend: Person? {
+        if flocking, case .listening(let t) = line { return t }
+        return nil
+    }
+
     private var subtitle: String {
         switch line {
         case .you: "Slide away to cancel"
-        case .listening(let t): Self.listeningHint(t.name)
+        case .listening(let t): flocking ? "Talk when it's free." : Self.listeningHint(t.name)
         case .quiet: "The line is quiet."
         }
     }

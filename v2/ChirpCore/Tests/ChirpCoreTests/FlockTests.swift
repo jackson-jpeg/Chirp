@@ -117,6 +117,10 @@ private func person(_ n: UInt8, _ name: String, hops: UInt8 = 0, away: Date? = n
         // Never under the branch on the way in, and no jump at the touch.
         for i in 0...100 { #expect(FlockFlight.landing(FlockFlight.touch * Double(i) / 100).y <= 0.0001) }
         #expect(abs(FlockFlight.landing(FlockFlight.touch - 0.001).y) < 0.02)
+        // Braking all the way: every step down is shorter than the one before, and it still moves at the branch.
+        let fall = (0...20).map { FlockFlight.landing(FlockFlight.touch * Double($0) / 20.001).y }
+        let steps = zip(fall.dropFirst(), fall).map { $0 - $1 }
+        for (now, before) in zip(steps.dropFirst(), steps) { #expect(now < before && now > 0) }
         #expect(FlockFlight.leaving(0.2).beakOpen && FlockFlight.leaving(0.2).x == 0)
         let off = FlockFlight.leaving(Flock.leaving)
         #expect(off.x < -4 && off.opacity < 0.01 && off.scale < 0.5)

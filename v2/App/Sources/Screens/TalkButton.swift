@@ -10,6 +10,9 @@ struct TalkButtonFace: View {
     var palette: BirdPalette
     /// The white disc's width; everything on it keeps its proportions.
     var size: CGFloat = Self.full
+    /// Someone else has the line: the sun goes out of the button and their bird sings on
+    /// it, so nobody talks into nothing because the button looked ready.
+    var busy: BirdPalette?
 
     static let full: CGFloat = 176
     /// On the smallest phone the button gives its room to the birds (the lead, 2026-12-31),
@@ -36,13 +39,13 @@ struct TalkButtonFace: View {
                         radius: talking ? 8 : 20, y: talking ? 6 : 18)
                 .frame(width: 176, height: 176)
             ZStack {
-                Circle().fill(Theme.sunRim)
-                Circle().fill(Theme.sun).padding(6)
-                TalkLipShape(dy: talking ? 4 : -8).fill(Theme.sunDeep, style: FillStyle(eoFill: true))
+                Circle().fill(busy == nil ? Theme.sunRim : Theme.quiet)
+                Circle().fill(busy == nil ? Theme.sun : Theme.hairline).padding(6)
+                TalkLipShape(dy: talking ? 4 : -8).fill(busy == nil ? Theme.sunDeep : Theme.waveRest, style: FillStyle(eoFill: true))
             }
             .frame(width: 144, height: 144)
             .clipShape(Circle())
-            TalkButtonBird(palette: palette, talking: talking)
+            TalkButtonBird(palette: busy ?? palette, talking: talking || busy != nil, onSun: busy == nil)
                 .frame(width: 112, height: 96)
         }
         .frame(width: Self.full, height: Self.full)
@@ -69,8 +72,10 @@ struct TalkLipShape: Shape {
 struct TalkButtonBird: View {
     var palette: BirdPalette
     var talking: Bool
+    var onSun = true
 
     var body: some View {
+        let ink = onSun ? BirdRenderer.ink : Theme.ink
         let palette = palette
         let talking = talking
         Canvas { ctx, size in
@@ -82,8 +87,8 @@ struct TalkButtonBird: View {
                     p.addPath(SceneDrawing.arc(100, 30, 104, 26, 104, 20, 100, 16))
                     p.addPath(SceneDrawing.arc(107, 36, 114, 28, 114, 14, 107, 6))
                 }
-                // On the sun disc in both schemes, so always the design's ink.
-                ctx.stroke(arcs, with: .color(BirdRenderer.ink), style: .init(lineWidth: 3, lineCap: .round))
+                // On the sun disc, in both schemes, always the design's ink.
+                ctx.stroke(arcs, with: .color(ink), style: .init(lineWidth: 3, lineCap: .round))
             }
         }
         .accessibilityHidden(true)

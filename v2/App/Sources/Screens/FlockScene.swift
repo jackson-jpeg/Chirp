@@ -210,7 +210,7 @@ struct FlockScene: View {
             let feet = CGPoint(x: base.x + CGFloat(pose.x) * w * outward,
                                y: base.y + dip(s.limb, s.x) + CGFloat(pose.y) * w)
             // Singing: the beak follows the voice itself; with no voice to follow, a trill.
-            let loud = level.map { Double($0) } ?? (sin(t * 19) > -0.2 ? 0.6 : 0)
+            let loud = level.map { Double($0) } ?? (sin(t * 19) > -0.7 ? 0.6 : 0)
             let open = pose.beakOpen || (singing && (still || loud > 0.08))
             let sway = singing && !still ? 1 + 0.035 * sin(t * 9) * min(1, 0.4 + loud) : mood == .asleep && !still ? 1 + 0.012 * sin(t * 1.4) : 1
             // Always in profile here: the two-eyed drawing read as a mistake (the lead, 2026-12-31).
@@ -252,7 +252,7 @@ struct FlockScene: View {
         guard !typeSize.isAccessibilitySize else { return }
         let room = layout.size.width * (layout.top == 0 ? 0.42 : 0.27)
         FlockDrawing.chip(&ctx, "You", at: layout.seat(0), dip: dip(0, FlockLayout.seats[0].x), room: room, crowded: layout.top > 0, strong: talking, check: false, dark: scheme == .dark)
-        for m in flock.members where still || now.timeIntervalSince(m.landedAt) > FlockFlight.touch - 0.1 {
+        for m in flock.members where still || now.timeIntervalSince(m.landedAt) > FlockFlight.touch + 0.1 {
             let s = FlockLayout.seats[m.seat]
             FlockDrawing.chip(&ctx, m.name, note: m.mood == .elsewhere ? " \u{00B7} away" : "", extra: m.mood == .asleep ? " \u{00B7} asleep" : "", at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, crowded: layout.top > 0, strong: m.id == singer,
                               check: talking && m.mood == .awake, dark: scheme == .dark)
@@ -386,8 +386,8 @@ enum FlockDrawing {
             var p = Path()
             p.addArc(center: beak, radius: r, startAngle: .degrees(left ? 145 : -35), endAngle: .degrees(left ? 215 : 35), clockwise: false)
             var c = ctx
-            c.opacity *= sin(.pi * min(1, u * 1.05))
-            c.stroke(p, with: .color(dark ? .white : BirdRenderer.ink), style: .init(lineWidth: max(2.2, 9 * k), lineCap: .round))
+            c.opacity *= min(1, 2 * sin(.pi * min(1, u * 1.05)))
+            c.stroke(p, with: .color(dark ? .white : BirdRenderer.ink), style: .init(lineWidth: max(3, 15 * k), lineCap: .round))
         }
     }
 

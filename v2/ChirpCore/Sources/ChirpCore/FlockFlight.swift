@@ -30,10 +30,11 @@ public enum FlockFlight {
         var p = Pose()
         guard t >= 0 else { p.opacity = 0; return p }
         if t < touch {
-            let u = t / touch, left = 1 - ease(u)
-            // In from the side and above, over the seat, then down onto it.
-            p.x = 3.4 * left
-            p.y = -1.9 * left - 0.55 * sin(.pi * u)
+            let u = t / touch, left = 1 - u
+            // One curve in from the side and above, slower all the way down, with just
+            // enough speed left at the branch to make it give (critic, 2026-12-31).
+            p.x = 3.1 * left * left + 0.3 * left
+            p.y = -2.0 * pow(left, 1.6) - 0.25 * left
             p.scale = 0.55 + 0.45 * ease(u)
             // Quick beats that slow and open as it brakes.
             p.wing = 0.5 + 0.5 * cos(2 * .pi * (6.2 * u - 1.4 * u * u))
