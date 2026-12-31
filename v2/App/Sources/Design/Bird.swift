@@ -44,7 +44,7 @@ enum BirdRenderer {
     static let cheek = Color.hex(0xFF8A7A)
 
     static func draw(_ ctx: inout GraphicsContext, palette: BirdPalette, beakOpen: Bool,
-                     center: CGPoint, scale: CGFloat, facingLeft: Bool = false, lookingAtYou: Bool = false,
+                     center: CGPoint, scale: CGFloat, facingLeft: Bool = false,
                      asleep: Bool = false, wing: Double? = nil, stretch: Double = 1,
                      tilt: Double = 0, tucked: Bool = false) {
         var c = ctx
@@ -77,13 +77,6 @@ enum BirdRenderer {
                 p.addQuadCurve(to: CGPoint(x: 88, y: -56), control: CGPoint(x: 74, y: -42))
             }
             c.stroke(lid, with: .color(ink), style: .init(lineWidth: 6, lineCap: .round))
-        } else if lookingAtYou {
-            // Find's "Almost there": the head turned to you, both eyes and both
-            // cheeks showing, the shine toward you.
-            c.fill(Path(ellipseIn: CGRect(x: 20, y: -36, width: 24, height: 18)), with: .color(cheek.opacity(0.55)))
-            c.fill(Path(ellipseIn: CGRect(x: 24, y: -70, width: 22, height: 24)), with: .color(ink))
-            c.fill(Path(ellipseIn: CGRect(x: 29, y: -65, width: 7.6, height: 7.6)), with: .color(.white))
-            c.fill(Path(ellipseIn: CGRect(x: 67, y: -63.5, width: 8.4, height: 8.4)), with: .color(.white))
         } else {
             c.fill(Path(ellipseIn: CGRect(x: 73.8, y: -64.2, width: 8.4, height: 8.4)), with: .color(.white))
         }
@@ -142,7 +135,6 @@ struct BirdView: View {
     var palette: BirdPalette
     var talking: Bool = false
     var facingLeft: Bool = false
-    var lookingAtYou: Bool = false
 
     var body: some View {
         Canvas { ctx, size in
@@ -151,7 +143,7 @@ struct BirdView: View {
             let cx = size.width / 2 - (b.midX * s) * (facingLeft ? -1 : 1)
             let cy = size.height / 2 - b.midY * s
             BirdRenderer.draw(&ctx, palette: palette, beakOpen: talking,
-                              center: CGPoint(x: cx, y: cy), scale: s, facingLeft: facingLeft, lookingAtYou: lookingAtYou)
+                              center: CGPoint(x: cx, y: cy), scale: s, facingLeft: facingLeft)
         }
         .aspectRatio(BirdRenderer.bounds.width / BirdRenderer.bounds.height, contentMode: .fit)
         .accessibilityHidden(true)
