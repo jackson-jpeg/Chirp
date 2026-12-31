@@ -23,4 +23,11 @@ ra=0; rb=0; wait $a || ra=$?; wait $b || rb=$?
 echo "A exit $ra, B exit $rb"
 grep -h "FLOCKWALK" "$OUT/A.log" "$OUT/B.log" | sort -k3 -n > "$OUT/walk.txt" || true
 scp -q -o BatchMode=yes "macmini:$D/sounds-*.txt" "macmini:$D/voice-*.pcm" "$OUT/" || true
-exit $(( ra || rb ))
+# The same build, both lanes still ours: the flock's own screens on A, what it could have broken on B.
+only() { local d=$1; shift; IOS_SIM_DEVICE="Shared iPhone Pro Max $d" ios test chirp --without-building --keep-attachments "$@"; }
+only A --only ChirpUITests/FlockTests > "$OUT/screens.log" 2>&1 & a=$!
+only B --only ChirpUITests/SmallScreenTests --only ChirpUITests/HoldToTalkTests --only ChirpUITests/DemoModeTests --only ChirpUITests/InviteWhenAloneTests > "$OUT/rest.log" 2>&1 & b=$!
+rc=0; rd=0; wait $a || rc=$?; wait $b || rd=$?
+re=0; IOS_SIM_DEVICE="Shared iPhone Pro Max A" ios test chirp --only ChirpCoreTests --only ChirpAppTests > "$OUT/core.log" 2>&1 || re=$?
+echo "screens $rc, rest $rd, core and app $re"
+exit $(( ra || rb || rc || rd || re ))
