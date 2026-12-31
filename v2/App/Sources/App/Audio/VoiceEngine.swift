@@ -87,6 +87,47 @@ final class VoiceEngine: @unchecked Sendable {
     private static let forceNoMicrophone = UserDefaults.standard.bool(forKey: "ChirpNoMic")
     private static let sineMic = UserDefaults.standard.bool(forKey: "ChirpSineMic")
     private var sinePosition: Int64 = 0
+    /// `-ChirpMicFile <wav>` (16 kHz mono Int16): a Mac with no microphone speaks this
+    /// instead, in real time, through the same encoder and the same air.
+    private static let micFile: [Int16]? = UserDefaults.standard.string(forKey: "ChirpMicFile")
+        .flatMap { try? AVAudioFile(forReading: URL(fileURLWithPath: $0), commonFormat: .pcmFormatInt16, interleaved: true) }
+        .flatMap { f in
+            guard f.fileFormat.sampleRate == 16_000, let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(f.length)),
+                  (try? f.read(into: b)) != nil, let ch = b.int16ChannelData else { return nil }
+            return Array(UnsafeBufferPointer(start: ch[0], count: Int(b.frameLength)))
+        }
+    private var micTimer: DispatchSourceTimer?
+    private var micPosition = 0
+
+    private func startMicFile(_ voice: [Int16]) {
+        capturing = true
+        captureQueue.async {
+            self.converter = nil; self.accumulator.removeAll(); self.micPosition = 0
+            if self.encoder == nil { self.encoder = try? OpusCodec() }
+            let t = DispatchSource.makeTimerSource(queue: self.captureQueue)
+            t.schedule(deadline: .now(), repeating: .milliseconds(20), leeway: .milliseconds(1))
+            t.setEventHandler { [weak self] in
+                guard let self, self.capturing else { self?.micTimer?.cancel(); self?.micTimer = nil; return }
+                var frame = Array(voice.dropFirst(self.micPosition).prefix(320))
+                frame += [Int16](repeating: 0, count: 320 - frame.count)
+                self.micPosition += 320
+                self.consume(CapturedFrames(voice: frame))
+            }
+            self.micTimer?.cancel()
+            self.micTimer = t
+            t.resume()
+        }
+    }
+
+    /// `-FilmVoice <file>`: the voice this phone played, sample for sample, for the film's sound.
+    private static let filmVoice = UserDefaults.standard.string(forKey: "FilmVoice")
+    private func keepForFilm(_ pcm: Data) {
+        guard let path = Self.filmVoice else { return }
+        // One log line a frame, so the track can be laid at the moments it was heard.
+        FilmLog.write("voice \(pcm.count)")
+        if let h = FileHandle(forWritingAtPath: path) { h.seekToEndOfFile(); h.write(pcm); try? h.close() }
+        else { FileManager.default.createFile(atPath: path, contents: pcm) }
+    }
     #endif
 
     // Playback queue.
@@ -146,6 +187,9 @@ final class VoiceEngine: @unchecked Sendable {
     @MainActor
     @discardableResult
     func startCapture() -> Bool {
+        #if DEBUG
+        if let voice = Self.micFile, !capturing { startMicFile(voice); return true }
+        #endif
         guard let engine, engine.isRunning, hasInput, !capturing else { return true }
         guard Self.microphoneUsable(engine.inputNode.inputFormat(forBus: 0)) else { return false }
         capturing = true
@@ -283,6 +327,9 @@ final class VoiceEngine: @unchecked Sendable {
         }
         let heard = Self.level(int16: pcm)
         flags.withLock { $0.heardLevel = heard }
+        #if DEBUG
+        keepForFilm(pcm)
+        #endif
         guard let buffer = Self.floatBuffer(pcm) else { return }
         onPlayed?(speaker, buffer)
         if playsAudio, let player {

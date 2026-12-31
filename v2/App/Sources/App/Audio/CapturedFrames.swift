@@ -71,6 +71,15 @@ struct CapturedFrames: Sendable {
     }
     #endif
 
+    #if DEBUG
+    /// 16 kHz mono Int16 from a test's voice file.
+    init(voice: [Int16]) {
+        samples = .int16(voice)
+        sampleRate = 16_000
+        frameCount = AVAudioFrameCount(voice.count)
+    }
+    #endif
+
     /// 0...1, for the talk button's level.
     var level: Float {
         let squares: Float, count: Int
