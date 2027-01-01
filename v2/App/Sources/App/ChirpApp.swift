@@ -22,6 +22,10 @@ struct ChirpApp: App {
     @State private var store = Store()
 
     init() {
+        #if DEBUG
+        KeychainStore.freshStartIfAsked()
+        KeychainStore.reportKept()
+        #endif
         // Screenshot runs show the design's birdhouse; a real launch has only
         // the birdhouse you started or joined, and the people actually heard.
         let screenshotRun = ProcessInfo.processInfo.arguments.contains("-screen")
@@ -193,17 +197,23 @@ final class Router {
     func startBirdhouse(named raw: String, mesh: Mesh, birdhouse: Birdhouse) {
         let name = BirdhouseInvite.cleanName(raw)
         guard !name.isEmpty else { return }
+        // Going back and naming it again leaves no empty birdhouse as the way back.
+        let again = startedBirdhouse
         startedBirdhouse = true
-        use(Channel.newLocked(name: name), mesh: mesh, birdhouse: birdhouse, started: true)
+        use(Channel.newLocked(name: name), mesh: mesh, birdhouse: birdhouse, started: true, again: again)
     }
 
     /// A pasted invite or an opened link: join it, or ask first when it
-    /// would leave the birdhouse you are in.
+    /// would leave the birdhouse you are in. On Welcome nobody is asked: the phone may still hold one from before
+    /// the app was deleted, which becomes the way back in You and settings (the lead, 2027-01-01).
     @MainActor
     func join(_ channel: Channel, mesh: Mesh, birdhouse: Birdhouse) {
         switch mesh.joining(channel) {
         case .alreadyIn: goToTalk()
-        case .askToLeave: pendingInvite = channel
+        case .askToLeave where onboarded && !demoSkippedOnboarding: pendingInvite = channel
+        case .askToLeave:
+            startedBirdhouse = false
+            use(channel, mesh: mesh, birdhouse: birdhouse)
         case .use:
             startedBirdhouse = false
             use(channel, mesh: mesh, birdhouse: birdhouse)
@@ -215,6 +225,14 @@ final class Router {
     func switchBirdhouse(to id: ChannelID, mesh: Mesh, birdhouse: Birdhouse) {
         mesh.switchBirdhouse(to: id)
         if let now = mesh.birdhouseChannel, now.id == id { birdhouse.birdhouseName = now.name }
+        goToTalk()
+    }
+
+    /// You and settings' "Go back to X".
+    @MainActor
+    func goBackToBirdhouse(mesh: Mesh, birdhouse: Birdhouse) {
+        mesh.goBackToBirdhouse()
+        if let now = mesh.birdhouseChannel { birdhouse.birdhouseName = now.name }
         goToTalk()
     }
 
@@ -248,9 +266,9 @@ final class Router {
     }
 
     @MainActor
-    private func use(_ channel: Channel, mesh: Mesh, birdhouse: Birdhouse, started: Bool = false) {
+    private func use(_ channel: Channel, mesh: Mesh, birdhouse: Birdhouse, started: Bool = false, again: Bool = false) {
         if mesh.inDemo { leaveDemo(mesh, birdhouse: birdhouse) }
-        mesh.setBirdhouse(channel, started: started)
+        mesh.setBirdhouse(channel, started: started, fromWelcome: !onboarded && !again)
         birdhouse.birdhouseName = channel.name
         birdhouseSetup = nil
         if onboarded { goToTalk() } else { onboardingStep = .makeBird }

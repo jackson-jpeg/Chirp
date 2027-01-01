@@ -29,6 +29,23 @@ struct BirdhouseStore {
         try? keychain.save(Data(link.absoluteString.utf8), account: account)
     }
 
+    // MARK: The way back (joined another from Welcome)
+
+    private let backAccount = "birdhouse.back"
+
+    func loadWayBack() -> Channel? {
+        guard let data = keychain.load(backAccount), let text = String(data: data, encoding: .utf8) else { return nil }
+        return BirdhouseInvite.parse(text)
+    }
+
+    func saveWayBack(_ channel: Channel?) {
+        guard let channel, let link = BirdhouseInvite.link(for: channel) else {
+            keychain.delete(backAccount)
+            return
+        }
+        try? keychain.save(Data(link.absoluteString.utf8), account: backAccount)
+    }
+
     // MARK: Kept birdhouses (Big Birdhouse)
 
     /// Other birdhouses kept to switch back to, most recent first: their

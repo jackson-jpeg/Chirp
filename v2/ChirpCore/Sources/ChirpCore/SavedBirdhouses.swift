@@ -22,11 +22,16 @@ public struct SavedBirdhouses: Equatable, Sendable {
     /// Birdhouses you started (only the starter is ever asked about Big Birdhouse).
     public private(set) var started: Set<ChannelID>
 
-    public init(current: Channel? = nil, others: [Channel] = [], started: Set<ChannelID> = []) {
+    /// The birdhouse this phone still held when somebody on Welcome joined another. A birdhouse outlives deleting
+    /// the app, so they may have forgotten it: they are not asked, and You and settings offers the way back.
+    public private(set) var wayBack: Channel?
+
+    public init(current: Channel? = nil, others: [Channel] = [], started: Set<ChannelID> = [], wayBack: Channel? = nil) {
         self.current = current
+        self.wayBack = wayBack.flatMap { $0.isLocked && $0.id != current?.id ? $0 : nil }
         var seen: Set<ChannelID> = current.map { [$0.id] } ?? []
         self.others = Array(others.filter { $0.isLocked && seen.insert($0.id).inserted }.prefix(Self.cap - 1))
-        let kept = Set(([current].compactMap { $0 } + self.others).map(\.id))
+        let kept = Set(([current, self.wayBack].compactMap { $0 } + self.others).map(\.id))
         self.started = started.intersection(kept)
     }
 
@@ -50,14 +55,18 @@ public struct SavedBirdhouses: Equatable, Sendable {
 
     /// Makes `channel` current. The old current is kept with Big Birdhouse and
     /// dropped without it. A kept birdhouse used again moves out of `others`.
-    public mutating func use(_ channel: Channel, started startedIt: Bool, unlocked: Bool) {
+    /// `fromWelcome`: the old one becomes the way back (the first one stays it).
+    public mutating func use(_ channel: Channel, started startedIt: Bool, unlocked: Bool, fromWelcome: Bool = false) {
         guard channel.isLocked else { return }
         let old = current
         current = channel
         others.removeAll { $0.id == channel.id }
+        if wayBack?.id == channel.id { wayBack = nil }
         if let old, old.id != channel.id {
             if unlocked {
                 others.insert(old, at: 0)
+            } else if fromWelcome, wayBack == nil {
+                wayBack = old
             } else {
                 started.remove(old.id)
             }
@@ -82,6 +91,15 @@ public struct SavedBirdhouses: Equatable, Sendable {
     public mutating func switchTo(_ id: ChannelID, unlocked: Bool) -> Channel? {
         guard unlocked, let channel = others.first(where: { $0.id == id }) else { return nil }
         use(channel, started: started.contains(id), unlocked: true)
+        return channel
+    }
+
+    /// "Go back to X": the way back becomes the current birdhouse, and the one left becomes the way back,
+    /// so this tap can be undone too. Nil (and no change) when there is none.
+    @discardableResult
+    public mutating func goBack(unlocked: Bool) -> Channel? {
+        guard let channel = wayBack else { return nil }
+        use(channel, started: started.contains(channel.id), unlocked: unlocked, fromWelcome: true)
         return channel
     }
 

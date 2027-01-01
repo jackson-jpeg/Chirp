@@ -84,10 +84,11 @@ final class Mesh {
 
     /// Starts using `channel` as your birdhouse (nil leaves the current one),
     /// and keeps it. With Big Birdhouse the one you were on is kept too.
-    func setBirdhouse(_ channel: Channel?, started: Bool = false) {
+    /// `fromWelcome`: the one this phone still held becomes the way back.
+    func setBirdhouse(_ channel: Channel?, started: Bool = false, fromWelcome: Bool = false) {
         let old = saved
         if let channel {
-            saved.use(channel, started: started, unlocked: bigBirdhouse)
+            saved.use(channel, started: started, unlocked: bigBirdhouse, fromWelcome: fromWelcome)
         } else {
             saved.leaveCurrent()
         }
@@ -101,6 +102,13 @@ final class Mesh {
         applyBirdhouse(from: old)
     }
 
+    /// You and settings' "Go back to X".
+    func goBackToBirdhouse() {
+        let old = saved
+        guard saved.goBack(unlocked: bigBirdhouse) != nil else { return }
+        applyBirdhouse(from: old)
+    }
+
     /// Joins the current birdhouse on the radio (leaving the one before) and
     /// keeps the list.
     private func applyBirdhouse(from old: SavedBirdhouses) {
@@ -110,6 +118,7 @@ final class Mesh {
         guard let birdhouseStore else { return }
         birdhouseStore.save(saved.current)
         birdhouseStore.saveOthers(saved.others)
+        birdhouseStore.saveWayBack(saved.wayBack)
         UserDefaults.standard.removeObject(forKey: Self.legacyStartedKey)
         UserDefaults.standard.set(saved.started.map(\.uuid.uuidString).sorted(), forKey: Self.startedKey)
     }
@@ -130,7 +139,7 @@ final class Mesh {
         self.birdhouseStore = birdhouseStore
         if let birdhouseStore {
             saved = SavedBirdhouses(current: birdhouseStore.load(), others: birdhouseStore.loadOthers(),
-                                    started: Self.loadStarted())
+                                    started: Self.loadStarted(), wayBack: birdhouseStore.loadWayBack())
             if let current = saved.current { dispatch.join(current) }
         }
         transport.onPacket = { [weak self] packet, link in self?.receive(packet, from: link) }

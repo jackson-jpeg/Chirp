@@ -42,11 +42,7 @@ final class FlockWalk: XCTestCase {
         let a = XCTAttachment(screenshot: picture); a.name = "FLOCKWALK \(role) \(name)"; a.lifetime = .keepAlways; add(a)
     }
     @MainActor private func answerPrompts() {
-        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        while alert.waitForExistence(timeout: 2) {
-            let allow = ["Allow", "Allow While Using App", "OK"].map { alert.buttons[$0] }.first { $0.exists }
-            (allow ?? alert.buttons.element(boundBy: alert.buttons.count - 1)).tap()
-        }
+        XCUIApplication.allowPrompts()
     }
 
     @MainActor func testTwoPhonesInAField() throws {
@@ -55,6 +51,10 @@ final class FlockWalk: XCTestCase {
         role = r; dir = URL(fileURLWithPath: d)
         let maya = role == "A", me = maya ? "Maya" : "Jon", them = maya ? "Jon" : "Maya", other = maya ? "B" : "A"
         put("air-\(role)", "-52")
+        // Before anything else: this phone remembers no name and no birdhouse, or the walk ends here.
+        let kept = XCUIApplication.whatChirpKept(fresh: true)
+        log("START \(kept)")
+        XCTAssertEqual(kept, XCUIApplication.nothingKept, "This phone was not clean")
         put("ready-\(role)"); _ = wait(for: "ready-\(other)", 900)
         let app = XCUIApplication()
         app.launchArguments = ["-onboarded", "NO", "-freshTerms", "-ChirpShowInviteLink", "YES", "-light", "-FlockPretendLock", "YES",
@@ -69,7 +69,7 @@ final class FlockWalk: XCTestCase {
         } else {
             XCTAssertTrue(app.buttons["welcome.join"].waitForExistence(timeout: 20))
             guard let link = wait(for: "link"), let url = URL(string: link) else { return }
-            app.open(url)
+            app.open(url); answerPrompts()
         }
         app.agreeToTermsIfAsked()
         // Always typed: a shared simulator keeps the name an earlier run left (2027-01-01, "S").
@@ -86,7 +86,12 @@ final class FlockWalk: XCTestCase {
             XCTAssertTrue(link.waitForExistence(timeout: 10)); put("link", link.label)
         }
         let bird = app.descendants(matching: .any)["flock.bird.\(them)"].firstMatch
-        XCTAssertTrue(bird.waitForExistence(timeout: 240), "\(them) never landed"); log("first landing"); shot("0 first landing")
+        if env["WALK_REHEARSE"] != nil { shot("rehearsed"); log("REHEARSED up to the landing"); return }
+        let landBy = Date().addingTimeInterval(240), broke = dir.appendingPathComponent("broke-\(other)").path
+        while !bird.waitForExistence(timeout: 5), Date() < landBy {
+            if FileManager.default.fileExists(atPath: broke) { XCTFail("The other phone broke off before the landing"); return }
+        }
+        XCTAssertTrue(bird.exists, "\(them) never landed"); log("first landing"); shot("0 first landing")
         // One press each first, so iOS's microphone prompt is not in the film.
         talk.press(forDuration: 1); answerPrompts()
         put("set-\(role)"); _ = wait(for: "set-\(other)")

@@ -18,6 +18,29 @@ import Testing
         #expect(saved.started.isEmpty)
     }
 
+    @Test func joiningFromWelcomeKeepsTheForgottenOneAsTheWayBack() {
+        var saved = SavedBirdhouses(current: ski, started: [ski.id])
+        saved.use(camp, started: false, unlocked: false, fromWelcome: true)
+        #expect(saved.current == camp && saved.wayBack == ski)
+        // A second link before the bird is made does not push the forgotten one out.
+        saved.use(fest, started: false, unlocked: false, fromWelcome: true)
+        #expect(saved.current == fest && saved.wayBack == ski)
+        let back = saved.goBack(unlocked: false)
+        #expect(back == ski && saved.current == ski && saved.startedCurrent)
+        #expect(saved.wayBack == fest && saved.others.isEmpty)
+        saved.goBack(unlocked: false)
+        #expect(saved.current == fest && saved.wayBack == ski)
+        #expect(SavedBirdhouses(current: fest, started: [ski.id], wayBack: ski).started == [ski.id])
+    }
+
+    @Test func withBigBirdhouseGoingBackKeepsTheOtherInTheList() {
+        var saved = SavedBirdhouses(current: camp, wayBack: ski)
+        saved.goBack(unlocked: true)
+        #expect(saved.current == ski && saved.others == [camp] && saved.wayBack == nil)
+        let none = saved.goBack(unlocked: true)
+        #expect(none == nil && saved.current == ski)
+    }
+
     @Test func bigBirdhouseKeepsTheOldOneMostRecentFirst() {
         var saved = SavedBirdhouses()
         saved.use(ski, started: true, unlocked: true)

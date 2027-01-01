@@ -10,6 +10,7 @@ struct MakeBirdView: View {
     @Environment(Birdhouse.self) private var birdhouse
     @Environment(Router.self) private var router
     @Environment(Store.self) private var store
+    @Environment(Mesh.self) private var mesh
     @Environment(\.dismiss) private var dismiss
     @FocusState private var nameFocused: Bool
     /// Its own sheet: Make your bird may itself be a sheet (editing), and one
@@ -49,6 +50,8 @@ struct MakeBirdView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 14)
+
+                if editing, !mesh.inDemo, let back = mesh.saved.wayBack { wayBack(to: back.name) }
             }
             .padding(.bottom, 16)
         }
@@ -113,6 +116,28 @@ struct MakeBirdView: View {
         Text(text)
             .font(.nunito(14, .black, relativeTo: .subheadline))
             .foregroundStyle(Theme.inkSecondary)
+    }
+
+    /// The birdhouse this phone held before you joined this one from Welcome: one tap, no new invite.
+    private func wayBack(to name: String) -> some View {
+        Button {
+            router.goBackToBirdhouse(mesh: mesh, birdhouse: birdhouse)
+            dismiss()
+        } label: {
+            Text("Go back to \(name)")
+                .font(.bodyHeavy)
+                .foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings.goBack")
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
     }
 
     private func nameField(text: Binding<String>) -> some View {
