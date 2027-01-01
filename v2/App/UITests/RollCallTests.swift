@@ -24,7 +24,15 @@ final class RollCallTests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 5), "Talk's birdhouse menu has no roll call")
         entry.tap()
 
+        // The simulator sometimes drops a tap on an open menu and leaves it open: once in 20 on a bare
+        // menu on an empty screen, 8 in 51 on Talk around a talker (probe, 2027-01-01). Whether Talk
+        // makes it likelier is not proven, nor checked on a real phone. Tap again only while the menu
+        // is still open, and say so, so the rate can be read in the log.
         let ask = app.buttons["rollCall.primary"]
+        for again in 1...3 where !ask.waitForExistence(timeout: 3) && entry.exists {
+            print("ROLLCALL menu tap lost, tapping again (\(again))")
+            entry.tap()
+        }
         XCTAssertTrue(ask.waitForExistence(timeout: 5))
         ask.tap()
 
