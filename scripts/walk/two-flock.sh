@@ -10,7 +10,6 @@ h=$(date -u +%-H); d=$(date -u +%u)
 set -uo pipefail
 OUT=${1:?out dir}; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 HERE=$(cd "$(dirname "$0")" && pwd); cd "$HERE/../../v2" || exit 1
-export MAC_HOST=mini IOS_KEEP_RUN_DIR=/Users/sanger/agent-scratch/chirp-1/flock
 D=${WALK_MINI_DIR:?start me with film-both.sh}
 keep() { # what each stage left on the mini, copied here also when the walk breaks or is told to end
   timeout 60 scp -q -o BatchMode=yes "macmini:$D/sounds-*.txt" "macmini:$D/marks-*.txt" "macmini:$D/*.png" "$OUT/" || true
@@ -33,7 +32,7 @@ echo "built $(date -u +%H:%M:%S)"
 until [ -e "$OUT/b-held" ]; do [ -e "$OUT/stop" ] && stop "place 2 never came"; sleep 1; done
 echo "both places held $(date -u +%H:%M:%S)"
 IOS_SIM_DEVICE="Shared iPhone Pro Max A" ios test chirp --without-building --record-screen \
-  --only ChirpUITests/FlockWalk --env WALK_ROLE=A --env WALK_DIR="$D" > "$OUT/A.log" 2>&1 & a=$!
+  --only ChirpUITests/FlockWalk ${WALK_REHEARSE:+--env WALK_REHEARSE=1} --env WALK_ROLE=A --env WALK_DIR="$D" > "$OUT/A.log" 2>&1 & a=$!
 # `ios` rewrites the shared .xctestrun before a run, so B starts once A's test is really running.
 t=0
 until ssh -n -o BatchMode=yes macmini "test -e '$D/ready-A'"; do

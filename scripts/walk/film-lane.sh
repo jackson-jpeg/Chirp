@@ -3,6 +3,8 @@
 # lets hub-lock give the place back.      film-lane.sh A|B <out dir> <pid of film-both.sh>
 set -uo pipefail
 R=$1 OUT=$2 up=$3; HERE=$(cd "$(dirname "$0")" && pwd)
+# Both halves need the same two: which Mac, and our own folder on it.
+export MAC_HOST=mini IOS_KEEP_RUN_DIR=/Users/sanger/agent-scratch/chirp-1/flock
 over() { [ -e "$OUT/stop" ] || ! kill -0 "$up" 2>/dev/null; }
 over && exit 1
 touch "$OUT/held-$R"; echo "place $R ours $(date -u +%H:%M:%S)"

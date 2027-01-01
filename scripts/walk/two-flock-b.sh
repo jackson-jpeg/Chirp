@@ -8,4 +8,7 @@ until [ -e "$OUT/b-go" ]; do
   sleep 1
 done
 IOS_SIM_DEVICE="Shared iPhone Pro Max B" ios test chirp --without-building --record-screen \
-  --only ChirpUITests/FlockWalk --env WALK_ROLE=B --env WALK_DIR="$D" > "$OUT/B.log" 2>&1
+  --only ChirpUITests/FlockWalk ${WALK_REHEARSE:+--env WALK_REHEARSE=1} --env WALK_ROLE=B --env WALK_DIR="$D" > "$OUT/B.log" 2>&1; r=$?
+# Ended before its test could say so itself: tell Maya's half, which otherwise waits for a phone that never comes.
+[ $r = 0 ] || timeout 20 ssh -n -o BatchMode=yes macmini "touch '$D/broke-B'"
+exit $r

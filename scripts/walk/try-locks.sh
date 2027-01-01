@@ -2,7 +2,7 @@
 # film-both.sh on stand-in locks, with stand-ins for ios, ssh and scp. Touches no Mac and no real lock.
 set -uo pipefail
 W=/root/scratch/chirp/wt-flock/scripts/walk; T=$(mktemp -d /root/scratch/chirp/try.XXXX); mkdir $T/bin
-printf '#!/bin/bash\ncase "$*" in *build-only*) sleep 1;; *ROLE=A*) touch %s/$CASE-ready; sleep $RUN;; *) sleep $RUN;; esac\n' $T > $T/bin/ios
+printf '#!/bin/bash\n[ "$MAC_HOST" = mini ] && [ -n "$IOS_KEEP_RUN_DIR" ] || exit 1\ncase "$*" in *build-only*) sleep 1;; *ROLE=A*) touch %s/$CASE-ready; sleep $RUN;; *) sleep $RUN;; esac\n' $T > $T/bin/ios
 printf '#!/bin/bash\ncase "$*" in *"test -e"*) [ -e %s/$CASE-ready ];; esac\n' $T > $T/bin/ssh
 printf '#!/bin/bash\nexit 0\n' > $T/bin/scp; chmod +x $T/bin/*
 one() { # name; who blocks which lanes; what to do; expected text
