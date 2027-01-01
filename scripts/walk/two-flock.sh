@@ -16,8 +16,14 @@ export MAC_HOST=mini IOS_KEEP_RUN_DIR=/Users/sanger/agent-scratch/chirp-1/flock
 D=/Users/sanger/agent-scratch/chirp-1/flock-$(date -u +%Y%m%dT%H%M%S)
 rm -f "$OUT"/b-held "$OUT"/b-go "$OUT"/stop
 b=""
+keep() { # what each stage left on the mini, copied here also when the walk breaks or is told to end
+  timeout 60 scp -q -o BatchMode=yes "macmini:$D/sounds-*.txt" "macmini:$D/marks-*.txt" "macmini:$D/*.png" "$OUT/" || true
+  timeout 20 scp -q -o BatchMode=yes "macmini:$D/voice-*.pcm" "$OUT/" 2>/dev/null || true
+  grep -h "FLOCKWALK" "$OUT"/marks-*.txt 2>/dev/null | sort -k3 -n > "$OUT/walk.txt" || true
+}
 stop() { # tell B's half to end, wait for it, so nothing of ours stays in place 2's line
   echo "stopped: $1"; touch "$OUT/stop"
+  keep   # first: told to end, there are only seconds left
   [ -n "$b" ] && { [ -e "$OUT/b-held" ] || kill "$b" 2>/dev/null; wait "$b" 2>/dev/null; }
   exit 1
 }
@@ -46,6 +52,5 @@ done
 touch "$OUT/b-go"
 ra=0; rb=0; wait "$a" || ra=$?; wait "$b" || rb=$?
 echo "A exit $ra, B exit $rb at $(date -u +%H:%M:%S)"
-grep -h "FLOCKWALK" "$OUT/A.log" "$OUT/B.log" 2>/dev/null | sort -k3 -n > "$OUT/walk.txt" || true
-scp -q -o BatchMode=yes "macmini:$D/sounds-*.txt" "macmini:$D/voice-*.pcm" "$OUT/" || true
+keep
 exit $(( ra || rb ))

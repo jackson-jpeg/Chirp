@@ -11,7 +11,12 @@ final class FlockWalk: XCTestCase {
     private let env = ProcessInfo.processInfo.environment
     private var role = "A", dir = URL(fileURLWithPath: "/tmp")
 
-    private func log(_ s: String) { print(String(format: "FLOCKWALK %@ %.3f %@", role, Date().timeIntervalSince1970, s)) }
+    private var marks: [String] = []
+    /// Kept in a file too: `ios test` drops a test's own prints from its log.
+    private func log(_ s: String) {
+        let line = String(format: "FLOCKWALK %@ %.3f %@", role, Date().timeIntervalSince1970, s)
+        print(line); marks.append(line); put("marks-\(role).txt", marks.joined(separator: "\n") + "\n")
+    }
     private func put(_ name: String, _ text: String = "") {
         try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
@@ -19,13 +24,22 @@ final class FlockWalk: XCTestCase {
         let url = dir.appendingPathComponent(name), end = Date().addingTimeInterval(timeout)
         while Date() < end {
             if let s = try? String(contentsOf: url, encoding: .utf8) { return s }
+            // The other phone broke off: end now, so this phone's recording is kept whole.
+            if FileManager.default.fileExists(atPath: dir.appendingPathComponent("broke-\(role == "A" ? "B" : "A")").path) { XCTFail("The other phone broke off before \(name)"); return nil }
             Thread.sleep(forTimeInterval: 0.1)
         }
         XCTFail("Waited \(Int(timeout)) s for \(name)")
         return nil
     }
+    /// What was reached stays: marks and pictures are written as they happen, and a break tells the other phone.
+    override func record(_ issue: XCTIssue) {
+        if env["WALK_DIR"] != nil { log("BROKE \(issue.compactDescription)"); put("broke-\(role)") }
+        super.record(issue)
+    }
     @MainActor private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = "FLOCKWALK \(role) \(name)"; a.lifetime = .keepAlways; add(a)
+        let picture = XCUIScreen.main.screenshot()
+        try? picture.pngRepresentation.write(to: dir.appendingPathComponent("\(role) \(name).png".replacingOccurrences(of: " ", with: "-")))
+        let a = XCTAttachment(screenshot: picture); a.name = "FLOCKWALK \(role) \(name)"; a.lifetime = .keepAlways; add(a)
     }
     @MainActor private func answerPrompts() {
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
@@ -57,7 +71,9 @@ final class FlockWalk: XCTestCase {
             guard let link = wait(for: "link"), let url = URL(string: link) else { return }
             app.open(url)
         }
-        app.agreeToTermsIfAsked(); app.nameBirdIfEmpty(me)
+        app.agreeToTermsIfAsked()
+        // Always typed: a shared simulator keeps the name an earlier run left (2027-01-01, "S").
+        XCTAssertTrue(app.makeBirdName.waitForExistence(timeout: 10)); app.type(me, into: app.makeBirdName); app.doneTyping()
         // Different birds, so they are told apart in the pictures.
         let color = app.buttons[maya ? "Yellow" : "Green"]
         if color.exists, color.isHittable { color.tap() }
@@ -70,7 +86,7 @@ final class FlockWalk: XCTestCase {
             XCTAssertTrue(link.waitForExistence(timeout: 10)); put("link", link.label)
         }
         let bird = app.descendants(matching: .any)["flock.bird.\(them)"].firstMatch
-        XCTAssertTrue(bird.waitForExistence(timeout: 240), "\(them) never landed"); log("first landing")
+        XCTAssertTrue(bird.waitForExistence(timeout: 240), "\(them) never landed"); log("first landing"); shot("0 first landing")
         // One press each first, so iOS's microphone prompt is not in the film.
         talk.press(forDuration: 1); answerPrompts()
         put("set-\(role)"); _ = wait(for: "set-\(other)")

@@ -77,6 +77,11 @@ final class Birdhouse {
         Set(UserDefaults.standard.stringArray(forKey: "blockedIDs") ?? [])
     }
 
+    /// What the demo calls someone who has no name yet. Never a name to keep: friends
+    /// would read "You" under your bird (seen in the two-phone walk, 2027-01-01).
+    static let demoName = "You"
+    func forgetDemoName() { if you.name == Self.demoName { you.name = "" } }
+
     /// Your saved bird laid over `fallback` (the demo's), field by field.
     static func loadYou(over fallback: Person, from defaults: UserDefaults = .standard) -> Person {
         var p = fallback

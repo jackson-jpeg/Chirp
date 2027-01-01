@@ -73,6 +73,7 @@ struct MakeBirdView: View {
         .sheet(item: $bigBirdhouseSheet) { reason in
             BigBirdhouseView(reason: reason).presentationDetents([.medium, .large])
         }
+        .onAppear { if !editing { birdhouse.forgetDemoName() } }
         .onChange(of: birdhouse.you.name) { _, new in
             if new.count > Self.maxNameLength { birdhouse.you.name = String(new.prefix(Self.maxNameLength)) }
         }

@@ -273,7 +273,7 @@ final class Router {
     /// Welcome's demo link: straight onto Talk with a default bird.
     @MainActor
     func enterDemo(_ mesh: Mesh, birdhouse: Birdhouse) {
-        if birdhouse.you.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { birdhouse.you.name = "You" }
+        if birdhouse.you.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { birdhouse.you.name = Birdhouse.demoName }
         mesh.youChanged(birdhouse.you)
         mesh.startDemo()
         nameBeforeDemo = birdhouse.birdhouseName

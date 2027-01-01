@@ -33,6 +33,23 @@ final class DemoModeTests: XCTestCase {
         app.terminate()
     }
 
+    /// Looking at the demo first must not name you "You" for your real friends (2027-01-01).
+    @MainActor
+    func testTheDemosNameIsNotKept() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboarded", "NO", "-freshTerms", "-you", "{name=\"\";palette=Blue;chirp=0;}"]
+        app.launch()
+        XCTAssertTrue(app.buttons["welcome.demo"].waitForExistence(timeout: 10)); app.buttons["welcome.demo"].tap()
+        XCTAssertTrue(app.buttons["talk.leaveDemo"].waitForExistence(timeout: 10)); app.buttons["talk.leaveDemo"].tap()
+        XCTAssertTrue(app.buttons["welcome.start"].waitForExistence(timeout: 10)); app.buttons["welcome.start"].tap()
+        XCTAssertTrue(app.buttons["birdhouse.next"].waitForExistence(timeout: 5)); app.buttons["birdhouse.next"].tap()
+        app.agreeToTermsIfAsked()
+        XCTAssertTrue(app.makeBirdName.waitForExistence(timeout: 5))
+        let value = app.makeBirdName.value as? String ?? ""
+        XCTAssertTrue(value.isEmpty || value == app.makeBirdName.placeholderValue, "Make your bird arrived filled in with \"\(value)\"")
+        app.terminate()
+    }
+
     @MainActor
     func testDemoLaunchArgumentShowsBanner() throws {
         let app = XCUIApplication()
