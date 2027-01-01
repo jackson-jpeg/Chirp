@@ -77,6 +77,7 @@ enum Theme {
     static let lateText = dyn(0xA3361F, 0xFF8A70)
     static let pendingFill = dyn(0xEEF1F5, 0x22324C)
     static let turnText = dyn(0x7A5200, 0xFFD866)
+    static let warnOnSky = dyn(0x5A3F00, 0xFFD866)        // "2 can't hear you": 4.5:1 on the bluest sky
 
     // Lilac (meet-ups)
     static let lilacWell = dyn(0xECE5FF, 0x2C2550)

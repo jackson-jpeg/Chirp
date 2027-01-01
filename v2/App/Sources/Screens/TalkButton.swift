@@ -46,7 +46,7 @@ struct TalkButtonFace: View {
             .frame(width: 144, height: 144)
             .clipShape(Circle())
             TalkButtonBird(palette: busy ?? palette, talking: talking || busy != nil, onSun: busy == nil)
-                .frame(width: 112, height: 96)
+                .frame(width: 136, height: 96)
         }
         .frame(width: Self.full, height: Self.full)
         .scaleEffect(size / Self.full)
@@ -79,7 +79,9 @@ struct TalkButtonBird: View {
         let palette = palette
         let talking = talking
         Canvas { ctx, size in
-            ctx.scaleBy(x: size.width / 112, y: size.height / 96)
+            // 12 points of room each side: the outer sound mark reaches past the bird's box.
+            ctx.scaleBy(x: size.width / 136, y: size.height / 96)
+            ctx.translateBy(x: 12, y: 0)
             BirdRenderer.draw(&ctx, palette: palette, beakOpen: talking,
                               center: talking ? CGPoint(x: 50, y: 52) : CGPoint(x: 54, y: 50), scale: 0.3)
             if talking {

@@ -255,7 +255,7 @@ struct FlockScene: View {
         for m in flock.members where still || now.timeIntervalSince(m.landedAt) > FlockFlight.touch + 0.1 {
             let s = FlockLayout.seats[m.seat]
             FlockDrawing.chip(&ctx, m.name, note: m.mood == .elsewhere ? " \u{00B7} away" : "", extra: m.mood == .asleep ? " \u{00B7} asleep" : "", at: layout.seat(m.seat), dip: dip(s.limb, s.x), room: room, crowded: layout.top > 0, strong: m.id == singer,
-                              check: talking && m.mood == .awake, dark: scheme == .dark)
+                              check: talking && m.mood == .awake, deaf: m.mood != .awake, dark: scheme == .dark)
         }
     }
 }
@@ -379,12 +379,13 @@ enum FlockDrawing {
     }
 
     /// Sound leaving the beak: three arcs that grow and fade, one after another.
+    /// Upward, over the head of the bird across from it, never on its face.
     static func song(_ ctx: inout GraphicsContext, beak: CGPoint, left: Bool, k: CGFloat, t: Double, dark: Bool) {
         for i in 0..<3 {
             let u = (t * 1.5 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
             let r = CGFloat(18 + 78 * u) * max(k, 0.2)
             var p = Path()
-            p.addArc(center: beak, radius: r, startAngle: .degrees(left ? 145 : -35), endAngle: .degrees(left ? 215 : 35), clockwise: false)
+            p.addArc(center: beak, radius: r, startAngle: .degrees(left ? 182 : -72), endAngle: .degrees(left ? 252 : -2), clockwise: false)
             var c = ctx
             c.opacity *= min(1, 2 * sin(.pi * min(1, u * 1.05)))
             c.stroke(p, with: .color(dark ? .white : BirdRenderer.ink), style: .init(lineWidth: max(3, 15 * k), lineCap: .round))
@@ -401,10 +402,10 @@ enum FlockDrawing {
         }
     }
 
-    static func chip(_ ctx: inout GraphicsContext, _ name: String, note: String = "", extra more: String = "", at seat: CGPoint, dip: CGFloat, room: CGFloat, crowded: Bool, strong: Bool, check: Bool, dark: Bool) {
+    static func chip(_ ctx: inout GraphicsContext, _ name: String, note: String = "", extra more: String = "", at seat: CGPoint, dip: CGFloat, room: CGFloat, crowded: Bool, strong: Bool, check: Bool, deaf: Bool = false, dark: Bool) {
         let points = min(crowded ? 13 : 18, UIFontMetrics(forTextStyle: .footnote).scaledValue(for: 14))
         func words(_ s: String) -> GraphicsContext.ResolvedText {
-            ctx.resolve(Text(s).font(.custom("Nunito", fixedSize: points).weight(.black)).foregroundStyle(strong ? Theme.onSolid : Theme.ink))
+            ctx.resolve(Text(s).font(.custom("Nunito", fixedSize: points).weight(.black)).foregroundStyle(strong ? Theme.onSolid : deaf ? Theme.turnText : Theme.ink))
         }
         let extra: CGFloat = check ? 36 : 20
         var short = name, text = words(name + note), width = text.measure(in: CGSize(width: 400, height: 40)).width
@@ -420,9 +421,11 @@ enum FlockDrawing {
         }
         let high = points + 10
         let r = CGRect(x: seat.x - (width + extra) / 2, y: seat.y + FlockLayout.nameTop(crowded: crowded) + dip * 0.6, width: width + extra, height: high)
-        ctx.fill(Path(roundedRect: r, cornerRadius: high / 2), with: .color(strong ? Theme.solid : Theme.chipOnScene))
+        ctx.fill(Path(roundedRect: r, cornerRadius: high / 2), with: .color(strong ? Theme.solid : deaf ? Theme.sunGlow : Theme.chipOnScene))
+        // Whoever can't hear you wears the warning's color; the bird itself is never faded.
+        if deaf, !strong { ctx.stroke(Path(roundedRect: r, cornerRadius: high / 2), with: .color(Theme.turnText), lineWidth: 1.5) }
         // At dusk a dark tag on a dark sky needs an edge.
-        if dark, !strong { ctx.stroke(Path(roundedRect: r, cornerRadius: high / 2), with: .color(.white.opacity(0.38)), lineWidth: 1) }
+        if dark, !strong, !deaf { ctx.stroke(Path(roundedRect: r, cornerRadius: high / 2), with: .color(.white.opacity(0.38)), lineWidth: 1) }
         if check {
             var p = Path()
             p.move(to: CGPoint(x: r.minX + 10, y: r.midY)); p.addLine(to: CGPoint(x: r.minX + 14, y: r.midY + 4)); p.addLine(to: CGPoint(x: r.minX + 21, y: r.midY - 4))

@@ -304,7 +304,7 @@ struct TalkView: View {
                 } else {
                     if deaf == nil { LineBars() } else {
                         // Full green bars next to "can't hear you" read as good news.
-                        Image(systemName: "speaker.slash.fill").foregroundStyle(Theme.turnText).accessibilityHidden(true)
+                        Image(systemName: "speaker.slash.fill").foregroundStyle(Theme.warnOnSky).accessibilityHidden(true)
                     }
                     Text(Self.warned(words, about: deaf)).foregroundStyle(radio == .blocked ? Theme.danger : flocking ? Theme.ink : Theme.inkSecondary)
                 }
@@ -341,7 +341,7 @@ struct TalkView: View {
     /// The status line with the part about who can't hear you in the warning color.
     static func warned(_ words: String, about deaf: String?) -> AttributedString {
         var s = AttributedString(words)
-        if let deaf, let r = s.range(of: deaf) { s[r].foregroundColor = Theme.turnText }
+        if let deaf, let r = s.range(of: deaf) { s[r].foregroundColor = Theme.warnOnSky }
         return s
     }
 
