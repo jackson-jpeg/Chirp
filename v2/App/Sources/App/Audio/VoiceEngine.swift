@@ -119,7 +119,7 @@ final class VoiceEngine: @unchecked Sendable {
         try engine.start()
         player.play()
         self.engine = engine
-        self.player = player
+        playbackQueue.sync { self.player = player }
         hasInput = input
         captureQueue.async { if self.encoder == nil { self.encoder = try? OpusCodec() } }
         playbackQueue.async { if self.decoder == nil { self.decoder = try? OpusCodec() } }
@@ -129,12 +129,18 @@ final class VoiceEngine: @unchecked Sendable {
     @MainActor
     func stop() {
         stopCapture()
-        player?.stop()
+        // First the playback queue lets go of the player, then the engine goes. The other way round, a friend's
+        // voice still playing when you press Talk asked a player without an engine to play, and the app aborted
+        // (the two-phone film, 2027-01-02 04:41 UTC). Nothing on that queue waits for main, so this can't lock up.
+        let last = playbackQueue.sync { () -> AVAudioPlayerNode? in
+            defer { player = nil }
+            endStream()
+            return player
+        }
+        last?.stop()
         engine?.stop()
         engine = nil
-        player = nil
         hasInput = false
-        playbackQueue.async { self.endStream() }
     }
 
     // MARK: Capture
@@ -285,7 +291,8 @@ final class VoiceEngine: @unchecked Sendable {
         flags.withLock { $0.heardLevel = heard }
         guard let buffer = Self.floatBuffer(pcm) else { return }
         onPlayed?(speaker, buffer)
-        if playsAudio, let player {
+        // iOS stops the engine by itself when the sound route changes; a player can't play then.
+        if playsAudio, let player, player.engine?.isRunning == true {
             player.scheduleBuffer(buffer)
             if !player.isPlaying { player.play() }
         }

@@ -1,5 +1,6 @@
 import ChirpCore
 import Foundation
+import os
 import Testing
 @testable import Chirp
 
@@ -43,5 +44,24 @@ struct MissingVoiceTests {
         }
         engine.onStreamEnded = nil
         #expect(ended)
+    }
+
+    @Test("Pressing Talk while a friend's voice plays: the engine is swapped under it, and the app lives")
+    @MainActor
+    func engineSwappedWhileAFriendTalks() async throws {
+        let packet = try frame(from: OpusCodec())
+        let engine = VoiceEngine()
+        defer { engine.stop() }
+        let speaker = JitterBuffer.Speaker(peer: PeerID(signingPublicKey: Data("Jon".utf8)), epoch: 1)
+        let played = OSAllocatedUnfairLock(initialState: 0)
+        engine.onPlayed = { _, _ in played.withLock { $0 += 1 } }
+        var sequence: UInt32 = 0
+        for _ in 0..<40 {
+            try engine.start(input: false)
+            for _ in 0..<8 { sequence += 1; engine.receive(packet, from: speaker, sequence: sequence) }
+            try await Task.sleep(for: .milliseconds(Int.random(in: 15...45)))
+            engine.stop()
+        }
+        #expect(played.withLock { $0 } > 40)   // voice really was playing
     }
 }
