@@ -197,25 +197,8 @@ struct TalkView: View {
 
     private var header: some View {
         HStack(alignment: .center) {
-            Menu {
-                birdhouseMenu
-            } label: {
-                HStack(spacing: 6) {
-                    Text(birdhouse.displayName)
-                        .font(.screenTitle)
-                        .tracking(-0.3)
-                        .multilineTextAlignment(.leading)
-                    TalkChevron()
-                        .stroke(style: StrokeStyle(lineWidth: 2.8 * 20 / 24, lineCap: .round, lineJoin: .round))
-                        .frame(width: 20, height: 20)
-                        .accessibilityHidden(true)
-                }
-                .foregroundStyle(Theme.ink)
-                .frame(minHeight: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(mesh.birdhouseChannel == nil ? "Start or join a birdhouse" : (mesh.otherBirdhouses.isEmpty ? "Invite friends or leave the birdhouse" : "Invite friends, switch birdhouses or leave"))
-            .accessibilityIdentifier("talk.birdhouseMenu")
+            BirdhouseMenu(items: menuItems, confirmLeave: $confirmLeave)
+                .equatable()
             .alert("Leave \(birdhouse.displayName)?", isPresented: $confirmLeave) {
                 Button("Leave", role: .destructive) { router.leaveBirdhouse(mesh: mesh, birdhouse: birdhouse) }
                 Button("Stay", role: .cancel) {}
@@ -239,69 +222,16 @@ struct TalkView: View {
         .padding(.horizontal, 20)
     }
 
-    /// The birdhouse menu under the birdhouse's name: invite by the share sheet
-    /// (the link carries the birdhouse's key) and leave; with no birdhouse, start
-    /// or join one. Nothing to change while the demo runs.
-    @ViewBuilder private var birdhouseMenu: some View {
-        if mesh.rollCallChannel != nil {
-            Button { router.overlay = .rollCall } label: {
-                Label("Roll call: everyone OK?", systemImage: "person.3")
-            }
-        }
-        if mesh.inDemo {
-            Text("Pretend birdhouse. Leave the demo to use your own.")
-        } else if let channel = mesh.birdhouseChannel, let link = BirdhouseInvite.link(for: channel) {
-            // A full free birdhouse you started: Big Birdhouse is offered first. Joiners
-            // and owners always share (ChirpCore `BigBirdhouse.invite`).
-            if BigBirdhouse.invite(birds: mesh.birdhouseBirds, startedByMe: mesh.startedBirdhouse, unlocked: store.unlocked) == .offerBigBirdhouse {
-                Button { router.bigBirdhouse = .invite } label: {
-                    Label("Invite friends", systemImage: "person.badge.plus")
-                }
-            } else {
-                ShareLink(item: link,
-                          subject: Text("Join \(channel.name) on ChirpChirps"),
-                          message: Text("Join my birdhouse on ChirpChirps, so we can talk with no signal. Open this link on your iPhone.")) {
-                    Label("Invite friends", systemImage: "person.badge.plus")
-                }
-            }
-            if mesh.startedBirdhouse || store.unlocked {
-                Button { router.bigBirdhouse = .menu } label: {
-                    Label(store.unlocked ? "Big Birdhouse: yours" : "Big Birdhouse", systemImage: "bird")
-                }
-            }
-            keptBirdhouses
-            if mesh.bigBirdhouse {
-                // Big Birdhouse keeps this one when you start or join another.
-                Button { router.birdhouseSetup = .start } label: { Label("Start another birdhouse", systemImage: "plus") }
-                    .accessibilityIdentifier("talk.startAnother")
-                Button { router.birdhouseSetup = .join } label: { Label("Join another birdhouse", systemImage: "link") }
-            }
-            Button(role: .destructive) { confirmLeave = true } label: {
-                Label("Leave \(channel.name)", systemImage: "rectangle.portrait.and.arrow.right")
-            }
-        } else {
-            keptBirdhouses
-            Button { router.birdhouseSetup = .start } label: { Label("Start a birdhouse", systemImage: "plus") }
-            Button { router.birdhouseSetup = .join } label: { Label("Join a birdhouse", systemImage: "link") }
-        }
-    }
-
-    /// Big Birdhouse keeps the birdhouses you were in: switch back to one
-    /// (ChirpCore `SavedBirdhouses`). Nothing shows without it.
-    @ViewBuilder private var keptBirdhouses: some View {
-        let kept = mesh.otherBirdhouses
-        if !kept.isEmpty {
-            Section("Your other birdhouses") {
-                ForEach(kept, id: \.id) { other in
-                    Button {
-                        router.switchBirdhouse(to: other.id, mesh: mesh, birdhouse: birdhouse)
-                    } label: {
-                        Label("Switch to \(other.name)", systemImage: "arrow.left.arrow.right")
-                    }
-                    .accessibilityIdentifier("talk.switchBirdhouse")
-                }
-            }
-        }
+    private var menuItems: BirdhouseMenu.Items {
+        .init(title: birdhouse.displayName,
+              channel: mesh.birdhouseChannel,
+              others: mesh.otherBirdhouses,
+              rollCall: mesh.rollCallChannel != nil,
+              inDemo: mesh.inDemo,
+              started: mesh.startedBirdhouse,
+              big: mesh.bigBirdhouse,
+              unlocked: store.unlocked,
+              offerBig: BigBirdhouse.invite(birds: mesh.birdhouseBirds, startedByMe: mesh.startedBirdhouse, unlocked: store.unlocked) == .offerBigBirdhouse)
     }
 
     private var statusRow: some View {
@@ -734,5 +664,113 @@ enum TalkDemo {
     static func clock(_ seconds: TimeInterval) -> String {
         let s = max(0, Int(seconds))
         return "\(s / 60):" + (s % 60 < 10 ? "0" : "") + "\(s % 60)"
+    }
+}
+
+/// The birdhouse menu under the birdhouse's name: invite by the share sheet
+/// (the link carries the birdhouse's key) and leave; with no birdhouse, start
+/// or join one. Nothing to change while the demo runs.
+///
+/// Its own view, drawn again only when an item changes: Talk redraws with the
+/// air, and a redraw while the menu is open put a scrolled menu back at its top,
+/// so at the largest text Leave slid away from under the finger.
+private struct BirdhouseMenu: View, Equatable {
+    struct Items: Equatable {
+        var title: String
+        var channel: Channel?
+        var others: [Channel]
+        var rollCall, inDemo, started, big, unlocked, offerBig: Bool
+    }
+
+    let items: Items
+    @Binding var confirmLeave: Bool
+    // Used only inside taps, so nothing in them redraws the menu.
+    @Environment(Mesh.self) private var mesh
+    @Environment(Router.self) private var router
+    @Environment(Birdhouse.self) private var birdhouse
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.items == b.items }
+
+    var body: some View {
+        Menu {
+            list
+        } label: {
+            HStack(spacing: 6) {
+                Text(items.title)
+                    .font(.screenTitle)
+                    .tracking(-0.3)
+                    .multilineTextAlignment(.leading)
+                TalkChevron()
+                    .stroke(style: StrokeStyle(lineWidth: 2.8 * 20 / 24, lineCap: .round, lineJoin: .round))
+                    .frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Theme.ink)
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(items.channel == nil ? "Start or join a birdhouse" : (items.others.isEmpty ? "Invite friends or leave the birdhouse" : "Invite friends, switch birdhouses or leave"))
+        .accessibilityIdentifier("talk.birdhouseMenu")
+    }
+
+    @ViewBuilder private var list: some View {
+        if items.rollCall {
+            Button { router.overlay = .rollCall } label: {
+                Label("Roll call: everyone OK?", systemImage: "person.3")
+            }
+        }
+        if items.inDemo {
+            Text("Pretend birdhouse. Leave the demo to use your own.")
+        } else if let channel = items.channel, let link = BirdhouseInvite.link(for: channel) {
+            // A full free birdhouse you started: Big Birdhouse is offered first. Joiners
+            // and owners always share (ChirpCore `BigBirdhouse.invite`).
+            if items.offerBig {
+                Button { router.bigBirdhouse = .invite } label: {
+                    Label("Invite friends", systemImage: "person.badge.plus")
+                }
+            } else {
+                ShareLink(item: link,
+                          subject: Text("Join \(channel.name) on ChirpChirps"),
+                          message: Text("Join my birdhouse on ChirpChirps, so we can talk with no signal. Open this link on your iPhone.")) {
+                    Label("Invite friends", systemImage: "person.badge.plus")
+                }
+            }
+            if items.started || items.unlocked {
+                Button { router.bigBirdhouse = .menu } label: {
+                    Label(items.unlocked ? "Big Birdhouse: yours" : "Big Birdhouse", systemImage: "bird")
+                }
+            }
+            keptBirdhouses
+            if items.big {
+                // Big Birdhouse keeps this one when you start or join another.
+                Button { router.birdhouseSetup = .start } label: { Label("Start another birdhouse", systemImage: "plus") }
+                    .accessibilityIdentifier("talk.startAnother")
+                Button { router.birdhouseSetup = .join } label: { Label("Join another birdhouse", systemImage: "link") }
+            }
+            Button(role: .destructive) { confirmLeave = true } label: {
+                Label("Leave \(channel.name)", systemImage: "rectangle.portrait.and.arrow.right")
+            }
+        } else {
+            keptBirdhouses
+            Button { router.birdhouseSetup = .start } label: { Label("Start a birdhouse", systemImage: "plus") }
+            Button { router.birdhouseSetup = .join } label: { Label("Join a birdhouse", systemImage: "link") }
+        }
+    }
+
+    /// Big Birdhouse keeps the birdhouses you were in: switch back to one
+    /// (ChirpCore `SavedBirdhouses`). Nothing shows without it.
+    @ViewBuilder private var keptBirdhouses: some View {
+        if !items.others.isEmpty {
+            Section("Your other birdhouses") {
+                ForEach(items.others, id: \.id) { other in
+                    Button {
+                        router.switchBirdhouse(to: other.id, mesh: mesh, birdhouse: birdhouse)
+                    } label: {
+                        Label("Switch to \(other.name)", systemImage: "arrow.left.arrow.right")
+                    }
+                    .accessibilityIdentifier("talk.switchBirdhouse")
+                }
+            }
+        }
     }
 }
