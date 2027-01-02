@@ -18,11 +18,20 @@ t0, t1 = max(sa, sb), min(sa + length(a), sb + length(b))
 assert t1 > t0, "the two recordings never overlap: check the start times"
 tmp = tempfile.mkdtemp()
 def frames(f, start, tag):
-    # Not with -ss: a still screen has no frames, and after a seek ffmpeg would begin at the next change, seconds late.
-    skip = int(t0 - start); frac = t0 - start - skip
-    subprocess.check_call(["ffmpeg", "-v", "error", "-i", f, "-vf", f"fps=1:start_time={frac:.3f}:round=down,scale={W}:{H}",
-                           "-q:v", "3", f"{tmp}/{tag}%04d.jpg"])
-    return sorted(glob.glob(f"{tmp}/{tag}*.jpg"))[skip:]
+    # Every second shows the last picture taken before it, by the recording's own times. NOT SOLVED: early in a
+    # recording the pictures run ahead of the labels (2027-01-02: about 4 s on A, 18 s on B; exact on A later on).
+    # Trust the phone's own clock and the order of events, not the label, until the cause is found.
+    times = [float(x.split(",")[0]) for x in subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v",
+             "-show_entries", "frame=best_effort_timestamp_time", "-of", "csv=p=0", f], text=True).split()]
+    want, k = {}, 0
+    for n in range(int(t1 - t0) + 1):
+        while k + 1 < len(times) and start + times[k + 1] <= t0 + n: k += 1
+        want.setdefault(k, []).append(n)
+    subprocess.check_call(["ffmpeg", "-v", "error", "-threads", "2", "-i", f, "-vf", f"settb=1/25,setpts=N,scale={W}:{H}", "-r", "25",
+                           "-q:v", "3", f"{tmp}/{tag}%05d.jpg"])
+    made = sorted(glob.glob(f"{tmp}/{tag}*.jpg"))
+    assert len(made) - len(times) in (0, 1), (len(made), len(times))   # -r may repeat the last picture once
+    return [made[k] for k, ns in want.items() for _ in ns]
 A, B = frames(a, sa, "a"), frames(b, sb, "b")
 n = min(len(A), len(B), int(t1 - t0) + 1); os.makedirs(out, exist_ok=True)
 block = 2 * H + 62
