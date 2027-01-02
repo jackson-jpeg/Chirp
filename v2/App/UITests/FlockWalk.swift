@@ -20,7 +20,8 @@ final class FlockWalk: XCTestCase {
     private func put(_ name: String, _ text: String = "") {
         try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
-    private func wait(for name: String, _ timeout: TimeInterval = 240) -> String? {
+    private func wait(for name: String, _ longest: TimeInterval = 240) -> String? {
+        let timeout = landed ? min(longest, 75) : longest
         let url = dir.appendingPathComponent(name), end = Date().addingTimeInterval(timeout)
         while Date() < end {
             if let s = try? String(contentsOf: url, encoding: .utf8) { return s }
@@ -31,9 +32,16 @@ final class FlockWalk: XCTestCase {
         XCTFail("Waited \(Int(timeout)) s for \(name)")
         return nil
     }
-    /// What was reached stays: marks and pictures are written as they happen, and a break tells the other phone.
+    /// The birds have met: from here a step that fails is written down and the walk goes on, so one turn shows all of it.
+    private var landed = false
+    /// What was reached stays: marks and pictures are written as they happen, and a break before the landing tells
+    /// the other phone. A warning (iOS notes one about the sound session) is not a break.
     override func record(_ issue: XCTIssue) {
-        if env["WALK_DIR"] != nil { log("BROKE \(issue.compactDescription)"); put("broke-\(role)") }
+        if env["WALK_DIR"] != nil {
+            if !issue.isFailure { log("NOTE \(issue.compactDescription.prefix(60))") }
+            else if landed { log("MISSED \(issue.compactDescription)") }
+            else { log("BROKE \(issue.compactDescription)"); put("broke-\(role)") }
+        }
         super.record(issue)
     }
     @MainActor private func shot(_ name: String) {
@@ -50,7 +58,6 @@ final class FlockWalk: XCTestCase {
         continueAfterFailure = false
         role = r; dir = URL(fileURLWithPath: d)
         let maya = role == "A", me = maya ? "Maya" : "Jon", them = maya ? "Jon" : "Maya", other = maya ? "B" : "A"
-        put("air-\(role)", "-52")
         // Before anything else: this phone remembers no name and no birdhouse, or the walk ends here.
         let kept = XCUIApplication.whatChirpKept(fresh: true)
         log("START \(kept)")
@@ -81,17 +88,27 @@ final class FlockWalk: XCTestCase {
         XCTAssertTrue(hop.waitForExistence(timeout: 5)); hop.tap()
         let talk = app.buttons["Hold to talk"]
         XCTAssertTrue(talk.waitForExistence(timeout: 10)); answerPrompts()
+        // Only now: the air turns the stand-in radio on, and on Welcome the phones would already have met.
+        put("air-\(role)", "-52")
         if maya {
             let link = app.staticTexts["talk.inviteLinkDebug"]
             XCTAssertTrue(link.waitForExistence(timeout: 10)); put("link", link.label)
         }
         let bird = app.descendants(matching: .any)["flock.bird.\(them)"].firstMatch
-        if env["WALK_REHEARSE"] != nil { shot("rehearsed"); log("REHEARSED up to the landing"); return }
+        if env["WALK_REHEARSE"] != nil {   // everything one phone can do alone
+            record(XCTIssue(type: .system, compactDescription: "rehearsed warning", severity: .warning))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent("broke-\(role)").path), "A warning counted as a break")
+            talk.press(forDuration: 1); answerPrompts(); talk.press(forDuration: 3.4); shot("rehearsed talk")
+            XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2); app.activate()
+            XCTAssertTrue(talk.waitForExistence(timeout: 10), "Talk did not come back"); shot("rehearsed back")
+            log("REHEARSED up to the landing, talking, leaving and coming back"); return
+        }
         let landBy = Date().addingTimeInterval(240), broke = dir.appendingPathComponent("broke-\(other)").path
         while !bird.waitForExistence(timeout: 5), Date() < landBy {
             if FileManager.default.fileExists(atPath: broke) { XCTFail("The other phone broke off before the landing"); return }
         }
         XCTAssertTrue(bird.exists, "\(them) never landed"); log("first landing"); shot("0 first landing")
+        landed = true; continueAfterFailure = true
         // One press each first, so iOS's microphone prompt is not in the film.
         talk.press(forDuration: 1); answerPrompts()
         put("set-\(role)"); _ = wait(for: "set-\(other)")
