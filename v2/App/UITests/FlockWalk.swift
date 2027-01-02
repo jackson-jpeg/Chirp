@@ -98,7 +98,8 @@ final class FlockWalk: XCTestCase {
         if env["WALK_REHEARSE"] != nil {   // everything one phone can do alone
             record(XCTIssue(type: .system, compactDescription: "rehearsed warning", severity: .warning))
             XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent("broke-\(role)").path), "A warning counted as a break")
-            talk.press(forDuration: 1); answerPrompts(); talk.press(forDuration: 3.4); shot("rehearsed talk")
+            talk.press(forDuration: 1); answerPrompts(); talk.press(forDuration: 3.4); Thread.sleep(forTimeInterval: 1); shot("rehearsed talk")
+            XCTAssertFalse(app.alerts.firstMatch.exists, "Talking ended in: \(app.alerts.firstMatch.label)")
             XCUIDevice.shared.press(.home); Thread.sleep(forTimeInterval: 2); app.activate()
             XCTAssertTrue(talk.waitForExistence(timeout: 10), "Talk did not come back"); shot("rehearsed back")
             log("REHEARSED up to the landing, talking, leaving and coming back"); return

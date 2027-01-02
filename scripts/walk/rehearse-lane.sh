@@ -9,5 +9,7 @@ L='https://chirpchirps.com/join/#k=3hTf0FiDRtqgq7cYCbBjVRESUDG7x6wBP7vPb1qOErY&n
 if [ "$R" = A ]; then lane=mac-sim-mini; set -- "touch '$WALK_MINI_DIR/ready-B'"; touch "$OUT/b-held"; echo 0 > "$OUT/b-exit"
 else lane=mac-sim-mini-2; set -- "touch '$WALK_MINI_DIR/ready-A' && printf %s '$L' > '$WALK_MINI_DIR/link'"; touch "$OUT/b-go"; fi
 ssh -n macmini "mkdir -p '$WALK_MINI_DIR' && $1" || exit 1
+# Jon's voice, as in the film: two-flock.sh makes it there, in phone A's half.
+ssh -n macmini "say -o '$WALK_MINI_DIR/jon.wav' --file-format=WAVE --data-format=LEI16@16000 'Maya! I can see the big oak. Come on over.'" || exit 1
 hub-lock $lane --label "chirp film rehearsal, phone $R" --wait 10800 -- bash "$HERE/film-lane.sh" "$R" "$OUT" $$ > "$OUT/lane-$R.log" 2>&1; r=$?
-scp -q "macmini:$WALK_MINI_DIR/marks-$R.txt" "$OUT/"; echo "phone $R exit $r $(date -u +%H:%M)"; cat "$OUT/marks-$R.txt"; exit $r
+scp -q "macmini:$WALK_MINI_DIR/marks-$R.txt" "macmini:$WALK_MINI_DIR/*.png" "$OUT/"; echo "phone $R exit $r $(date -u +%H:%M)"; cat "$OUT/marks-$R.txt"; exit $r
