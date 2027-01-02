@@ -48,7 +48,7 @@ final class OpusCodec: @unchecked Sendable {
 
     /// One Opus packet to 16-bit PCM bytes.
     func decode(_ packet: Data) throws -> Data {
-        // swift-opus unwraps the packet's address: an empty one from another phone would end the app.
+        // An empty packet is never a voice frame. Refused here, before swift-opus, which unwraps the address.
         guard !packet.isEmpty else { throw Failure.decode }
         return Self.bytes(of: try decoder.decode(packet))
     }
