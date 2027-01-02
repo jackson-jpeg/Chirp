@@ -63,13 +63,15 @@ with wave.open(str(wav), "wb") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(R)
     w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, x)) * 32767)) for x in track))
 
-f = []
+# Each cut opens both recordings at its own moment: reading them whole for every cut took many minutes.
+f, inputs = [], []
 for i, (a, b, cap) in enumerate(cuts):
     for name, n, s in (("A", 0, sa), ("B", 1, sb)):
-        f.append(f"[{n}:v]trim={a - s:.3f}:{b - s:.3f},setpts=PTS-STARTPTS,fps=30,scale=530:-2[{name}{i}]")
+        inputs += ["-ss", f"{a - s:.3f}", "-t", f"{b - a:.3f}", "-i", d / f"{name}.mp4"]
+        f.append(f"[{2 * i + n}:v]setpts=PTS-STARTPTS,fps=30,scale=530:-2[{name}{i}]")
     cap = cap.replace("'", "\u2019").replace(":", "\\:")
     f.append(f"[A{i}][B{i}]hstack,pad=1080:ih+110:10:100:0xDCEFFA,drawtext=fontfile={FONT}:text='{cap}':fontcolor=0x14233F:fontsize=30:x=(w-tw)/2:y=36,setsar=1[c{i}]")
 f.append("".join(f"[c{i}]" for i in range(len(cuts))) + f"concat=n={len(cuts)}:v=1[v]")
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", d / "A.mp4", "-i", d / "B.mp4", "-i", wav, "-filter_complex", ";".join(f),
-                "-map", "[v]", "-map", "2:a", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest", out], check=True)
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-i", wav, "-filter_complex", ";".join(f),
+                "-map", "[v]", "-map", f"{2 * len(cuts)}:a", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest", out], check=True)
 print(f"wrote {out}, {total:.1f} s, {len(events)} sounds")
