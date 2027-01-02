@@ -13,7 +13,8 @@ Pages mark what changes on release day:
                                                               uncomment store:live, add the Smart App
                                                               Banner to every page, "offers" to the home
                                                               JSON-LD, "On the App Store." in the meta
-                                                              descriptions; then require all of it
+                                                              descriptions, the share picture without
+                                                              "Coming to iPhone"; then require all of it
     python3 -I site-deploy/release.py --self-test             both modes on scratch copies of site/
 
 <stage> is a scratch copy (deploy.sh's); site/ itself is never rewritten.
@@ -32,12 +33,14 @@ LIVE = re.compile(r"<!-- store:live (.*?) -->", re.S)
 STORE_LINK = re.compile(r"(?:apps|itunes)\.apple\.com")
 LD = re.compile(r'(<script type="application/ld\+json">)(.*?)(</script>)', re.S)
 META_SOON = re.compile(r'(<meta [^>]*content="[^"]*?)Coming to iPhone\.')
+# The share picture says "Coming to iPhone" before release; the same picture without it after.
+SHARE_SOON, SHARE_RELEASED = "og-3.png", "og-2.png"
 # Words that only make sense before release; none may survive a released stage. privacy/ is
 # left out: it describes the release list, which is kept until the one release email is sent
 # and the list deleted (a separate step, Jackson's yes); its wording changes then, with his okay.
 WORDING_EXEMPT = {"privacy/index.html"}
 PRE_RELEASE = [re.compile(p, re.I) for p in (r"coming to iphone", r"tell me when it is out",
-               r'action="/api/signup"', r"when it is out", r"store:(soon|live)")]
+               r'action="/api/signup"', r"when it is out", r"store:(soon|live)", r"og-3\.png")]
 
 
 def pages(root):
@@ -73,6 +76,7 @@ def apply(stage, mode):
         else:
             s = re.sub(r"[ \t]*<!-- store:soon -->.*?<!-- /store:soon -->\n?", "", s, flags=re.S)
             s = re.sub(r"( *)<!-- store:live (.*?) -->", lambda m: m[1] + m[2], s, flags=re.S)
+            s = s.replace(SHARE_SOON, SHARE_RELEASED)
             s = META_SOON.sub(lambda m: m[1] + "On the App Store.", s)
             if "<head>" in s and BANNER not in s:
                 s, n = re.subn(r'(\n( *)<meta name="viewport"[^>]*>\n)', lambda m: m[1] + m[2] + BANNER + "\n", s, count=1)
@@ -100,7 +104,7 @@ def check(stage, mode):
                 problems.append(f"{rel}: App Store link or banner before release")
             continue
         for rx in PRE_RELEASE:
-            if str(rel) not in WORDING_EXEMPT and rx.search(s):
+            if (str(rel) not in WORDING_EXEMPT or "og-3" in rx.pattern) and rx.search(s):
                 problems.append(f"{rel}: pre-release text left: /{rx.pattern}/")
         if "<head>" in s and s.count(BANNER) != 1:
             problems.append(f"{rel}: Smart App Banner present {s.count(BANNER)} times, want 1")
