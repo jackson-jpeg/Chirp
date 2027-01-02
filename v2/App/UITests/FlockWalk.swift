@@ -115,11 +115,12 @@ final class FlockWalk: XCTestCase {
         put("set-\(role)"); _ = wait(for: "set-\(other)")
 
         // 1. Jon is out of reach; then he walks up.
-        if !maya { put("air-B", "gone") }
+        // Maya's phone must stop reading him too: the app keeps anyone Bluetooth still reads ("quiet" is no reading).
+        put("air-\(role)", maya ? "quiet" : "gone")
         XCTAssertTrue(bird.waitForNonExistence(timeout: 60), "\(them) never flew off"); Thread.sleep(forTimeInterval: 4)
         shot("1 alone"); put("alone-\(role)"); _ = wait(for: "alone-\(other)")
         log("MARK return")
-        if !maya { put("air-B", "-52") }
+        put("air-\(role)", "-52")
         XCTAssertTrue(bird.waitForExistence(timeout: 60), "\(them) never came back"); log("MARK landed")
         for i in 0..<3 { shot("2 landing \(i)") }
         Thread.sleep(forTimeInterval: 4); shot("3 here"); put("here-\(role)"); _ = wait(for: "here-\(other)")
@@ -136,7 +137,8 @@ final class FlockWalk: XCTestCase {
         log("MARK drift")
         for v in ["-66", "-78", "-92"] { put("air-\(role)", v); Thread.sleep(forTimeInterval: 7); shot("5 drift \(v)") }
         put("faint-\(role)"); _ = wait(for: "faint-\(other)")
-        if !maya { put("air-B", "gone") }
+        // Maya's phone must stop reading him too: the app keeps anyone Bluetooth still reads ("quiet" is no reading).
+        put("air-\(role)", maya ? "quiet" : "gone")
         XCTAssertTrue(bird.waitForNonExistence(timeout: 60)); log("MARK flew"); shot("6 flying off")
         Thread.sleep(forTimeInterval: 4); put("gone-\(role)"); _ = wait(for: "gone-\(other)")
 
