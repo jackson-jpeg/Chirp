@@ -21,7 +21,7 @@ final class OpusCodec: @unchecked Sendable {
     static let pcmFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate,
                                          channels: 1, interleaved: true)!
 
-    enum Failure: Error { case encoder, encode, buffer }
+    enum Failure: Error { case encoder, encode, decode, buffer }
 
     private let encoder: ChirpOpusEncoder
     private let decoder: Opus.Decoder
@@ -48,14 +48,18 @@ final class OpusCodec: @unchecked Sendable {
 
     /// One Opus packet to 16-bit PCM bytes.
     func decode(_ packet: Data) throws -> Data {
-        Self.bytes(of: try decoder.decode(packet))
+        // swift-opus unwraps the packet's address: an empty one from another phone would end the app.
+        guard !packet.isEmpty else { throw Failure.decode }
+        return Self.bytes(of: try decoder.decode(packet))
     }
 
     /// A concealment frame for one lost packet.
     func conceal() throws -> Data {
         guard let out = AVAudioPCMBuffer(pcmFormat: Self.pcmFormat,
                                          frameCapacity: AVAudioFrameCount(Self.samplesPerFrame)) else { throw Failure.buffer }
-        try decoder.decode(UnsafeBufferPointer<UInt8>(start: nil, count: 0), to: out)
+        // No bytes means "lost" to libopus, but swift-opus unwraps the address, so it gets a real one. A nil
+        // here ended the listener's app at the first missing frame (the two-phone film, 2027-01-02).
+        try withUnsafePointer(to: UInt8(0)) { try decoder.decode(UnsafeBufferPointer(start: $0, count: 0), to: out) }
         return Self.bytes(of: out)
     }
 
