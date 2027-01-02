@@ -18,11 +18,13 @@ t0, t1 = max(sa, sb), min(sa + length(a), sb + length(b))
 assert t1 > t0, "the two recordings never overlap: check the start times"
 tmp = tempfile.mkdtemp()
 def frames(f, start, tag):
-    subprocess.check_call(["ffmpeg", "-v", "error", "-ss", f"{t0 - start:.3f}", "-t", f"{t1 - t0:.3f}", "-i", f,
-                           "-vf", f"fps=1:round=down,scale={W}:{H}", "-q:v", "3", f"{tmp}/{tag}%04d.jpg"])
-    return sorted(glob.glob(f"{tmp}/{tag}*.jpg"))
+    # Not with -ss: a still screen has no frames, and after a seek ffmpeg would begin at the next change, seconds late.
+    skip = int(t0 - start); frac = t0 - start - skip
+    subprocess.check_call(["ffmpeg", "-v", "error", "-i", f, "-vf", f"fps=1:start_time={frac:.3f}:round=down,scale={W}:{H}",
+                           "-q:v", "3", f"{tmp}/{tag}%04d.jpg"])
+    return sorted(glob.glob(f"{tmp}/{tag}*.jpg"))[skip:]
 A, B = frames(a, sa, "a"), frames(b, sb, "b")
-n = min(len(A), len(B)); os.makedirs(out, exist_ok=True)
+n = min(len(A), len(B), int(t1 - t0) + 1); os.makedirs(out, exist_ok=True)
 block = 2 * H + 62
 for s in range(0, n, PER * ROWS):
     im = Image.new("RGB", (PER * (W + 6) + 6, ROWS * block), "white"); d = ImageDraw.Draw(im)
