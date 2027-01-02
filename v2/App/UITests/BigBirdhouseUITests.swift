@@ -10,7 +10,8 @@ final class BigBirdhouseUITests: XCTestCase {
     @MainActor
     func testLockedColorOpensBigBirdhouseAndNotNowCloses() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-screen", "MakeBird"]
+        // Its own bird: a phone that ran another test before still has that one's name and color.
+        app.launchArguments = ["-screen", "MakeBird", "-you", "{name=Jon;palette=Green;}"]
         app.launch()
 
         XCTAssertTrue(app.buttons["Blue"].waitForExistence(timeout: 10), "Blue should be free")
@@ -18,6 +19,7 @@ final class BigBirdhouseUITests: XCTestCase {
         XCTAssertTrue(teal.exists, "Teal should carry a lock")
         XCTAssertTrue(app.buttons["Lilac, comes with Big Birdhouse"].exists)
         XCTAssertTrue(app.buttons["Orange, comes with Big Birdhouse"].exists)
+        XCTAssertTrue(app.buttons["Green"].isSelected, "The bird should start green")
         teal.tap()
 
         let buy = app.buttons["bigBirdhouse.buy"]
@@ -30,7 +32,7 @@ final class BigBirdhouseUITests: XCTestCase {
         app.buttons["bigBirdhouse.notNow"].tap()
         XCTAssertTrue(buy.waitForNonExistence(timeout: 5))
         // Still the free color: a locked one is never put on without buying.
-        XCTAssertTrue(app.buttons["Blue"].isSelected)
+        XCTAssertTrue(app.buttons["Green"].isSelected, "The bird should still be green")
         app.terminate()
     }
 
