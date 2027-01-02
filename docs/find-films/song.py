@@ -58,4 +58,5 @@ def main():
         w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, x)) * 32767)) for x in track))
     print("wrote", path, f"{len(track) / RATE:.1f} s:", ", then ".join(b[0] for b in BANDS))
 
-main()
+if __name__ == "__main__":
+    main()

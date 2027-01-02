@@ -18,11 +18,15 @@ t0, t1 = max(sa, sb), min(sa + length(a), sb + length(b))
 assert t1 > t0, "the two recordings never overlap: check the start times"
 tmp = tempfile.mkdtemp()
 def frames(f, start, tag):
-    # Every second shows the last picture taken before it, by the recording's own times. NOT SOLVED: early in a
-    # recording the pictures run ahead of the labels (2027-01-02: about 4 s on A, 18 s on B; exact on A later on).
-    # Trust the phone's own clock and the order of events, not the label, until the cause is found.
+    # Every second shows the last picture taken before it. The simulator's recorder can step its clock back once;
+    # what it lost is exactly the error of everything after it, so it is added again (checked 2027-01-02: step 9.73 s,
+    # error 9.68 and 9.71 s against the voice log).
     times = [float(x.split(",")[0]) for x in subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v",
              "-show_entries", "frame=best_effort_timestamp_time", "-of", "csv=p=0", f], text=True).split()]
+    lost = 0.0; raw = times[:]
+    for k in range(1, len(raw)):
+        if raw[k] < raw[k - 1] - 0.5: lost += raw[k - 1] - raw[k]; print(f"{f}: clock stepped back {raw[k - 1] - raw[k]:.2f} s")
+        times[k] = raw[k] + lost
     want, k = {}, 0
     for n in range(int(t1 - t0) + 1):
         while k + 1 < len(times) and start + times[k + 1] <= t0 + n: k += 1
